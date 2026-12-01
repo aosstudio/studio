@@ -236,6 +236,35 @@ jobs:
           tar --zstd -xf "$DIST_ARCHIVE" -C "$BUILD_RUN/acceptance"
           scripts/cold.sh verify "$BUILD_RUN" "$BUILD_RUN/acceptance/AOSStudio"
 
+      - name: Publish nightly release
+        if: inputs.stage == 'studio' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s "$DIST_ARCHIVE"
+
+          tag=latest
+          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
+            --jq '.[] | select(.ref == "refs/tags/latest") | .ref')
+          if [[ -n "$ref" ]]; then
+            gh api --silent --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" \
+              -f "sha=$GITHUB_SHA" -F force=true
+          else
+            gh api --silent --method POST "repos/$GH_REPO/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
+          fi
+
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$DIST_ARCHIVE" --clobber
+            gh release edit "$tag" --draft=false --prerelease --latest=false \
+              --title 'Nightly build' --notes ''
+          else
+            gh release create "$tag" "$DIST_ARCHIVE" --verify-tag --prerelease --latest=false \
+              --title 'Nightly build' --notes ''
+          fi
+
       - name: Report final disk usage
         if: always() && steps.cache.outputs.hit != 'true'
         run: df -h .

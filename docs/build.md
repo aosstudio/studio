@@ -40,4 +40,6 @@ Remove `studio-intellij-linux-x86_64.tar.zst` from the branch draft to rebuild I
 
 The native host job builds the Protobuf code generators. Four Android jobs then run in parallel for `x86`, `x86_64`, `armeabi-v7a` and `arm64-v8a`. Each job builds the native outputs consumed by the Android plugins using the same Bazel configuration transition as the plugin build. The jobs transfer Bazel disk caches as Actions artifacts. The Studio job restores the caches, builds the remaining actions, uploads the assembled application, and verifies it in Xvfb.
 
+After verification passes on `main`, Build updates the `latest` tag and publishes `aosstudio-linux-x86_64.tar.zst` to the `Nightly build` prerelease.
+
 See [Linux user paths](paths.md) for the IDE profile, SDK and emulator defaults and the paths shared with Android Studio.
