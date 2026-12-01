@@ -108,8 +108,31 @@ jobs:
     with:
       stage: intellij
 
-  studio:
+  native-host:
     needs: intellij
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: native-host
+
+  native:
+    needs: native-host
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86, x86_64, armeabi-v7a, arm64-v8a]
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: native
+      abi: ${{ matrix.abi }}
+
+  studio:
+    needs: native
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write

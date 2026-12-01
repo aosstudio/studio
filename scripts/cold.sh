@@ -3,7 +3,7 @@ set -euo pipefail
 umask 022
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 input="$root/out/inputs"
-command=${1:?Expected prepare, prepare-jbr, preflight, jbr, intellij, studio, build or verify}
+command=${1:?Expected prepare, prepare-jbr, preflight, jbr, intellij, native, studio, build or verify}
 run=${2:?Provide a path under out/runs}
 run=$(realpath -m -- "$run")
 case "$run" in "$root/out/runs/"*) ;; *) printf 'Use a run directory under out/runs.\n' >&2; exit 2 ;; esac
@@ -29,6 +29,8 @@ jbr_source=source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
 sdk="$checkout/prebuilts/studio/sdk/linux"
 ndk="$deps/ndk-28.2.13676358"
 ndk_bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+adt_output="$run/compile/adt"
+native_cache="$run/native-cache"
 adt_target=//tools/adt/idea/studio:aosstudio-local-plugins
 idea_target=//build:android_studio
 entry_jdk=$jdk25
@@ -105,6 +107,8 @@ prepare() {
     fi
     cmp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
     python3 "$root/scripts/link-workspace.py" "$root/locks/studio-2026.2.2.xml" "$checkout"
+    install -d "$checkout/aosstudio/native"
+    install -m 644 "$root/assets/native/"{BUILD.bazel,shards.bzl} "$checkout/aosstudio/native/"
     for package in "$input"/ubuntu/{boot,desktop}/*.deb; do
         dpkg-deb -x "$package" "$host"
     done
@@ -267,20 +271,48 @@ build_intellij() {
     fi
 }
 
-build_studio() {
+prepare_adt_build() {
     [[ -f $run/prepared && ! -e $run/build-completed ]]
-    local adt_output="$run/compile/adt"
+    use_jbr
+    test -s "$checkout/prebuilts/studio/intellij-sdk/spec.bzl"
     if [[ ! -e $run/adt-compile-started ]]; then
         test ! -e "$adt_output"
         touch "$run/adt-compile-started"
     fi
-    use_jbr
-    test -s "$checkout/prebuilts/studio/intellij-sdk/spec.bzl"
+}
+
+preflight_adt() {
     if [[ ! -e $run/adt-graph-passed ]]; then
         check_graph adt "$run/analysis/adt-built-platform" "$adt_target"
         touch "$run/adt-graph-passed"
     fi
-    bazel adt "$adt_output" build --jobs="$jobs" "$adt_target" 2>&1 | tee "$run/logs/adt-build.log"
+}
+
+build_native() {
+    local shard=${1:?Missing native shard}
+    case $shard in host|x86|x86_64|armeabi-v7a|arm64-v8a) ;; *) exit 2 ;; esac
+    prepare_adt_build
+    if [[ $shard == host ]]; then
+        preflight_adt
+        # Select internal Protobuf executables in the same exec configuration used by ADT.
+        bazel adt "$adt_output" build --jobs="$jobs" --disk_cache="$native_cache" \
+            --check_visibility=false //aosstudio/native:host-tools 2>&1 | tee "$run/logs/native-host.log"
+        return
+    fi
+    bazel adt "$adt_output" build --jobs="$jobs" --disk_cache="$native_cache" \
+        --check_visibility=false "--output_groups=native_${shard//-/_}" \
+        //aosstudio/native:android-shards 2>&1 | tee "$run/logs/native-$shard.log"
+}
+
+build_studio() {
+    prepare_adt_build
+    preflight_adt
+    local -a cache_options=()
+    if [[ -d $native_cache ]]; then
+        cache_options=(--disk_cache="$native_cache")
+    fi
+    bazel adt "$adt_output" build --jobs="$jobs" "${cache_options[@]}" "$adt_target" \
+        2>&1 | tee "$run/logs/adt-build.log"
     local plugins
     plugins=$(realpath "$checkout/bazel-bin/tools/adt/idea/studio/aosstudio-local-plugins.zip")
     bash "$root/scripts/assemble.sh" "$checkout" "$plugins" "$jbr" "$run/AOSStudio" "$ndk_bin/llvm-strip"
@@ -293,6 +325,7 @@ case $command in
     preflight) preflight ;;
     jbr) build_jbr ;;
     intellij) build_intellij ;;
+    native) build_native "${3:-}" ;;
     studio) build_studio ;;
     build)
         test -f "$run/preflight-passed"

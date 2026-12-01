@@ -1,0 +1,5 @@
+load(":shards.bzl", "native_android_shards", "native_host_tools")
+
+native_host_tools(name = "host-tools")
+
+native_android_shards(name = "android-shards")
