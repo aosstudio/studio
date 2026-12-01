@@ -4,9 +4,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 app=${1:?Missing AOSStudio directory}
 run=${2:?Missing build run}
 profile=$(mktemp -d "$run/gui.XXXXXXXX")
-xvfb="$run/dependencies/gui/bin/Xvfb"
-LD_LIBRARY_PATH="$run/dependencies/gui/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-    "$xvfb" -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \
+Xvfb -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \
     3>"$profile/display" >"$profile/xvfb.log" 2>&1 &
 xvfb_pid=$!
 studio_pid=

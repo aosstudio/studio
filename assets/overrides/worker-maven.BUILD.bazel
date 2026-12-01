@@ -1,0 +1,34 @@
+load("@@rules_java+//java:defs.bzl", "java_import")
+
+package(default_visibility = ["//visibility:public"])
+
+# Match bazel_worker_java's Maven declarations and Guava's published POM.
+java_import(
+    name = "com_google_code_gson_gson",
+    jars = ["gson-2.10.1.jar"],
+)
+
+java_import(
+    name = "com_google_errorprone_error_prone_annotations",
+    jars = ["error_prone_annotations-2.23.0.jar"],
+)
+
+java_import(
+    name = "guava_dependencies",
+    jars = [
+        "checker-qual-3.41.0.jar",
+        "failureaccess-1.0.2.jar",
+        "j2objc-annotations-2.8.jar",
+        "jsr305-3.0.2.jar",
+        "listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+    ],
+)
+
+java_import(
+    name = "com_google_guava_guava",
+    jars = ["guava-33.0.0-jre.jar"],
+    deps = [
+        ":com_google_errorprone_error_prone_annotations",
+        ":guava_dependencies",
+    ],
+)

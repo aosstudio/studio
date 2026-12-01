@@ -2,6 +2,11 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      cache_only:
+        description: Warm GHCR and verify the input caches without compiling Studio
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [source, bootstrap, layoutlib, registries]
+        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
     permissions:
       contents: read
       packages: write
@@ -27,6 +32,11 @@ jobs:
       - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
         with:
           version: '1.4.0'
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.group == 'maven' || matrix.group == 'toolchains' || matrix.group == 'workspace' || matrix.group == 'overrides'
+        with:
+          python-version: '3.14'
 
       - name: Authenticate to GHCR
         env:
@@ -49,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [source, bootstrap, layoutlib, registries]
+        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
     permissions:
       contents: read
       packages: read
@@ -75,3 +85,22 @@ jobs:
         env:
           INPUT_GROUP: ${{ matrix.group }}
         run: bash scripts/input-cache.sh restore "$INPUT_GROUP"
+
+  platform:
+    needs: verify-input-cache
+    if: ${{ !inputs.cache_only }}
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      stage: platform
+
+  studio:
+    needs: platform
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      stage: studio

@@ -1,0 +1,131 @@
+name: Build Studio stage
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        required: true
+        type: string
+
+jobs:
+  linux-x86_64:
+    name: Build ${{ inputs.stage }} on Linux x86-64
+    if: inputs.stage == 'platform' || inputs.stage == 'studio'
+    runs-on: ubuntu-26.04
+    env:
+      BUILD_RUN: out/runs/actions-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.stage }}
+      DIST_ARCHIVE: out/dist/aosstudio-linux-x86_64.tar.zst
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: '1.4.0'
+
+      - name: Install host build and verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf bison bubblewrap build-essential file jq libasound2-dev libfontconfig1-dev \
+            libfreetype-dev libgl1 libx11-dev libxext-dev libxi-dev libxml2-utils libxrandr-dev \
+            libxrender-dev libxt-dev librsvg2-bin pkg-config ripgrep unzip x11-utils xvfb zip zstd
+          if ! bwrap --unshare-net --ro-bind / / /bin/true; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      - name: Restore the locked inputs from GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          config="$RUNNER_TEMP/studio-ghcr.json"
+          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
+            --username "$GITHUB_ACTOR" --password-stdin
+          for group in source bootstrap layoutlib registries maven toolchains workspace overrides; do
+            STUDIO_GHCR_CONFIG="$config" bash scripts/input-cache.sh restore "$group"
+          done
+
+      - name: Prepare the offline workspace
+        run: |
+          mkdir -p out/dist
+          df -h out
+          scripts/cold.sh prepare "$BUILD_RUN"
+
+      - name: Preflight and build JBR and IntelliJ Platform
+        if: inputs.stage == 'platform'
+        shell: bash
+        run: |
+          scripts/cold.sh preflight "$BUILD_RUN"
+          scripts/cold.sh platform "$BUILD_RUN"
+          tar -C "$BUILD_RUN" -cf - jbr/images/jdk checkout/prebuilts/studio/intellij-sdk |
+            zstd -T2 -o out/dist/studio-platform-linux-x86_64.tar.zst
+
+      - name: Upload JBR and IntelliJ SDK
+        if: inputs.stage == 'platform'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-platform-linux-x86_64
+          path: out/dist/studio-platform-linux-x86_64.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Download this run's JBR and IntelliJ SDK
+        if: inputs.stage == 'studio'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-platform-linux-x86_64
+          path: out/dist
+
+      - name: Build Android plugins and assemble AOSStudio
+        if: inputs.stage == 'studio'
+        shell: bash
+        run: |
+          tar --zstd -xf out/dist/studio-platform-linux-x86_64.tar.zst -C "$BUILD_RUN"
+          scripts/cold.sh studio "$BUILD_RUN"
+          for directory in sdk ndk emulator system-images avds; do
+            package_path="$BUILD_RUN/AOSStudio/$directory"
+            if [[ -e "$package_path" || -L "$package_path" ]]; then
+              printf 'Unexpected component in the IDE archive: %s\n' "$directory" >&2
+              exit 1
+            fi
+          done
+          tar -C "$BUILD_RUN" -cf - AOSStudio | zstd -T2 -o "$DIST_ARCHIVE"
+
+      - name: Upload AOSStudio package
+        if: inputs.stage == 'studio'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aosstudio-linux-x86_64
+          path: out/dist/aosstudio-linux-x86_64.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Verify the extracted package in Xvfb
+        if: inputs.stage == 'studio'
+        run: |
+          mkdir -p "$BUILD_RUN/acceptance"
+          tar --zstd -xf "$DIST_ARCHIVE" -C "$BUILD_RUN/acceptance"
+          scripts/cold.sh verify "$BUILD_RUN" "$BUILD_RUN/acceptance/AOSStudio"
+
+      - name: Report final disk usage
+        if: always()
+        run: df -h .
+
+      - name: Upload build and GUI logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-${{ inputs.stage }}-logs
+          path: |
+            ${{ env.BUILD_RUN }}/logs
+            ${{ env.BUILD_RUN }}/gui.*/studio.log
+            ${{ env.BUILD_RUN }}/gui.*/xvfb.log
+            ${{ env.BUILD_RUN }}/gui.*/windows
+          overwrite: true

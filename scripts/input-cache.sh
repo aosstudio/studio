@@ -4,12 +4,13 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 mode=${1:?Expected warm or restore}
 case $mode in warm|restore) ;; *) exit 2 ;; esac
-group=${2:?Expected source, bootstrap, layoutlib or registries}
+group=${2:?Missing input group}
 case $group in
-    source) prefix='^source/'; fetcher=fetch-sources.sh; media=application/gzip ;;
-    bootstrap) prefix='^(bazel|release|ubuntu)/'; fetcher=fetch-binaries.sh; media=application/octet-stream ;;
-    layoutlib) prefix='^layoutlib/'; fetcher=fetch-layoutlib.sh; media=application/octet-stream ;;
-    registries) prefix='^registries/'; fetcher=fetch-registries.sh; media=application/octet-stream ;;
+    source) prefix='^source/'; fetcher=(bash "$root/scripts/fetch-sources.sh"); media=application/gzip ;;
+    bootstrap) prefix='^(bazel|release|ubuntu)/'; fetcher=(bash "$root/scripts/fetch-binaries.sh"); media=application/octet-stream ;;
+    layoutlib|registries) prefix="^$group/"; fetcher=(bash "$root/scripts/fetch-$group.sh"); media=application/octet-stream ;;
+    maven|toolchains|workspace|overrides)
+        prefix="^$group/"; fetcher=(python3 "$root/scripts/fetch-file-set.py" "$group"); media=application/x-tar ;;
     *) exit 2 ;;
 esac
 input=$(realpath -m -- "${3:-$root/out/inputs}")
@@ -31,7 +32,7 @@ if digest=$(oras resolve "${oras_args[@]}" "$ref" 2>"$scratch/resolve.log"); the
     oras pull "${oras_args[@]}" -o "$scratch/staged" "$package@$digest"
 elif [[ $mode == warm ]] && grep -Eqi 'not found|manifest_unknown|name_unknown' "$scratch/resolve.log"; then
     [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
-    bash "$root/scripts/$fetcher" "$scratch/staged"
+    "${fetcher[@]}" "$scratch/staged"
     (
         cd -- "$scratch/staged"
         sha256sum --check --strict "$scratch/files.sha256"

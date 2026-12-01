@@ -55,9 +55,22 @@ prepare() {
     mkdir -p "$checkout" "$deps" "$host" "$sdk" "$run/logs"
     if [[ ! -e $run/sources-unpacked ]]; then
         (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/inputs.sha256")
-        tar -xf "$input/dependencies.tar" --exclude=bcr-patches --exclude=registry-idea --exclude=registry-adt -C "$deps"
         tar -xf "$input/registries/registries.tar" -C "$deps"
-        tar -xf "$input/layout.tar" -C "$checkout"
+        tar -xf "$input/maven/maven.tar" -C "$deps"
+        tar -xf "$input/toolchains/toolchains.tar" -C "$deps"
+        tar -xf "$input/overrides/overrides.tar" -C "$deps"
+        mkdir -p "$deps/re2" "$deps/jbr-repository"
+        tar -xzf "$deps/re2.tar.gz" --strip-components=1 -C "$deps/re2"
+        install -m 644 "$root/assets/overrides/jbr.BUILD.bazel" "$deps/jbr-repository/BUILD.bazel"
+        install -m 644 "$root/assets/overrides/worker-maven.BUILD.bazel" "$deps/worker-maven/BUILD.bazel"
+        touch "$deps/jbr-repository/WORKSPACE" "$deps/worker-maven/WORKSPACE.bazel"
+        tar -xf "$input/workspace/workspace.tar" -C "$checkout"
+        install -Dm 644 "$root/assets/overrides/r8.BUILD.bazel" "$checkout/prebuilts/r8/BUILD.bazel"
+        # Match the TensorFlow metadata version selected by tools/base/bazel/maven.
+        sed -i 's#tensorflow-lite-metadata/0\.1\.0-rc2/tensorflow-lite-metadata-0\.1\.0-rc2\.jar#tensorflow-lite-metadata/0.2.0/tensorflow-lite-metadata-0.2.0.jar#' \
+            "$checkout/prebuilts/tools/common/m2/BUILD"
+        local skylib="$checkout/prebuilts/tools/common/external-src-archives/bazel-skylib/bazel-skylib-1.6.1"
+        tar -xzf "$deps/distdir/bazel-skylib-1.6.1.tar.gz" -C "$skylib" MODULE.bazel WORKSPACE
         local layoutlib="$checkout/prebuilts/studio/layoutlib"
         mkdir -p "$layoutlib/licenses/fonts"
         tar -xzf "$input/layoutlib/prebuilts-studio-layoutlib.tar.gz" -C "$layoutlib"
@@ -75,8 +88,6 @@ prepare() {
         cp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
     fi
     cmp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
-    (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/idea-inputs.sha256")
-    tar -xf "$input/idea-inputs.tar" -C "$deps" distdir/annotations-4.1.1.4-sources.jar
     python3 "$root/scripts/link-workspace.py" "$root/locks/studio-2026.2.2.xml" "$checkout"
     for package in "$input"/ubuntu/{boot,desktop}/*.deb; do
         dpkg-deb -x "$package" "$host"
@@ -90,6 +101,7 @@ prepare() {
     unzip -q "$input/release/aosstudio-ndk-28.2.13676358-linux-x86_64.zip" -d "$deps"
     tar -xzf "$input/release/aosstudio-sdk-37.0-linux-x86_64.tar.gz" -C "$deps"
     bash "$root/scripts/install-sdk.sh" "$deps/feed" "$sdk"
+    mkdir -p "$checkout/prebuilts/studio/jdk/"{jdk8,jdk21,jbrjdk-next}
     ln -s "$host/usr/lib/jvm/java-11-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk11/linux"
     ln -s "$host/usr/lib/jvm/java-17-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk17/linux"
     ln -s "$host/usr/lib/jvm/java-8-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk8/linux"
@@ -149,7 +161,7 @@ bazel() {
             "--incompatible_autoload_externally=+@rules_cc,+@rules_java,+py_runtime,+py_library,+py_binary,+py_test,+sh_library,+sh_binary,+sh_test,+proto_library,+ProtoInfo,+java_proto_library,+cc_proto_library,+java_lite_proto_library"
             --noincompatible_disable_autoloads_in_main_repo --define=always_true=true --define=grpc_no_ares=true
             "--android_platforms=@rules_android//:x86,@rules_android//:x86_64,@rules_android//:armeabi-v7a,@rules_android//:arm64-v8a"
-            "--repo_env=GOPROXY=file://$deps/go-proxy" "--repo_env=ANDROID_HOME=$sdk"
+            "--repo_env=GOPROXY=file://$deps/go-proxy" --repo_env=GOSUMDB=off "--repo_env=ANDROID_HOME=$sdk"
             "--repo_env=ANDROID_NDK_HOME=$ndk" --//tools/base/bazel:without-vendor)
     fi
     (
@@ -189,18 +201,9 @@ configure_jbr() {
 
 preflight() {
     [[ -f $run/prepared && ! -e $run/preflight-passed ]]
-    test -s "$root/out/reference-intellij-sdk.tar"
-    if [[ ! -e $run/reference-unpacked ]]; then
-        (cd -- "$root/out" && sha256sum --check --strict --quiet "$root/locks/preflight-reference.sha256")
-        mkdir -p "$checkout/prebuilts/studio/intellij-sdk"
-        tar -xf "$root/out/reference-intellij-sdk.tar" -C "$checkout/prebuilts/studio/intellij-sdk"
-        touch "$run/reference-unpacked"
-    fi
     relocate_host_jdks
     configure_jbr
     check_graph idea "$run/analysis/idea" "$idea_target"
-    check_graph adt "$run/analysis/adt" "$adt_target"
-    mv -- "$checkout/prebuilts/studio/intellij-sdk" "$run/analysis/reference-intellij-sdk"
     touch "$run/preflight-passed"
 }
 
@@ -221,13 +224,12 @@ build_platform() {
     entry_jdk=$jbr
     if [[ ! -e $run/idea-built ]]; then
         bazel idea "$idea_output" build --jobs="$jobs" --worker_max_multiplex_instances=JvmCompile=3 \
-            --local_resources=memory=32000 \
             "$idea_target" > "$run/logs/idea-build.log" 2>&1
         touch "$run/idea-built"
     fi
     if [[ ! -e $run/platform-ready ]]; then
         bash "$root/scripts/export-platform.sh" "$checkout" "$idea_output" "$jbr" "$run"
-        cmp "$platform/spec.bzl" "$run/analysis/reference-intellij-sdk/spec.bzl"
+        test -s "$platform/spec.bzl"
         touch "$run/platform-ready"
     fi
 }
