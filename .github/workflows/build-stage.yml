@@ -156,15 +156,14 @@ jobs:
         shell: bash
         run: |
           scripts/cold.sh native "$BUILD_RUN" host
-          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o out/dist/native-host.tar.zst
+          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o out/dist/studio-native-host.tar.zst
 
       - name: Upload the shared native generator cache
         if: inputs.stage == 'native-host'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: studio-native-host
-          path: out/dist/native-host.tar.zst
-          compression-level: 0
+          path: out/dist/studio-native-host.tar.zst
+          archive: false
           if-no-files-found: error
           overwrite: true
 
@@ -172,24 +171,23 @@ jobs:
         if: inputs.stage == 'native'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: studio-native-host
+          name: studio-native-host.tar.zst
           path: out/dist
 
       - name: Compile the Android native shard
         if: inputs.stage == 'native'
         shell: bash
         run: |
-          tar --zstd -xf out/dist/native-host.tar.zst -C "$BUILD_RUN"
+          tar --zstd -xf out/dist/studio-native-host.tar.zst -C "$BUILD_RUN"
           scripts/cold.sh native "$BUILD_RUN" "$ANDROID_ABI"
-          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o out/dist/native-shard.tar.zst
+          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o "out/dist/studio-android-native-$ANDROID_ABI.tar.zst"
 
       - name: Upload the Android native cache
         if: inputs.stage == 'native'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: studio-android-native-${{ inputs.abi }}
-          path: out/dist/native-shard.tar.zst
-          compression-level: 0
+          path: out/dist/studio-android-native-${{ inputs.abi }}.tar.zst
+          archive: false
           if-no-files-found: error
           overwrite: true
 
@@ -197,14 +195,15 @@ jobs:
         if: inputs.stage == 'studio'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: studio-android-native-*
+          pattern: studio-android-native-*.tar.zst
           path: out/dist
+          merge-multiple: true
 
       - name: Restore all four native caches
         if: inputs.stage == 'studio'
         run: |
           for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
-            tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi/native-shard.tar.zst" -C "$BUILD_RUN"
+            tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi.tar.zst" -C "$BUILD_RUN"
           done
 
       - name: Build Android plugins and assemble AOSStudio
@@ -225,9 +224,8 @@ jobs:
         if: inputs.stage == 'studio'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aosstudio-linux-x86_64
-          path: out/dist/aosstudio-linux-x86_64.tar.zst
-          compression-level: 0
+          path: ${{ env.DIST_ARCHIVE }}
+          archive: false
           if-no-files-found: error
           overwrite: true
 
