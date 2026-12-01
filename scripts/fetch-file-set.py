@@ -55,7 +55,7 @@ def fetch(line: str, stage: Path) -> None:
                     "--speed-time",
                     "30",
                     "--retry",
-                    "2",
+                    "4" if gitiles else "2",
                     "--retry-max-time",
                     "60",
                     "--max-filesize",
@@ -119,7 +119,8 @@ def main() -> None:
     with TemporaryDirectory(dir=destination) as scratch:
         stage = Path(scratch) / "tree"
         stage.mkdir()
-        with ThreadPoolExecutor(max_workers=12) as pool:
+        workers = 4 if group == "workspace" else 12
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             downloads = [pool.submit(fetch, entry, stage) for entry in entries]
             errors = []
             for index, future in enumerate(as_completed(downloads), 1):

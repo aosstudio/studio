@@ -1,7 +1,7 @@
-08ce1c722de8c88adbd665f81247d579455935201aaec7886ce712a32e996906	202	644	go-proxy/bitbucket.org/creachadair/stringset/@v/v0.0.14.info	https://proxy.golang.org/bitbucket.org/creachadair/stringset/@v/v0.0.14.info
+9ec1f0f957a1652c25547fdfb4cc702ae687c4a696e1153437770a8a4bd95963	202	644	go-proxy/bitbucket.org/creachadair/stringset/@v/v0.0.14.info	https://proxy.golang.org/bitbucket.org/creachadair/stringset/@v/v0.0.14.info
 aa0c006289a11b323a1c8b60861835b30cb67a9ce40321f22719eb47ee394ef3	301	644	go-proxy/bitbucket.org/creachadair/stringset/@v/v0.0.14.mod	https://proxy.golang.org/bitbucket.org/creachadair/stringset/@v/v0.0.14.mod
 d7365878cb8a70a2e212fe891095d5a6f9c4a30d899f583ea6a9c76483b6c41c	12765	644	go-proxy/bitbucket.org/creachadair/stringset/@v/v0.0.14.zip	https://proxy.golang.org/bitbucket.org/creachadair/stringset/@v/v0.0.14.zip
-724770b5dd45877bd2061c9821bcff28f31cd2efecee1cbb032fd987b84a162e	191	644	go-proxy/github.com/golang/protobuf/@v/v1.5.4.info	https://proxy.golang.org/github.com/golang/protobuf/@v/v1.5.4.info
+840270c813a1c9b8cfe1b66d534336c71dad9da2e1c57c9df3743aaa5eaca219	191	644	go-proxy/github.com/golang/protobuf/@v/v1.5.4.info	https://proxy.golang.org/github.com/golang/protobuf/@v/v1.5.4.info
 c5f873c621cfaaf563f8b66a0501a5be14390cb0859e5187ce616d0312a6c8f8	193	644	go-proxy/github.com/golang/protobuf/@v/v1.5.4.mod	https://proxy.golang.org/github.com/golang/protobuf/@v/v1.5.4.mod
 9a2f43d3eac8ceda506ebbeb4f229254b87235ce90346692a0e233614182190b	208060	644	go-proxy/github.com/golang/protobuf/@v/v1.5.4.zip	https://proxy.golang.org/github.com/golang/protobuf/@v/v1.5.4.zip
 8d9c2bb4938738ec33a730b7e9ee0bc6e8879e71c8095dd5a2a7d7947284c77c	191	644	go-proxy/golang.org/x/sync/@v/v0.11.0.info	https://proxy.golang.org/golang.org/x/sync/@v/v0.11.0.info
