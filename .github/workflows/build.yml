@@ -1,0 +1,141 @@
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache_only:
+        description: Warm GHCR and verify the input caches without compiling Studio
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-build-${{ github.ref }}
+
+jobs:
+  cache-inputs:
+    name: Cache locked ${{ matrix.group }} inputs
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: studio-${{ matrix.group }}-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: '1.4.0'
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.group == 'maven' || matrix.group == 'toolchains' || matrix.group == 'workspace' || matrix.group == 'overrides'
+        with:
+          python-version: '3.14'
+
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          config="$RUNNER_TEMP/studio-ghcr.json"
+          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
+            --username "$GITHUB_ACTOR" --password-stdin
+          printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
+
+      - name: Fetch and cache the locked inputs
+        env:
+          INPUT_GROUP: ${{ matrix.group }}
+        run: bash scripts/input-cache.sh warm "$INPUT_GROUP"
+
+  verify-input-cache:
+    name: Verify the ${{ matrix.group }} cache on a fresh runner
+    needs: cache-inputs
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: '1.4.0'
+
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          config="$RUNNER_TEMP/studio-ghcr.json"
+          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
+            --username "$GITHUB_ACTOR" --password-stdin
+          printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
+
+      - name: Restore and verify the inputs from GHCR
+        env:
+          INPUT_GROUP: ${{ matrix.group }}
+        run: bash scripts/input-cache.sh restore "$INPUT_GROUP"
+
+  jbr:
+    needs: verify-input-cache
+    if: github.ref_type == 'branch' && !inputs.cache_only
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: jbr
+
+  intellij:
+    needs: jbr
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: intellij
+
+  native-host:
+    needs: intellij
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: native-host
+
+  native:
+    needs: native-host
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86, x86_64, armeabi-v7a, arm64-v8a]
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: native
+      abi: ${{ matrix.abi }}
+
+  studio:
+    needs: native
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      stage: studio

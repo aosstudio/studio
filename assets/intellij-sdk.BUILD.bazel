@@ -1,0 +1,9 @@
+load("//tools/adt/idea/studio:studio.bzl", "intellij_platform_import")
+load(":spec.bzl", "SPEC")
+
+exports_files(["spec.bzl"])
+
+intellij_platform_import(
+    name = "studio-sdk",
+    spec = SPEC,
+)

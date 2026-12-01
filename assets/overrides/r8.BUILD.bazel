@@ -1,0 +1,24 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_import")
+load("//tools/base/bazel:utils.bzl", "fileset")
+
+java_import(
+    name = "r8",
+    jars = ["lib/r8-9.5.28.jar"] + glob(["lib/r8-runtime/*.jar"]),
+)
+
+java_binary(
+    name = "d8",
+    main_class = "com.android.tools.r8.D8",
+    runtime_deps = [":r8"],
+    visibility = ["//visibility:public"],
+)
+
+fileset(
+    name = "license",
+    srcs = ["LICENSE", "LIBRARY-LICENSE"],
+    mappings = {
+        "LICENSE": "r8_license.txt",
+        "LIBRARY-LICENSE": "r8_library_license.txt",
+    },
+    visibility = ["//tools/adt/idea/studio:__pkg__"],
+)

@@ -1,0 +1,2499 @@
+diff --git a/android-plugin/BUILD b/android-plugin/BUILD
+index 14ef77bdf..52f33ffad 100644
+--- a/android-plugin/BUILD
++++ b/android-plugin/BUILD
+@@ -24,7 +24,6 @@ iml_module(
+         "//tools/adt/idea/android-transport:intellij.android.transport",
+         "//tools/adt/idea/assistant",
+         "//tools/adt/idea/connection-assistant",
+-        "//tools/adt/idea/whats-new-assistant",
+         "//tools/adt/idea/android-lang-databinding:intellij.android.lang-databinding",
+         "//tools/adt/idea/databinding:intellij.android.databinding",
+         "//tools/adt/idea/mlkit:intellij.android.mlkit",
+@@ -50,10 +49,6 @@ iml_module(
+         "//tools/adt/idea/wear-pairing:intellij.android.wear-pairing",
+         "//tools/adt/idea/wear-whs:intellij.android.wear-whs",
+         "//tools/adt/idea/device-manager-v2:intellij.android.device-manager-v2",
+-        "//tools/adt/idea/app-quality-insights/ide:intellij.android.app-quality-insights.ide",
+-        "//tools/adt/idea/app-quality-insights/play-policy/ide:intellij.android.app-quality-insights.play-policy.ide",
+-        "//tools/adt/idea/app-quality-insights/play-vitals/ide:intellij.android.app-quality-insights.play-vitals.ide",
+-        "//tools/adt/idea/app-quality-insights/play-findings/ide:intellij.android.app-quality-insights.play-findings.ide",
+         "//tools/adt/idea/android-plugin/descriptor:intellij.android.plugin.descriptor",
+         "//tools/adt/idea/android-kotlin:intellij.android.kotlin.idea",
+         "//tools/adt/idea/layout-inspector:intellij.android.layout-inspector.gradle",
+@@ -64,27 +59,18 @@ iml_module(
+         "//tools/adt/idea/native-symbolizer",
+         "//tools/adt/idea/native-symbolizer/gradle:native-symbolizer.gradle",
+         "//tools/adt/idea/gradle-dsl-android:intellij.android.gradle.dsl.android",
+-        "//tools/vendor/google/focus-plugin:declarative-gradle.focus-plugin",
+         "//tools/adt/idea/avd:intellij.android.avd",
+         "//tools/studio/google/cloud/testing/test-recorder/gradle:test-recorder.gradle",
+-        "//tools/vendor/google/url-assistant/gradle:url-assistant.gradle",
+         "//tools/adt/idea/databinding/gradle:intellij.android.databinding.gradle",
+         "//tools/adt/idea/android/editing/documentation:intellij.android.core.editing.documentation",
+         "//tools/adt/idea/android/editing/metrics:intellij.android.core.editing.metrics",
+         "//tools/adt/idea/studio-labs:intellij.android.studio-labs",
+         "//tools/adt/idea/screenshot-testing:intellij.android.screenshot-test",
+         "//tools/adt/idea/screenshot-testing/gradle:intellij.android.screenshot-test.gradle",
+-        "//tools/adt/idea/settings-sync:intellij.android.settings-sync",
+         "//tools/adt/idea/testartifacts:intellij.android.testartifacts",
+-        "//tools/vendor/google/marketing",
+-        "//tools/vendor/google/android-keys",
+         "//tools/adt/idea/logcat/gradle:intellij.android.logcat.gradle",
+-        "//tools/vendor/google/firebase-provisioning",
+         "//tools/adt/idea/tracer:intellij.android.tracer",
+         "//tools/adt/idea/app-publishing:intellij.android.app-publishing",
+-        "//tools/adt/idea/play-publishing:intellij.android.play-publishing",
+-        "//tools/adt/idea/cli-server/server:cli-server.server",
+-        "//tools/adt/idea/cli-server/command-handler:cli-server.command-handler",
+     ],
+     # do not sort: must match IML order
+     deps = [
+diff --git a/android-plugin/descriptor/resources/META-INF/plugin.xml b/android-plugin/descriptor/resources/META-INF/plugin.xml
+index e1a8ece2b..3a1a07c6c 100644
+--- a/android-plugin/descriptor/resources/META-INF/plugin.xml
++++ b/android-plugin/descriptor/resources/META-INF/plugin.xml
+@@ -73,17 +73,12 @@
+   <xi:include href="/META-INF/android-editing-metrics.xml"/>
+   <xi:include href="/META-INF/android-lang.xml"/>
+   <xi:include href="/META-INF/android-lang-databinding.xml"/>
+-  <xi:include href="/META-INF/android-keys.xml"/>
+   <xi:include href="/META-INF/android-navigator.xml"/>
+   <xi:include href="/META-INF/android-room.xml"/>
+   <xi:include href="/META-INF/android-dagger.xml"/>
+   <xi:include href="/META-INF/apkanalyzer.xml" />
+   <xi:include href="/META-INF/apkanalyzer-gradle.xml" />
+   <xi:include href="/META-INF/apkanalyzer-apk.xml" />
+-  <xi:include href="/META-INF/app-insights-api.xml"/>
+-  <xi:include href="/META-INF/app-insights.xml"/>
+-  <xi:include href="/META-INF/cli-server.xml"/>
+-  <xi:include href="/META-INF/cli-command-handler.xml"/>
+   <xi:include href="/META-INF/databinding.xml"/>
+   <xi:include href="/META-INF/databinding-gradle.xml"/>
+   <xi:include href="/META-INF/mlkit.xml"/>
+@@ -92,9 +87,6 @@
+   <xi:include href="/META-INF/backup.xml"/>
+   <xi:include href="/META-INF/safeargs.xml"/>
+   <xi:include href="/META-INF/pipeline.xml"/>
+-  <xi:include href="/META-INF/play-policy.xml"/>
+-  <xi:include href="/META-INF/play-vitals.xml"/>
+-  <xi:include href="/META-INF/play-findings.xml"/>
+   <xi:include href="/META-INF/profilers.xml"/>
+   <xi:include href="/META-INF/profilers-gradle.xml"/>
+   <xi:include href="/META-INF/project-system-plugin.xml"/>
+@@ -104,7 +96,6 @@
+   <xi:include href="/META-INF/project-system-gradle-upgrade.xml"/>
+   <xi:include href="/META-INF/assistant.xml"/>
+   <xi:include href="/META-INF/connection-assistant.xml"/>
+-  <xi:include href="/META-INF/whats-new-assistant.xml"/>
+   <xi:include href="/META-INF/layout-inspector.xml"/>
+   <xi:include href="/META-INF/layout-inspector-gradle.xml"/>
+   <xi:include href="/META-INF/app-inspection.xml"/>
+@@ -133,20 +124,13 @@
+   <xi:include href="/META-INF/wear-dwf.xml"/>
+   <xi:include href="/META-INF/android-execution-common.xml"/>
+   <xi:include href="/META-INF/android-deploy.xml"/>
+-  <xi:include href="/META-INF/google-login.xml"/>
+-  <xi:include href="/META-INF/login-onboarding.xml"/>
+   <xi:include href="/META-INF/samples-browser.xml"/>
+   <xi:include href="/META-INF/native-symbolizer.xml"/>
+   <xi:include href="/META-INF/native-symbolizer-gradle.xml"/>
+   <xi:include href="/META-INF/aiplugin-api.xml"/>
+   <xi:include href="/META-INF/server-flags.xml"/>
+-  <xi:include href="/META-INF/studio-labs.xml" />
+-  <xi:include href="/META-INF/settings-sync.xml" />
+   <xi:include href="/META-INF/screenshot-testing.xml" />
+   <xi:include href="/META-INF/screenshot-testing-gradle.xml" />
+-  <xi:include href="/META-INF/android-declarative-focus.xml" />
+-  <xi:include href="/META-INF/marketing.xml" />
+   <xi:include href="/META-INF/tracer.xml" />
+   <xi:include href="/META-INF/app-publishing.xml" />
+-  <xi:include href="/META-INF/play-publishing.xml" />
+ </idea-plugin>
+diff --git a/android-plugin/intellij.android.plugin.iml b/android-plugin/intellij.android.plugin.iml
+index 674cd4323..af5c454a6 100644
+--- a/android-plugin/intellij.android.plugin.iml
++++ b/android-plugin/intellij.android.plugin.iml
+@@ -24,7 +24,6 @@
+     <orderEntry type="module" module-name="intellij.android.transport" scope="RUNTIME" />
+     <orderEntry type="module" module-name="assistant" scope="RUNTIME" />
+     <orderEntry type="module" module-name="connection-assistant" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="whats-new-assistant" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.lang-databinding" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.databinding" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.mlkit" scope="RUNTIME" />
+@@ -50,10 +49,6 @@
+     <orderEntry type="module" module-name="intellij.android.wear-pairing" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.wear-whs" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.device-manager-v2" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.app-quality-insights.ide" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.app-quality-insights.play-policy.ide" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.app-quality-insights.play-vitals.ide" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.app-quality-insights.play-findings.ide" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.plugin.descriptor" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.kotlin.idea" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.layout-inspector.gradle" scope="RUNTIME" />
+@@ -64,26 +59,17 @@
+     <orderEntry type="module" module-name="native-symbolizer" scope="RUNTIME" />
+     <orderEntry type="module" module-name="native-symbolizer.gradle" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.gradle.dsl.android" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="declarative-gradle.focus-plugin" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.avd" scope="RUNTIME" />
+     <orderEntry type="module" module-name="test-recorder.gradle" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="url-assistant.gradle" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.databinding.gradle" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.core.editing.documentation" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.core.editing.metrics" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.studio-labs" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.screenshot-test" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.screenshot-test.gradle" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.settings-sync" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.testartifacts" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="marketing" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="android-keys" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.logcat.gradle" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="firebase-provisioning" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.tracer" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.android.app-publishing" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.android.play-publishing" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="cli-server.server" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="cli-server.command-handler" scope="RUNTIME" />
+   </component>
+ </module>
+diff --git a/android/BUILD b/android/BUILD
+index edabc1133..666521c94 100644
+--- a/android/BUILD
++++ b/android/BUILD
+@@ -322,7 +322,6 @@ filegroup(
+     srcs = [
+         "//tools/base/profiler/app:perfa.jar",
+         "//tools/base/profiler/transform:profilers-transform.jar",
+-        "//tools/profiler/common/src/main/proto:sherlock-plugin-protos",
+     ],
+     visibility = ["//visibility:public"],
+ )
+@@ -375,7 +374,6 @@ filegroup(
+         ":jps_artifacts",
+         ":profiler-artifacts",
+         ":transport-artifacts",
+-        "//tools/adt/idea/android/prebuilts/android-cli:android_cli_binaries",
+         "//tools/adt/idea/as-driver:asdriver.plugin",
+         "//tools/adt/idea/streaming/screen-sharing-agent:bundle",
+         "//tools/adt/idea/studio:default_user_jvm_args",
+@@ -430,16 +428,12 @@ filegroup(
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/model:workmanager-inspector-proto",
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/view:background-inspector-proto",
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/view:workmanager-inspector-proto",
+-        "//tools/adt/idea/app-quality-insights/play-findings/client:play_findings_proto",
+-        "//tools/adt/idea/app-quality-insights/play-vitals/model:play_vitals_kt_proto",
+         "//tools/adt/idea/as-driver:adb-proxy",
+         "//tools/adt/idea/as-driver:asdriver_proto",
+         "//tools/adt/idea/as-driver:directaccess-client-base",
+         "//tools/adt/idea/as-driver:directaccess_client_proto",
+         "//tools/adt/idea/as-driver:librunfiles",
+         "//tools/adt/idea/build-attribution:build-analysis-results-proto",
+-        "//tools/adt/idea/cli-server/command-handler:cli_commands_proto",
+-        "//tools/adt/idea/cli-server/server:studio_cli_service_kt_proto",
+         "//tools/adt/idea/debuggers:libjava_sites",
+         "//tools/adt/idea/logcat:logcat-proto",
+         "//tools/adt/idea/profilers-android:traceprocessor-proto",
+@@ -462,18 +456,12 @@ filegroup(
+         "//tools/base/sdklib:schema-generated",
+         "//tools/data-binding:compilerCommon.antlr.shaded",
+         "//tools/data-binding:compilerCommon.antlr_runtime.shaded",
+-        "//tools/profiler/common:sherlock-perfetto-proto",
+-        "//tools/profiler/common:sherlock-plugin-protos",
+         "//tools/vendor/google/alt-lang/cmaked:libcmaked",
+         "//tools/vendor/google/alt-lang/soong/parser:libblueprint-lexer-parser",
+         "//tools/vendor/google/asfg/g3plugins/ext:intellijext_java_grpc",
+         "//tools/vendor/google/cuttlefish-plugin:libhost-orch-config-proto",
+         "//tools/vendor/google/directaccess-client:directaccess_client_proto",
+-        "//tools/vendor/google/firebase-provisioning:firebase_provisioning_proto",
+         "//tools/vendor/google/firebase/crashlytics-client:firebase_kt_proto",
+-        "//tools/vendor/google/game-tools/main:game-tools-protos",
+-        "//tools/vendor/google/game-tools/packaging:game-tools-protos",
+-        "//tools/vendor/google/marketing:chime_kt_proto",
+         "//tools/vendor/google/ml/aiplugin/android-plugin/integration:aida_grpc",
+         "//tools/vendor/google/ml/aiplugin/android-plugin/integration:aida_proto",
+         "//tools/vendor/google/ml/aiplugin/android-plugin/integration:aida_protobuf",
+@@ -498,7 +486,6 @@ filegroup(
+         "//tools/vendor/google/optional-plugins/project-system-lightbuild:lightbuild-ksp-plugin",
+         "//tools/vendor/google/optional-plugins/project-system-lightbuild:lightbuild-protobuf-plugin",
+         "//tools/vendor/google/studio-automation/plugin:automation-driver-proto",
+-        "//tools/vendor/google/url-assistant:urlassistant_proto",
+         "//tools/vendor/modelcontextprotocol/kotlin-sdk:mcp-sdk-libraries",
+     ],
+     visibility = ["//visibility:public"],
+diff --git a/android/editing/documentation/BUILD b/android/editing/documentation/BUILD
+index e2c573fd0..51e834b50 100644
+--- a/android/editing/documentation/BUILD
++++ b/android/editing/documentation/BUILD
+@@ -21,7 +21,6 @@ iml_module(
+         "//tools/adt/idea/rendering:intellij.android.rendering",
+         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
+         "//tools/analytics-library/tracker:analytics-tracker",
+-        "//tools/vendor/google/android-keys",
+         "@intellij//:intellij.java.impl",
+     ],
+ )
+diff --git a/android/editing/documentation/intellij.android.core.editing.documentation.iml b/android/editing/documentation/intellij.android.core.editing.documentation.iml
+index 7a77290d1..91a24f313 100644
+--- a/android/editing/documentation/intellij.android.core.editing.documentation.iml
++++ b/android/editing/documentation/intellij.android.core.editing.documentation.iml
+@@ -20,7 +20,6 @@
+     <orderEntry type="module" module-name="intellij.android.rendering" />
+     <orderEntry type="library" name="studio-analytics-proto" level="project" />
+     <orderEntry type="module" module-name="analytics-tracker" />
+-    <orderEntry type="module" module-name="android-keys" />
+     <orderEntry type="library" name="studio-plugin-intellij.java.impl" level="project" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/android/editing/documentation/src/com/android/tools/idea/editing/documentation/target/AndroidSdkDocumentationTarget.kt b/android/editing/documentation/src/com/android/tools/idea/editing/documentation/target/AndroidSdkDocumentationTarget.kt
+index f8d638401..20c945c19 100644
+--- a/android/editing/documentation/src/com/android/tools/idea/editing/documentation/target/AndroidSdkDocumentationTarget.kt
++++ b/android/editing/documentation/src/com/android/tools/idea/editing/documentation/target/AndroidSdkDocumentationTarget.kt
+@@ -20,10 +20,7 @@ import com.android.tools.idea.downloads.RemoteFileCache.FetchStats
+ import com.android.tools.idea.downloads.RemoteFileCache.RemoteFileCacheException
+ import com.android.tools.idea.downloads.UrlFileCache
+ import com.android.tools.idea.editing.documentation.AndroidJavaDocExternalFilter
+-import com.android.tools.idea.googleapis.GoogleApiKeyProvider
+-import com.android.tools.idea.googleapis.GoogleApiKeyProvider.GoogleApi.CONTENT_SERVING
+ import com.android.tools.idea.stats.getEditorFileTypeForAnalytics
+-import com.google.gson.JsonParser
+ import com.google.wireless.android.sdk.stats.AndroidStudioEvent
+ import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventKind.EDITING_METRICS_EVENT
+ import com.google.wireless.android.sdk.stats.EditorFileType
+@@ -45,9 +42,6 @@ import java.io.BufferedReader
+ import java.io.ByteArrayInputStream
+ import java.io.InputStream
+ import java.io.InputStreamReader
+-import java.net.URI
+-import java.net.URLEncoder
+-import java.nio.charset.StandardCharsets
+ import java.nio.file.Path
+ import kotlin.io.path.readText
+ import kotlin.time.Duration.Companion.days
+@@ -66,8 +60,6 @@ sealed class AndroidSdkDocumentationTarget<T>(
+   private val url: String,
+   private val localJavaDocInfo: String?,
+ ) : DocumentationTarget where T : PsiElement, T : Navigatable {
+-  private val contentServingApiKey by lazy { GoogleApiKeyProvider.getApiKey(CONTENT_SERVING) }
+-
+   /** A [String] we can use to refer to this element. */
+   protected abstract val displayName: String?
+ 
+@@ -80,7 +72,7 @@ sealed class AndroidSdkDocumentationTarget<T>(
+   }
+ 
+   override fun computeDocumentation(): DocumentationResult {
+-    val urlWithHeaders = createUrlWithHeaders()
++    val urlWithHeaders = UrlFileCache.UrlWithHeaders(url)
+     val deferredPathAndStats =
+       UrlFileCache.getInstance(targetElement.project).getWithStats(urlWithHeaders, maxFileAge = 1.days) { it.filterStream() }
+     return DocumentationResult.asyncDocumentation {
+@@ -118,19 +110,6 @@ sealed class AndroidSdkDocumentationTarget<T>(
+     localJavaDocInfo: String?,
+   ): AndroidSdkDocumentationTarget<T>?
+ 
+-  private fun createUrlWithHeaders(): UrlFileCache.UrlWithHeaders {
+-    if (contentServingApiKey == null) return UrlFileCache.UrlWithHeaders(url)
+-    // We parse the URL to a URI object because it is safer than using the URL class.
+-    // This is just to let us validate it is a valid URI but also to be able to
+-    // separate out the host and path portions - removing the scheme, port, etc.
+-    val uri = URI(url.substringBeforeLast(".html"))
+-    // This is just to create a unique key in the cache for methods/fields/etc.
+-    val suffix = URLEncoder.encode(url.substringAfterLast(".html"), StandardCharsets.UTF_8)
+-    val urlEncodedUrl = URLEncoder.encode(uri.host + uri.path, StandardCharsets.UTF_8)
+-    val apiUrl = String.format(HOST + PATH, urlEncodedUrl, contentServingApiKey)
+-    return UrlFileCache.UrlWithHeaders(apiUrl, mapOf("Accept" to JSON, "Content-Type" to JSON, "X-URL-Suffix" to suffix))
+-  }
+-
+   /**
+    * Retrieves the documentation HTML from the file pointed to by [deferredPathAndStats], which must be a completed [Deferred]. We wait to
+    * unwrap the [Deferred] until inside this method so we need not write the exception-handling logic twice.
+@@ -160,10 +139,8 @@ sealed class AndroidSdkDocumentationTarget<T>(
+ 
+   /** Filters `this` [InputStream] to a new [InputStream] by invoking [filter] and fixing up URL links. */
+   private fun InputStream.filterStream(): InputStream {
+-    // If we're receiving SafeHTML from contentserving, we need to unwrap it
+-    val contentStream = if (contentServingApiKey != null) unwrapSafeHtmlFromStream(this) else this
+     val stringBuilder = StringBuilder()
+-    filter(BufferedReader(InputStreamReader(contentStream)), stringBuilder)
++    filter(BufferedReader(InputStreamReader(this)), stringBuilder)
+     // This is an ugly hack to replace relative URL links with absolute links so that the platform
+     // can correctly follow them. It would be best not to do this, but it's equivalent to what the
+     // platform was already doing in JavaDocExternalFilter. Once we are rendering doc pages on the
+@@ -172,15 +149,6 @@ sealed class AndroidSdkDocumentationTarget<T>(
+     return ByteArrayInputStream(corrected.toByteArray())
+   }
+ 
+-  private fun unwrapSafeHtmlFromStream(inputStream: InputStream): InputStream {
+-    val contents = inputStream.readBytes().toString(StandardCharsets.UTF_8)
+-    val json = JsonParser.parseString(contents).asJsonObject
+-    val safeHtml =
+-      "${AndroidJavaDocExternalFilter.START_SECTION}\n" +
+-        json.get("htmlBody").asJsonObject.get("privateDoNotAccessOrElseSafeHtmlWrappedValue").asString
+-    return ByteArrayInputStream(safeHtml.toByteArray())
+-  }
+-
+   private suspend fun logFetchStats(fetchStats: FetchStats, numDisplayedHtmlBytes: Int) {
+     val builder = readAction {
+       AndroidStudioEvent.newBuilder().setKind(EDITING_METRICS_EVENT).apply {
+@@ -202,10 +170,6 @@ sealed class AndroidSdkDocumentationTarget<T>(
+   }
+ 
+   companion object {
+-    private const val JSON = "application/json"
+-    private val HOST = "https://${CONTENT_SERVING.apiName}.clients6.google.com"
+-    private val PATH = "/v1/namespaces/prod/resources/%s/locales/en?key=%s&fields=html_body"
+-
+     /** Returns the standard URL for the documentation for `this` [PsiClass]. */
+     @JvmStatic
+     protected fun PsiClass.documentationUrl(): String? {
+diff --git a/android/editing/documentation/testSrc/com/android/tools/idea/editing/documentation/AndroidSdkDocumentationTargetProviderTest.kt b/android/editing/documentation/testSrc/com/android/tools/idea/editing/documentation/AndroidSdkDocumentationTargetProviderTest.kt
+index a46b73471..f198104ec 100644
+--- a/android/editing/documentation/testSrc/com/android/tools/idea/editing/documentation/AndroidSdkDocumentationTargetProviderTest.kt
++++ b/android/editing/documentation/testSrc/com/android/tools/idea/editing/documentation/AndroidSdkDocumentationTargetProviderTest.kt
+@@ -21,8 +21,6 @@ import com.android.tools.analytics.UsageTrackerRule
+ import com.android.tools.idea.downloads.RemoteFileCache
+ import com.android.tools.idea.downloads.RemoteFileCache.FetchStats
+ import com.android.tools.idea.downloads.UrlFileCache
+-import com.android.tools.idea.googleapis.GoogleApiKeyProvider
+-import com.android.tools.idea.googleapis.GoogleApiKeyProvider.GoogleApi.CONTENT_SERVING
+ import com.android.tools.idea.stats.getEditorFileTypeForAnalytics
+ import com.android.tools.idea.testing.AndroidProjectRule
+ import com.android.tools.idea.testing.Sdks
+@@ -43,16 +41,12 @@ import com.intellij.psi.PsiClass
+ import com.intellij.psi.PsiEnumConstant
+ import com.intellij.psi.PsiField
+ import com.intellij.psi.PsiMethod
+-import com.intellij.testFramework.ExtensionTestUtil
+ import com.intellij.testFramework.IndexingTestUtil
+ import com.intellij.testFramework.replaceService
+ import com.intellij.util.application
+ import java.io.FileInputStream
+ import java.io.IOException
+ import java.io.InputStream
+-import java.net.URI
+-import java.net.URLEncoder
+-import java.nio.charset.StandardCharsets
+ import java.nio.file.Files
+ import java.nio.file.Path
+ import kotlin.reflect.KClass
+@@ -80,10 +74,6 @@ private const val TEST_DATA_DIR = "tools/adt/idea/android/editing/documentation/
+ private const val TEXT_VIEW_DOC_URL_PREFIX = "http://developer.android.com/reference/android/widget/"
+ // The contents here don't really matter.
+ private const val SIMPLE_HTML = "<html><body>Yo, this is HTML.</body></html>"
+-private const val JSON = "application/json"
+-private const val FAKE_KEY = "amazingKey"
+-private val HOST = "https://${CONTENT_SERVING.apiName}.clients6.google.com"
+-private const val PATH = "/v1/namespaces/prod/resources/%s/locales/en?key=%s&fields=html_body"
+ 
+ private fun CharSequence.collapseSpaces() = replace(Regex(" {2,}"), " ").replace(Regex("^ +", RegexOption.MULTILINE), "")
+ 
+@@ -108,42 +98,14 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+   private val simpleHtmlPath by lazy { fixture.createFile("simple.html", SIMPLE_HTML).toNioPath() }
+ 
+   private val docUrl = TEXT_VIEW_DOC_URL_PREFIX + testConfig.fileName
+-  private val urlWithHeaders =
+-    if (testConfig.useContentServingApi == ContentServingApiState.ENABLED) {
+-      val uri = URI(docUrl.substringBeforeLast(".html"))
+-      val urlEncodedUrl = URLEncoder.encode(uri.host + uri.path, StandardCharsets.UTF_8)
+-      // This suffix is necessary to differentiate different post-processed versions of
+-      // the same source material in the cache.
+-      val suffix = URLEncoder.encode(testConfig.urlSuffix, StandardCharsets.UTF_8)
+-      val apiUrl = String.format(HOST + PATH, urlEncodedUrl, FAKE_KEY)
+-      val headers = mapOf("Accept" to JSON, "Content-Type" to JSON, "X-URL-Suffix" to suffix)
+-      UrlFileCache.UrlWithHeaders(apiUrl, headers)
+-    } else {
+-      UrlFileCache.UrlWithHeaders(docUrl + testConfig.urlSuffix)
+-    }
++  private val urlWithHeaders = UrlFileCache.UrlWithHeaders(docUrl + testConfig.urlSuffix)
+ 
+   private val preFilteringPath by lazy {
+-    if (testConfig.useContentServingApi == ContentServingApiState.ENABLED) {
+-      if (testConfig.targetType == PsiEnumConstant::class) {
+-        TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/BufferTypeJsonResponse.json")
+-      } else {
+-        TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextViewJsonResponse.json")
+-      }
+-    } else {
+-      if (testConfig.targetType == PsiEnumConstant::class) {
+-        TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextView.BufferType.html")
+-      } else {
+-        TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextView.html")
+-      }
+-    }
++    TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/${testConfig.fileName}")
+   }
+ 
+   private val postFilteringPath by lazy {
+-    if (testConfig.useContentServingApi == ContentServingApiState.ENABLED) {
+-      TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextView.${testConfig.targetType.simpleName}.Rendered.Safe.html")
+-    } else {
+-      TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextView.${testConfig.targetType.simpleName}.Rendered.html")
+-    }
++    TestUtils.resolveWorkspacePath("$TEST_DATA_DIR/TextView.${testConfig.targetType.simpleName}.Rendered.html")
+   }
+ 
+   private val documentationContentAfterFiltering by lazy { Files.readString(postFilteringPath).collapseSpaces() }
+@@ -151,16 +113,10 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+   private val transformCaptor = argumentCaptor<(InputStream) -> InputStream>()
+ 
+   private val mockUrlFileCache: UrlFileCache = mock()
+-  private val fakeApiKeyProvider =
+-    object : GoogleApiKeyProvider {
+-      override fun getApiKey(api: GoogleApiKeyProvider.GoogleApi) = FAKE_KEY
+-    }
+ 
+   @Before
+   fun setUp() {
+     project.replaceService(UrlFileCache::class.java, mockUrlFileCache, fixture.testRootDisposable)
+-    val providers = if (testConfig.useContentServingApi == ContentServingApiState.MISSING_PROVIDER) listOf() else listOf(fakeApiKeyProvider)
+-    ExtensionTestUtil.maskExtensions(GoogleApiKeyProvider.EP_NAME, providers, fixture.testRootDisposable)
+   }
+ 
+   @Test
+@@ -393,18 +349,12 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+     val urlSuffix: String,
+     val cursorWindow: String,
+     val hintStrings: List<String>,
+-    val useContentServingApi: ContentServingApiState,
+   ) {
+     override fun toString(): String {
+-      return "${language.displayName} ${targetType.simpleName} (Skinny docs $useContentServingApi)"
++      return "${language.displayName} ${targetType.simpleName}"
+     }
+   }
+ 
+-  enum class ContentServingApiState {
+-    ENABLED,
+-    MISSING_PROVIDER,
+-  }
+-
+   companion object {
+     private val JAVA_CONFIGS =
+       listOf(
+@@ -415,7 +365,6 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+           urlSuffix = "",
+           cursorWindow = "Text|View.",
+           hintStrings = listOf("android.widget", "public", "class", "TextView"),
+-          ContentServingApiState.ENABLED,
+         ),
+         TestConfig(
+           JavaLanguage.INSTANCE,
+@@ -424,7 +373,6 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+           urlSuffix = "#EDITABLE",
+           cursorWindow = "EDIT|ABLE",
+           hintStrings = listOf("android.widget", "public", "class", "TextView.BufferType"),
+-          ContentServingApiState.ENABLED,
+         ),
+         TestConfig(
+           JavaLanguage.INSTANCE,
+@@ -433,7 +381,6 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+           urlSuffix = "#AUTO_SIZE_TEXT_TYPE_NONE",
+           cursorWindow = "AUTO_SIZE_TE|XT_TYPE_NONE",
+           hintStrings = listOf("android.widget.TextView", "AUTO_SIZE_TEXT_TYPE_NONE", "int"),
+-          ContentServingApiState.ENABLED,
+         ),
+         TestConfig(
+           JavaLanguage.INSTANCE,
+@@ -442,7 +389,6 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+           urlSuffix = "#addTextChangedListener(android.text.TextWatcher)",
+           cursorWindow = "addText|ChangedListener",
+           hintStrings = listOf("android.widget.TextView", "addTextChangedListener", "TextWatcher", "void"),
+-          ContentServingApiState.ENABLED,
+         ),
+       )
+ 
+@@ -450,9 +396,7 @@ class AndroidSdkDocumentationTargetProviderTest(private val testConfig: TestConf
+     @Parameters(name = "{0}")
+     fun data(): List<TestConfig> {
+       val kotlinConfigs = JAVA_CONFIGS.map { it.copy(language = KotlinLanguage.INSTANCE) }
+-      val enabledConfigs = JAVA_CONFIGS + kotlinConfigs
+-      val missingConfigs = enabledConfigs.map { it.copy(useContentServingApi = ContentServingApiState.MISSING_PROVIDER) }
+-      return enabledConfigs + missingConfigs
++      return JAVA_CONFIGS + kotlinConfigs
+     }
+   }
+ }
+diff --git a/android/jetbrains/testSrc/org/jetbrains/android/exportSignedPackage/GradleSignStepTest.kt b/android/jetbrains/testSrc/org/jetbrains/android/exportSignedPackage/GradleSignStepTest.kt
+index b6f02be91..fdcb90fe4 100644
+--- a/android/jetbrains/testSrc/org/jetbrains/android/exportSignedPackage/GradleSignStepTest.kt
++++ b/android/jetbrains/testSrc/org/jetbrains/android/exportSignedPackage/GradleSignStepTest.kt
+@@ -15,23 +15,16 @@
+  */
+ package org.jetbrains.android.exportSignedPackage
+ 
+-import com.android.flags.junit.FlagRule
+ import com.android.tools.idea.flags.StudioFlags
+-import com.android.tools.idea.gradle.model.IdeBasicVariant
+ import com.android.tools.idea.gradle.project.model.GradleAndroidModelImpl
+-import com.android.tools.idea.gservices.DevServicesDeprecationData
+-import com.android.tools.idea.gservices.DevServicesDeprecationStatus
+ import com.android.tools.idea.help.AndroidWebHelpProvider
+-import com.android.tools.idea.publishing.AdiClient
+ import com.android.tools.idea.publishing.AppPublisher
+ import com.android.tools.idea.publishing.AppPublisherAvailability
+ import com.android.tools.idea.publishing.AppPublishingContext
+ import com.android.tools.idea.publishing.AppPublishingSource
+-import com.android.tools.idea.publishing.RegistrationState
+ import com.android.tools.idea.testing.disposable
+ import com.android.tools.idea.testing.flags.overrideForTest
+ import com.google.common.truth.Truth.assertThat
+-import com.intellij.icons.AllIcons
+ import com.intellij.ide.util.PropertiesComponent
+ import com.intellij.ide.wizard.CommitStepException
+ import com.intellij.openapi.project.Project
+@@ -42,17 +35,12 @@ import com.intellij.testFramework.RunsInEdt
+ import com.intellij.ui.TitledSeparator
+ import com.intellij.ui.components.JBLabel
+ import com.intellij.util.ui.UIUtil
+-import icons.StudioIcons
+ import java.awt.event.MouseEvent
+ import java.io.File
+ import java.nio.file.Files
+-import java.security.cert.X509Certificate
+-import java.util.concurrent.CompletableFuture
+-import javax.swing.Icon
+ import javax.swing.JCheckBox
+ import kotlin.io.path.Path
+ import kotlin.test.fail
+-import kotlinx.coroutines.test.runTest
+ import org.jetbrains.android.exportSignedPackage.ExportSignedPackageWizard.TargetType
+ import org.junit.Before
+ import org.junit.Rule
+@@ -70,7 +58,7 @@ class GradleSignStepTest {
+   private val edtRule = EdtRule()
+ 
+   @get:Rule
+-  val ruleChain: RuleChain = RuleChain.outerRule(FlagRule(StudioFlags.SIGNED_BUILD_ADV_FEATURE, true)).around(projectRule).around(edtRule)
++  val ruleChain: RuleChain = RuleChain.outerRule(projectRule).around(edtRule)
+ 
+   @get:Rule val testName = TestName()
+ 
+@@ -93,10 +81,6 @@ class GradleSignStepTest {
+     whenever(myWizard.targetType).thenReturn(ExportSignedPackageWizard.BUNDLE)
+     whenever(myWizard.disposable).thenReturn(projectRule.disposable)
+ 
+-    val cert: X509Certificate = mock()
+-    whenever(cert.encoded).thenReturn(byteArrayOf())
+-    whenever(myWizard.certificate).thenReturn(cert)
+-
+     fakePublisherAvailability = AppPublisherAvailability.Available
+ 
+     val defaultPublisher =
+@@ -177,110 +161,8 @@ class GradleSignStepTest {
+     verifyDestinationEndsWhiteSpace(ExportSignedPackageWizard.BUNDLE)
+   }
+ 
+-  @Test
+-  fun testAdiRegistered() = runTest {
+-    val client: AdiClient = mock()
+-    whenever(client.checkPackageRegistrationStatusAsync(setOf("com.example.app"), null))
+-      .thenReturn(CompletableFuture.completedFuture(mapOf("com.example.app" to RegistrationState.REGISTERED) to null))
+-    val gradleSignStep = GradleSignStep(myWizard, client)
+-
+-    val properties = PropertiesComponent.getInstance(project)
+-    properties.setList(GradleSignStep.PROPERTY_BUILD_VARIANTS, listOf("release"))
+-    val bundlePath = homePath + File.separator + "Bundle"
+-    properties.setValue(gradleSignStep.getApkPathPropertyName(name, ExportSignedPackageWizard.BUNDLE), bundlePath)
+-
+-    val testAndroidModel: GradleAndroidModelImpl = mock()
+-    whenever(testAndroidModel.moduleName).thenReturn(name)
+-    whenever(testAndroidModel.filteredVariantNames).thenReturn(listOf("release"))
+-    val variant: IdeBasicVariant = mock()
+-    whenever(variant.applicationId).thenReturn("com.example.app")
+-    whenever(testAndroidModel.findBasicVariantByName("release")).thenReturn(variant)
+-
+-    gradleSignStep._init(testAndroidModel)
+-
+-    UIUtil.dispatchAllInvocationEvents()
+-
+-    val icon = getIconAt(gradleSignStep, 0)
+-    assertThat(icon).isEqualTo(StudioIcons.Common.SUCCESS_INLINE)
+-  }
+-
+-  @Test
+-  fun testAdiNotRegistered() = runTest {
+-    val client: AdiClient = mock()
+-    whenever(client.checkPackageRegistrationStatusAsync(setOf("com.example.app"), null))
+-      .thenReturn(CompletableFuture.completedFuture(mapOf("com.example.app" to RegistrationState.NOT_REGISTERED) to null))
+-    val gradleSignStep = GradleSignStep(myWizard, client)
+-
+-    val properties = PropertiesComponent.getInstance(project)
+-    properties.setList(GradleSignStep.PROPERTY_BUILD_VARIANTS, listOf("release"))
+-    val bundlePath = homePath + File.separator + "Bundle"
+-    properties.setValue(gradleSignStep.getApkPathPropertyName(name, ExportSignedPackageWizard.BUNDLE), bundlePath)
+-
+-    val testAndroidModel: GradleAndroidModelImpl = mock()
+-    whenever(testAndroidModel.moduleName).thenReturn(name)
+-    whenever(testAndroidModel.filteredVariantNames).thenReturn(listOf("release"))
+-    val variant: IdeBasicVariant = mock()
+-    whenever(variant.applicationId).thenReturn("com.example.app")
+-    whenever(testAndroidModel.findBasicVariantByName("release")).thenReturn(variant)
+-
+-    gradleSignStep._init(testAndroidModel)
+-
+-    UIUtil.dispatchAllInvocationEvents()
+-
+-    val icon = getIconAt(gradleSignStep, 0)
+-    assertThat(icon).isEqualTo(AllIcons.General.Note)
+-  }
+-
+-  @Test
+-  fun testAdiUnsupported() = runTest {
+-    val client: AdiClient = mock()
+-    val mockDeprecationData =
+-      DevServicesDeprecationData(
+-        "Warning",
+-        "This feature is unsupported",
+-        "http://example.com",
+-        true,
+-        DevServicesDeprecationStatus.UNSUPPORTED,
+-      )
+-
+-    whenever(client.checkPackageRegistrationStatusAsync(setOf("com.example.app"), null))
+-      .thenReturn(
+-        CompletableFuture.completedFuture(mapOf("com.example.app" to RegistrationState.STUDIO_VERSION_UNSUPPORTED) to mockDeprecationData)
+-      )
+-    val gradleSignStep = GradleSignStep(myWizard, client)
+-
+-    val properties = PropertiesComponent.getInstance(project)
+-    properties.setList(GradleSignStep.PROPERTY_BUILD_VARIANTS, listOf("release"))
+-    val bundlePath = homePath + File.separator + "Bundle"
+-    properties.setValue(gradleSignStep.getApkPathPropertyName(name, ExportSignedPackageWizard.BUNDLE), bundlePath)
+-
+-    val testAndroidModel: GradleAndroidModelImpl = mock()
+-    whenever(testAndroidModel.moduleName).thenReturn(name)
+-    whenever(testAndroidModel.filteredVariantNames).thenReturn(listOf("release"))
+-    val variant: IdeBasicVariant = mock()
+-    whenever(variant.applicationId).thenReturn("com.example.app")
+-    whenever(testAndroidModel.findBasicVariantByName("release")).thenReturn(variant)
+-
+-    gradleSignStep._init(testAndroidModel)
+-
+-    UIUtil.dispatchAllInvocationEvents()
+-
+-    val icon = getIconAt(gradleSignStep, 0)
+-    assertThat(icon).isEqualTo(com.intellij.util.ui.EmptyIcon.ICON_16)
+-    assertThat(gradleSignStep.myAdiStatus.text).isEqualTo("<html>Warning</html>")
+-    assertThat(gradleSignStep.myAdiStatusDescription.text).isEqualTo("<html>This feature is unsupported</html>")
+-  }
+-
+-  private fun getIconAt(step: GradleSignStep, index: Int): Icon? {
+-    val element = step.myBuildVariantsList.model.getElementAt(index) as GradleSignStep.VariantItem
+-    return element.icon
+-  }
+-
+   private fun verifyDestinationEndsWhiteSpace(targetType: TargetType) {
+-    val client: AdiClient = mock()
+-    whenever(client.checkPackageRegistrationStatusAsync(org.mockito.kotlin.any(), org.mockito.kotlin.anyOrNull()))
+-      .thenReturn(CompletableFuture.completedFuture(emptyMap<String, RegistrationState>() to null))
+-    val gradleSignStep = GradleSignStep(myWizard, client)
++    val gradleSignStep = GradleSignStep(myWizard)
+     val properties = PropertiesComponent.getInstance(project)
+     val destinationPath = "${homePath}${File.separator}$targetType "
+     whenever(myWizard.targetType).thenReturn(targetType)
+@@ -398,10 +280,7 @@ class GradleSignStepTest {
+   fun testMultipleVariantsWithPlayUploadThrowsException() {
+     StudioFlags.PLAY_PUBLISHING_WIZARD_INTEGRATION.overrideForTest(true, projectRule.disposable)
+ 
+-    val client: AdiClient = mock()
+-    whenever(client.checkPackageRegistrationStatusAsync(org.mockito.kotlin.any(), org.mockito.kotlin.anyOrNull()))
+-      .thenReturn(CompletableFuture.completedFuture(emptyMap<String, RegistrationState>() to null))
+-    val gradleSignStep = GradleSignStep(myWizard, client)
++    val gradleSignStep = GradleSignStep(myWizard)
+ 
+     val properties = PropertiesComponent.getInstance(project)
+     val destinationPath = "${homePath}${File.separator}APK"
+@@ -412,14 +291,6 @@ class GradleSignStepTest {
+     whenever(testAndroidModel.moduleName).thenReturn(name)
+     whenever(testAndroidModel.filteredVariantNames).thenReturn(listOf("debug", "release"))
+ 
+-    val debugVariant: IdeBasicVariant = mock()
+-    whenever(debugVariant.applicationId).thenReturn("com.example.app.debug")
+-    whenever(testAndroidModel.findBasicVariantByName("debug")).thenReturn(debugVariant)
+-
+-    val releaseVariant: IdeBasicVariant = mock()
+-    whenever(releaseVariant.applicationId).thenReturn("com.example.app.release")
+-    whenever(testAndroidModel.findBasicVariantByName("release")).thenReturn(releaseVariant)
+-
+     val apkDir = File(destinationPath)
+     if (!apkDir.exists()) {
+       assertThat(apkDir.mkdirs()).isTrue()
+@@ -448,10 +319,7 @@ class GradleSignStepTest {
+   fun testSingleVariantWithPlayUploadSucceeds() {
+     StudioFlags.PLAY_PUBLISHING_WIZARD_INTEGRATION.overrideForTest(true, projectRule.disposable)
+ 
+-    val client: AdiClient = mock()
+-    whenever(client.checkPackageRegistrationStatusAsync(org.mockito.kotlin.any(), org.mockito.kotlin.anyOrNull()))
+-      .thenReturn(CompletableFuture.completedFuture(emptyMap<String, RegistrationState>() to null))
+-    val gradleSignStep = GradleSignStep(myWizard, client)
++    val gradleSignStep = GradleSignStep(myWizard)
+ 
+     val properties = PropertiesComponent.getInstance(project)
+     val destinationPath = "${homePath}${File.separator}APK"
+@@ -462,10 +330,6 @@ class GradleSignStepTest {
+     whenever(testAndroidModel.moduleName).thenReturn(name)
+     whenever(testAndroidModel.filteredVariantNames).thenReturn(listOf("release"))
+ 
+-    val releaseVariant: IdeBasicVariant = mock()
+-    whenever(releaseVariant.applicationId).thenReturn("com.example.app.release")
+-    whenever(testAndroidModel.findBasicVariantByName("release")).thenReturn(releaseVariant)
+-
+     val apkDir = File(destinationPath)
+     if (!apkDir.exists()) {
+       assertThat(apkDir.mkdirs()).isTrue()
+diff --git a/app-publishing/BUILD b/app-publishing/BUILD
+index 1fa40e7a4..dd68889e5 100644
+--- a/app-publishing/BUILD
++++ b/app-publishing/BUILD
+@@ -4,6 +4,7 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
+ iml_module(
+     name = "intellij.android.app-publishing",
+     srcs = ["src"],
++    exclude = ["src/com/android/tools/idea/publishing/AdiClient.kt"],
+     iml_files = ["intellij.android.app-publishing.iml"],
+     resources = ["resources"],
+     visibility = ["//visibility:public"],
+@@ -13,7 +14,6 @@ iml_module(
+         "//tools/adt/idea/android-common:intellij.android.common",
+         "//tools/base/flags:studio.android.sdktools.flags",
+         "//tools/base/common:studio.android.sdktools.common",
+-        "//tools/adt/idea/.idea/libraries:google-api-client",
+     ],
+ )
+ 
+@@ -36,12 +36,12 @@ iml_module(
+         "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils",
+     ],
+     test_srcs = ["test"],
++    exclude = ["test/com/android/tools/idea/publishing/AdiClientTest.kt"],
+     visibility = ["//visibility:public"],
+     # do not sort: must match IML order
+     deps = [
+         "@intellij//:intellij-sdk",
+         "@intellij//:com.intellij.java",
+         "@intellij//:org.jetbrains.kotlin",
+-        "//tools/adt/idea/.idea/libraries:google-api-client",
+     ],
+ )
+diff --git a/app-publishing/intellij.android.app-publishing.iml b/app-publishing/intellij.android.app-publishing.iml
+index e9cded311..f12db9ae6 100644
+--- a/app-publishing/intellij.android.app-publishing.iml
++++ b/app-publishing/intellij.android.app-publishing.iml
+@@ -12,6 +12,5 @@
+     <orderEntry type="module" module-name="intellij.android.common" />
+     <orderEntry type="module" module-name="android.sdktools.flags" />
+     <orderEntry type="module" module-name="android.sdktools.common" />
+-    <orderEntry type="library" name="google-api-client" level="project" />
+   </component>
+ </module>
+diff --git a/app-publishing/intellij.android.app-publishing.tests.iml b/app-publishing/intellij.android.app-publishing.tests.iml
+index d8cbf6252..fd3a5059e 100644
+--- a/app-publishing/intellij.android.app-publishing.tests.iml
++++ b/app-publishing/intellij.android.app-publishing.tests.iml
+@@ -10,7 +10,6 @@
+     <orderEntry type="library" name="studio-sdk" level="project" />
+     <orderEntry type="library" name="studio-plugin-com.intellij.java" level="project" />
+     <orderEntry type="library" name="studio-plugin-org.jetbrains.kotlin" level="project" />
+-    <orderEntry type="library" name="google-api-client" level="project" />
+     <orderEntry type="module" module-name="intellij.android.app-publishing" scope="TEST" />
+     <orderEntry type="module" module-name="intellij.android.common" scope="TEST" />
+     <orderEntry type="module" module-name="android.sdktools.flags" scope="TEST" />
+diff --git a/avd/src/com/android/tools/idea/avd/AddDeviceWizard.kt b/avd/src/com/android/tools/idea/avd/AddDeviceWizard.kt
+index f2719cb01..8ad3d67e5 100644
+--- a/avd/src/com/android/tools/idea/avd/AddDeviceWizard.kt
++++ b/avd/src/com/android/tools/idea/avd/AddDeviceWizard.kt
+@@ -18,7 +18,6 @@ package com.android.tools.idea.avd
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -27,11 +26,8 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+-import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalDensity
+-import androidx.compose.ui.text.TextStyle
+-import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import com.android.sdklib.ISystemImage
+ import com.android.sdklib.devices.Device
+@@ -44,7 +40,6 @@ import com.android.tools.adtui.compose.WizardAction
+ import com.android.tools.adtui.compose.WizardButton
+ import com.android.tools.adtui.compose.WizardPageScope
+ import com.android.tools.adtui.compose.table.SingleSelectionRadioButtons
+-import com.android.tools.adtui.compose.table.TableColumn
+ import com.android.tools.adtui.compose.table.TableColumnWidth
+ import com.android.tools.adtui.compose.table.TableSelectionState
+ import com.android.tools.adtui.compose.table.TableSortState
+@@ -84,7 +79,6 @@ import com.intellij.openapi.project.Project
+ import com.intellij.openapi.ui.JBMenuItem
+ import com.intellij.openapi.ui.JBPopupMenu
+ import com.intellij.util.ui.JBUI
+-import icons.StudioIconsCompose
+ import java.awt.Component
+ import kotlinx.collections.immutable.ImmutableCollection
+ import kotlinx.collections.immutable.persistentListOf
+@@ -99,7 +93,6 @@ import org.jetbrains.jewel.foundation.LocalComponent
+ import org.jetbrains.jewel.ui.Orientation
+ import org.jetbrains.jewel.ui.component.CheckboxRow
+ import org.jetbrains.jewel.ui.component.Divider
+-import org.jetbrains.jewel.ui.component.Icon
+ 
+ /**
+  * Shows the AVD creation dialog.
+@@ -127,7 +120,9 @@ suspend fun showAddDeviceDialog(
+         avdManager = IdeAvdManagers.getAvdManager(sdkHandler),
+         systemImageFlow =
+           ISystemImages.systemImageFlow(sdkHandler).map { imageState ->
+-            imageState.copy(images = imageState.images.filter(systemImageFilter).toImmutableList())
++            imageState.copy(
++              images = imageState.images.filter { it.getServices() == Services.ANDROID_OPEN_SOURCE && systemImageFilter(it) }.toImmutableList()
++            )
+           },
+         accelerationCheck = { checkAcceleration(sdkHandler) },
+         virtualDeviceFilter = virtualDeviceFilter,
+@@ -316,23 +311,8 @@ private val virtualDeviceName =
+     maxLines = 2,
+   )
+ 
+-private val playColumn =
+-  TableColumn<VirtualDeviceProfile>(
+-    "Play",
+-    TableColumnWidth.ToFit("Play", textStyle = TextStyle.Default.copy(fontWeight = FontWeight.Bold), extraPadding = 16.dp),
+-    comparator = compareBy { it.isGooglePlaySupported },
+-  ) { profile, _ ->
+-    if (profile.isGooglePlaySupported) {
+-      Icon(
+-        StudioIconsCompose.Avd.DevicePlayStore,
+-        contentDescription = "Play Store supported",
+-        modifier = Modifier.align(Alignment.Center).padding(end = 16.dp).size(16.dp),
+-      )
+-    }
+-  }
+-
+ private val avdColumns =
+-  with(DeviceTableColumns) { persistentListOf(icon, virtualDeviceName, playColumn, apiRange, width, height, density) }
++  with(DeviceTableColumns) { persistentListOf(icon, virtualDeviceName, apiRange, width, height, density) }
+ 
+ internal val DEVICE_DIALOG_MIN_SIZE
+   get() = JBUI.size(750, 550)
+diff --git a/gradle-dsl/BUILD b/gradle-dsl/BUILD
+index 88e1f102d..08f09d40f 100644
+--- a/gradle-dsl/BUILD
++++ b/gradle-dsl/BUILD
+@@ -28,7 +28,6 @@ iml_module(
+         "//tools/adt/idea/android-templates:intellij.android.templates",
+         # Kotlin Android Gradle Configurator
+         "//tools/adt/idea/android-kotlin:intellij.android.kotlin.idea.common",
+-        "//tools/vendor/google/focus-plugin:declarative-gradle.focus-plugin",
+         # TODO(xof): investigate
+         "//tools/adt/idea/gmd-code-completion:intellij.android.gmd-code-completion",
+         "//tools/vendor/google/android-ndk:android-ndk",
+diff --git a/profilers-android/BUILD b/profilers-android/BUILD
+index cf3d51685..cd389787d 100644
+--- a/profilers-android/BUILD
++++ b/profilers-android/BUILD
+@@ -6,6 +6,11 @@ load("//tools/base/bazel:kotlin.bzl", "kotlin_test")
+ iml_module(
+     name = "intellij.android.profilersAndroid",
+     srcs = ["src"],
++    exclude = [
++        "src/com/android/tools/idea/profilers/ProfilerAiUtils.kt",
++        "src/com/android/tools/idea/profilers/leakcanary/LeakCanaryAiHandler.kt",
++        "src/com/android/tools/idea/profilers/perfetto/ai/GeminiPerfettoAiService.kt",
++    ],
+     iml_files = ["intellij.android.profilersAndroid.iml"],
+     resources = ["resources"],
+     visibility = ["//visibility:public"],
+@@ -26,7 +31,6 @@ iml_module(
+         "//tools/base/flags:studio.android.sdktools.flags",
+         "//tools/adt/idea/artwork:intellij.android.artwork",
+         "//tools/adt/idea/native-symbolizer",
+-        "//tools/profiler/common:sherlock.common",
+         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
+         "//tools/adt/idea/deploy:intellij.android.deploy",
+         "//tools/adt/idea/ml-api:intellij.android.ml-api",
+@@ -84,7 +88,6 @@ iml_module(
+         "//tools/adt/idea/android-common:intellij.android.common",
+         "//tools/base/flags:studio.android.sdktools.flags",
+         "//tools/adt/idea/native-symbolizer",
+-        "//tools/profiler/common:sherlock.common",
+         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
+         "//tools/adt/idea/ml-api:intellij.android.ml-api",
+         "//tools/adt/idea/android-transport:intellij.android.transport",
+@@ -115,6 +118,11 @@ iml_module(
+     ],
+     test_friends = ["//tools/adt/idea/profilers-android:intellij.android.profilersAndroid"],
+     test_srcs = ["testSrc"],
++    exclude = [
++        "testSrc/com/android/tools/idea/profilers/ProfilerAiUtilsTest.kt",
++        "testSrc/com/android/tools/idea/profilers/SherlockFlagsTest.kt",
++        "testSrc/com/android/tools/idea/profilers/leakcanary/LeakCanaryAiHandlerTest.kt",
++    ],
+     test_timeout = "long",
+     visibility = ["//visibility:public"],
+ )
+diff --git a/profilers-android/intellij.android.profilersAndroid.iml b/profilers-android/intellij.android.profilersAndroid.iml
+index 1b12169d8..8772ade68 100644
+--- a/profilers-android/intellij.android.profilersAndroid.iml
++++ b/profilers-android/intellij.android.profilersAndroid.iml
+@@ -23,7 +23,6 @@
+     <orderEntry type="module" module-name="android.sdktools.flags" />
+     <orderEntry type="module" module-name="intellij.android.artwork" />
+     <orderEntry type="module" module-name="native-symbolizer" />
+-    <orderEntry type="module" module-name="sherlock.common" />
+     <orderEntry type="library" name="studio-analytics-proto" level="project" />
+     <orderEntry type="module" module-name="intellij.android.deploy" />
+     <orderEntry type="module" module-name="intellij.android.ml-api" />
+diff --git a/profilers-android/intellij.android.profilersAndroid.tests.iml b/profilers-android/intellij.android.profilersAndroid.tests.iml
+index a2d98d5d2..58d219ee2 100644
+--- a/profilers-android/intellij.android.profilersAndroid.tests.iml
++++ b/profilers-android/intellij.android.profilersAndroid.tests.iml
+@@ -17,7 +17,6 @@
+     <orderEntry type="module" module-name="intellij.android.common" scope="TEST" />
+     <orderEntry type="module" module-name="android.sdktools.flags" scope="TEST" />
+     <orderEntry type="module" module-name="native-symbolizer" scope="TEST" />
+-    <orderEntry type="module" module-name="sherlock.common" scope="TEST" />
+     <orderEntry type="library" scope="TEST" name="studio-analytics-proto" level="project" />
+     <orderEntry type="module" module-name="intellij.android.ml-api" scope="TEST" />
+     <orderEntry type="module" module-name="intellij.android.transport" scope="TEST" />
+diff --git a/profilers-android/resources/META-INF/profilers.xml b/profilers-android/resources/META-INF/profilers.xml
+index f4316e696..35145179c 100644
+--- a/profilers-android/resources/META-INF/profilers.xml
++++ b/profilers-android/resources/META-INF/profilers.xml
+@@ -13,7 +13,7 @@
+   ~ See the License for the specific language governing permissions and
+   ~ limitations under the License.
+   -->
+-<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
++<idea-plugin>
+   <extensions defaultExtensionNs="com.intellij">
+     <!--suppress PluginXmlValidity - Plugin XML files are merged into the same plugin.xml -->
+     <library.toolWindow id="Android Profiler"
+@@ -110,8 +110,6 @@
+               extensions="pftrace;perfetto-trace;perfetto"/>
+     <fileType name="ProfilerDatabase" implementationClass="com.android.tools.idea.profilers.capture.ProfilerDatabaseFileType"
+               extensions="asdb"/>
+-    <projectService serviceInterface="com.android.tools.sherlock.common.perfetto.ai.PerfettoAiService"
+-                    serviceImplementation="com.android.tools.idea.profilers.perfetto.ai.GeminiPerfettoAiService" />
+   </extensions>
+   <extensions defaultExtensionNs="com.android.tools.idea.transport">
+     <transportConfigContributor implementation="com.android.tools.idea.profilers.ProfilerTransportConfigContributor" />
+@@ -126,5 +124,4 @@
+     <listener class="com.android.tools.idea.profilers.AndroidProfilerRunWindowRestorerExecutionListener" topic="com.intellij.execution.ExecutionListener" />
+     <listener class="com.android.tools.idea.profilers.ProfilerExecutionListener" topic="com.intellij.execution.ExecutionListener"/>
+   </projectListeners>
+-  <xi:include href="/META-INF/studio-common.xml" xpointer="xpointer(/idea-plugin/*)"/>
+ </idea-plugin>
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/AndroidProfilerLaunchTaskContributor.java b/profilers-android/src/com/android/tools/idea/profilers/AndroidProfilerLaunchTaskContributor.java
+index 2fce74529..7f564f50d 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/AndroidProfilerLaunchTaskContributor.java
++++ b/profilers-android/src/com/android/tools/idea/profilers/AndroidProfilerLaunchTaskContributor.java
+@@ -260,7 +260,7 @@ public final class AndroidProfilerLaunchTaskContributor implements AndroidLaunch
+     profilingConfiguration.addOptions(configurationBuilder, Map.of(AdditionalOptions.APP_PKG_NAME, appPackageName));
+ 
+     if (configurationBuilder.hasArtOptions()) {
+-      configurationBuilder.getArtOptionsBuilder().setProfilerOutputVersion(getArtMethodTraceOutputVersion(profilerDevice, StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get()));
++      configurationBuilder.getArtOptionsBuilder().setProfilerOutputVersion(getArtMethodTraceOutputVersion(profilerDevice, false));
+     }
+ 
+     Trace.TraceConfiguration configuration = configurationBuilder.build();
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/IntellijProfilerServices.java b/profilers-android/src/com/android/tools/idea/profilers/IntellijProfilerServices.java
+index c1b4ea7a3..6d58b8064 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/IntellijProfilerServices.java
++++ b/profilers-android/src/com/android/tools/idea/profilers/IntellijProfilerServices.java
+@@ -28,7 +28,6 @@ import com.android.tools.idea.flags.enums.PowerProfilerDisplayMode;
+ import com.android.tools.idea.profilers.analytics.StudioFeatureTracker;
+ import com.android.tools.idea.profilers.capture.unified.ProfilerVirtualFile;
+ import com.android.tools.idea.profilers.capture.unified.UnifiedProfilerFileEditor;
+-import com.android.tools.idea.profilers.leakcanary.LeakCanaryAiHandler;
+ import com.android.tools.idea.profilers.perfetto.traceconv.TraceconvBundler;
+ import com.android.tools.idea.profilers.perfetto.traceprocessor.TraceProcessorServiceImpl;
+ import com.android.tools.idea.profilers.profilingconfig.CpuProfilerConfigConverter;
+@@ -47,7 +46,6 @@ import com.android.tools.idea.run.editor.ProfilerState;
+ import com.android.tools.idea.run.profiler.CpuProfilerConfig;
+ import com.android.tools.idea.run.profiler.CpuProfilerConfigsState;
+ import com.android.tools.idea.util.DependencyConfirmationDialog;
+-import com.android.tools.leakcanarylib.data.Leak;
+ import com.android.tools.nativeSymbolizer.NativeSymbolizer;
+ import com.android.tools.nativeSymbolizer.NativeSymbolizerKt;
+ import com.android.tools.nativeSymbolizer.SymbolFilesLocator;
+@@ -118,7 +116,6 @@ import java.util.function.Consumer;
+ import java.util.function.Function;
+ import java.util.function.Supplier;
+ import javax.swing.SwingUtilities;
+-import kotlinx.coroutines.flow.Flow;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ import org.jetbrains.annotations.Unmodifiable;
+@@ -794,11 +791,6 @@ public class IntellijProfilerServices implements IdeProfilerServices, Disposable
+     ProfilerBuildAndLaunch.buildAndLaunchAction(myProject, profileableMode, device);
+   }
+ 
+-  @Override
+-  public void analyzeLeakWithStudioBot(@NotNull String rawTrace, @Nullable Leak leak) {
+-    LeakCanaryAiHandler.getInstance(myProject).analyzeLeakWithStudioBot(rawTrace, leak);
+-  }
+-
+   @Override
+   public boolean isPccApp(@NotNull String packageName) {
+     return ApplicationManager.getApplication().runReadAction((Computable<Boolean>) () -> {
+@@ -831,26 +823,15 @@ public class IntellijProfilerServices implements IdeProfilerServices, Disposable
+     });
+   }
+ 
+-  @NotNull
+-  @Override
+-  public Flow<String> fetchLeakInsight(@NotNull String rawTrace) {
+-    return LeakCanaryAiHandler.fetchLeakInsight(myProject, rawTrace);
+-  }
+-
+   @Nullable
+   @Override
+   public String getProguardMappingForApp(@NotNull String deviceSerial, @NotNull String packageName) {
+     return ProfilerExecutionListener.getDeployedAppProguardMapping(myProject, deviceSerial, packageName);
+   }
+ 
+-  @Override
+-  public void showAiOnboarding() {
+-    ProfilerAiUtils.showAiOnboarding(myProject);
+-  }
+-
+   @Override
+   public boolean isAiAvailable() {
+-    return ProfilerAiUtils.isAiAvailable();
++    return false;
+   }
+ 
+   @Nullable
+@@ -942,7 +923,7 @@ public class IntellijProfilerServices implements IdeProfilerServices, Disposable
+ 
+     @Override
+     public boolean isLeakCanaryStudioBotEnabled() {
+-      return StudioFlags.PROFILER_LEAKCANARY_STUDIOBOT.get();
++      return false;
+     }
+ 
+     @Override
+@@ -952,12 +933,12 @@ public class IntellijProfilerServices implements IdeProfilerServices, Disposable
+ 
+     @Override
+     public boolean isSystemTraceInEditorEnabled() {
+-      return StudioFlags.PROFILER_SYSTEM_TRACE_IN_EDITOR.get();
++      return false;
+     }
+ 
+     @Override
+     public boolean isMethodTraceInEditorEnabled() {
+-      return StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get();
++      return false;
+     }
+ 
+     @Override
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerEditorProvider.kt b/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerEditorProvider.kt
+index 6122717b9..751577603 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerEditorProvider.kt
++++ b/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerEditorProvider.kt
+@@ -17,41 +17,21 @@ package com.android.tools.idea.profilers.capture.unified
+ 
+ import com.android.tools.idea.flags.StudioFlags
+ import com.android.tools.idea.profilers.capture.CpuCaptureFileType
+-import com.android.tools.idea.profilers.capture.PerfettoCaptureFileType
+-import com.android.tools.idea.profilers.capture.unified.UnifiedProfilerEditorProvider.Companion.isSupportedByPerfettoEditor
+ import com.android.tools.profilers.ProfilerFormat
+-import com.android.tools.sherlock.common.system.editor.PerfettoEditorStateManager
+-import com.android.tools.sherlock.common.system.editor.PerfettoFileEditorState
+ import com.intellij.ide.trustedProjects.TrustedProjects
+ import com.intellij.openapi.diagnostic.Logger
+ import com.intellij.openapi.fileEditor.FileEditor
+ import com.intellij.openapi.fileEditor.FileEditorPolicy
+ import com.intellij.openapi.fileEditor.FileEditorProvider
+-import com.intellij.openapi.fileEditor.FileEditorState
+ import com.intellij.openapi.project.DumbAware
+ import com.intellij.openapi.project.Project
+ import com.intellij.openapi.vfs.VirtualFile
+-import org.jdom.Element
+ 
+ /**
+- * Custom [FileEditorProvider] which allows opening profiler captures in a new editor tab. Also accommodates state persistence (e.g.,
+- * zoom/scroll) for supported formats like Perfetto and ART traces.
++ * Opens supported profiler captures and live sessions in an editor tab.
+  */
+ class UnifiedProfilerEditorProvider : FileEditorProvider, DumbAware {
+ 
+-  override fun writeState(state: FileEditorState, project: Project, targetElement: Element) {
+-    if (state is PerfettoFileEditorState) {
+-      project.getService(PerfettoEditorStateManager::class.java).writeState(state, targetElement)
+-    }
+-  }
+-
+-  override fun readState(sourceElement: Element, project: Project, file: VirtualFile): FileEditorState {
+-    if (isSupportedByPerfettoEditor(file)) {
+-      return project.getService(PerfettoEditorStateManager::class.java).readState(sourceElement, file)
+-    }
+-    return FileEditorState.INSTANCE
+-  }
+-
+   override fun accept(project: Project, file: VirtualFile): Boolean {
+     if (!TrustedProjects.isProjectTrusted(project)) return false
+ 
+@@ -59,7 +39,6 @@ class UnifiedProfilerEditorProvider : FileEditorProvider, DumbAware {
+     val isProfilerCaptureFile =
+       (file is ProfilerVirtualFile ||
+         file.fileType is CpuCaptureFileType ||
+-        PerfettoCaptureFileType.EXTENSIONS.contains(file.extension) ||
+         ProfilerFormat.isMemoryFormat(ProfilerFormat.find(file.extension, getLazyTraceType(file))))
+ 
+     if (!isProfilerCaptureFile) return false
+@@ -88,45 +67,10 @@ class UnifiedProfilerEditorProvider : FileEditorProvider, DumbAware {
+     const val ID = "UnifiedProfilerEditorProvider"
+     private val log = Logger.getInstance(UnifiedProfilerEditorProvider::class.java)
+ 
+-    /** Determines whether the given [file] can be parsed and rendered specifically by the Perfetto editor. */
+-    @JvmStatic
+-    fun isSupportedByPerfettoEditor(file: VirtualFile): Boolean {
+-      val formats = mutableListOf<ProfilerFormat>()
+-      if (StudioFlags.PROFILER_SYSTEM_TRACE_IN_EDITOR.get()) {
+-        formats.add(ProfilerFormat.PerfettoTrace)
+-      }
+-      if (StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get()) {
+-        formats.add(ProfilerFormat.ArtTrace)
+-      }
+-
+-      if (formats.isEmpty()) {
+-        return false
+-      }
+-
+-      val lazyTraceType = getLazyTraceType(file)
+-
+-      try {
+-        return formats.any { it.matches(file.extension, lazyTraceType) }
+-      } catch (e: Exception) {
+-        // Fallback to false if file cannot be read (e.g. FileNotFoundException)
+-        log.warn("Error checking file support: ${file.path}", e)
+-        return false
+-      }
+-    }
+-
+-    /**
+-     * Serves as a general support check to determine if the given [file] can be opened within the Unified Profiler. While currently this
+-     * delegates to [isSupportedByPerfettoEditor], it is designed to support future file types that may be opened in the Unified Profiler
+-     * but rendered by different, non-Perfetto editors.
+-     */
+     @JvmStatic
+     fun canViewInUnifiedEditor(file: VirtualFile): Boolean {
+       if (file is ProfilerVirtualFile) return true
+ 
+-      if (isSupportedByPerfettoEditor(file)) {
+-        return true
+-      }
+-
+       val formats = mutableListOf<ProfilerFormat>()
+       if (StudioFlags.PROFILER_CALLSTACK_SAMPLE_TRACE_IN_EDITOR.get()) {
+         formats.add(ProfilerFormat.SimplePerfTrace)
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerFileEditor.kt b/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerFileEditor.kt
+index 59a96e69f..024ca2304 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerFileEditor.kt
++++ b/profilers-android/src/com/android/tools/idea/profilers/capture/unified/UnifiedProfilerFileEditor.kt
+@@ -21,16 +21,12 @@ import com.android.tools.profilers.MinWidthScrollPane
+ import com.android.tools.profilers.StageView
+ import com.android.tools.profilers.StudioProfilers
+ import com.android.tools.profilers.StudioProfilersView
+-import com.android.tools.sherlock.common.system.editor.PerfettoFileEditor
+ import com.intellij.openapi.application.ApplicationManager
+ import com.intellij.openapi.fileEditor.FileEditor
+-import com.intellij.openapi.fileEditor.FileEditorLocation
+ import com.intellij.openapi.fileEditor.FileEditorManager
+ import com.intellij.openapi.fileEditor.FileEditorState
+-import com.intellij.openapi.fileEditor.FileEditorStateLevel
+ import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
+ import com.intellij.openapi.project.Project
+-import com.intellij.openapi.util.Disposer
+ import com.intellij.openapi.util.UserDataHolderBase
+ import com.intellij.openapi.vfs.VirtualFile
+ import com.intellij.openapi.wm.ToolWindowManager
+@@ -48,16 +44,9 @@ import org.jetbrains.annotations.VisibleForTesting
+ 
+ /** A [com.intellij.openapi.fileEditor.FileEditor] for displaying profiler captures in a main editor tab. */
+ class UnifiedProfilerFileEditor(private val project: Project, private val file: VirtualFile) : UserDataHolderBase(), FileEditor {
+-  private val delegate: FileEditor? =
+-    if (UnifiedProfilerEditorProvider.isSupportedByPerfettoEditor(file)) {
+-      PerfettoFileEditor(project, file)
+-    } else {
+-      null
+-    }
+-
+   private var offlineProfilers: StudioProfilers? = null
+ 
+-  /** Holds the recording's UI: the profiler views, or the component of [delegate]. */
++  /** Holds the recording's profiler views. */
+   private val component: JPanel = JPanel(BorderLayout())
+ 
+   /** The component shown in the editor tab: [component], laid out at no less than [MIN_CONTENT_WIDTH] and scrolled when narrower. */
+@@ -68,15 +57,12 @@ class UnifiedProfilerFileEditor(private val project: Project, private val file:
+   private var profilerStageView: StageView<*>? = null
+ 
+   init {
+-    when {
+-      delegate != null -> component.add(delegate.component, BorderLayout.CENTER)
+-      file is ProfilerVirtualFile -> initializeLiveTaskEditor()
++    when (file) {
++      is ProfilerVirtualFile -> initializeLiveTaskEditor()
+       else -> initializeOfflineSessionEditor()
+     }
+ 
+-    if (delegate == null) {
+-      installFocusTraversalPolicy()
+-    }
++    installFocusTraversalPolicy()
+ 
+     if (file !is ProfilerVirtualFile) {
+       ApplicationManager.getApplication().executeOnPooledThread {
+@@ -169,7 +155,6 @@ class UnifiedProfilerFileEditor(private val project: Project, private val file:
+   override fun getComponent(): JComponent = rootComponent
+ 
+   override fun getPreferredFocusedComponent(): JComponent {
+-    if (delegate != null) return delegate.preferredFocusedComponent ?: component
+     // Prefer a focusable descendant over the root panel: the editor composite panel resolves Tab on the root panel back to this component,
+     // so returning the root panel would trap focus there. Falls back to the root panel while the content is still loading.
+     return component.focusTraversalPolicy?.getDefaultComponent(component) as? JComponent ?: component
+@@ -178,29 +163,17 @@ class UnifiedProfilerFileEditor(private val project: Project, private val file:
+   @Nls(capitalization = Nls.Capitalization.Title)
+   override fun getName() = if (file is ProfilerVirtualFile) file.name else "Profiler Capture"
+ 
+-  override fun setState(state: FileEditorState) {
+-    delegate?.setState(state)
+-  }
++  override fun setState(state: FileEditorState) {}
+ 
+-  override fun isModified() = delegate?.isModified ?: false
++  override fun isModified() = false
+ 
+-  override fun isValid() = delegate?.isValid ?: file.isValid
++  override fun isValid() = file.isValid
+ 
+   override fun getFile() = file
+ 
+-  override fun addPropertyChangeListener(listener: PropertyChangeListener) {
+-    delegate?.addPropertyChangeListener(listener)
+-  }
++  override fun addPropertyChangeListener(listener: PropertyChangeListener) {}
+ 
+-  override fun removePropertyChangeListener(listener: PropertyChangeListener) {
+-    delegate?.removePropertyChangeListener(listener)
+-  }
+-
+-  override fun getCurrentLocation(): FileEditorLocation? = delegate?.currentLocation
+-
+-  override fun getState(level: FileEditorStateLevel): FileEditorState {
+-    return delegate?.getState(level) ?: FileEditorState.INSTANCE
+-  }
++  override fun removePropertyChangeListener(listener: PropertyChangeListener) {}
+ 
+   /**
+    * There are three ways to open a trace file:
+@@ -221,7 +194,6 @@ class UnifiedProfilerFileEditor(private val project: Project, private val file:
+   }
+ 
+   override fun dispose() {
+-    delegate?.let { Disposer.dispose(it) }
+     if (file is ProfilerVirtualFile) {
+       val sessionId = file.sessionId
+ 
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverter.java b/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverter.java
+index 8debcec4e..8d7bdb83b 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverter.java
++++ b/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverter.java
+@@ -117,13 +117,13 @@ public class CpuProfilerConfigConverter {
+ 
+     switch (config.getTechnology()) {
+       case SAMPLED_JAVA:
+-        configuration = ArtSampledConfiguration.create(name, StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get());
++        configuration = ArtSampledConfiguration.create(name, false);
+         ((ArtSampledConfiguration)configuration).setProfilingBufferSizeInMb(config.getBufferSizeMb());
+         ((ArtSampledConfiguration)configuration).setProfilingSamplingIntervalUs(config.getSamplingIntervalUs());
+         ((ArtSampledConfiguration)configuration).setDualClock(config.getDualClock());
+         break;
+       case INSTRUMENTED_JAVA:
+-        configuration = ArtInstrumentedConfiguration.create(name, StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get());
++        configuration = ArtInstrumentedConfiguration.create(name, false);
+         ((ArtInstrumentedConfiguration)configuration).setProfilingBufferSizeInMb(config.getBufferSizeMb());
+         ((ArtInstrumentedConfiguration)configuration).setDualClock(config.getDualClock());
+         break;
+diff --git a/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilingConfigurationsDialog.java b/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilingConfigurationsDialog.java
+index 02b4237f9..e6a21a1db 100644
+--- a/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilingConfigurationsDialog.java
++++ b/profilers-android/src/com/android/tools/idea/profilers/profilingconfig/CpuProfilingConfigurationsDialog.java
+@@ -485,7 +485,7 @@ public class CpuProfilingConfigurationsDialog extends SingleConfigurableEditor {
+         myPopup.add(buildPopupMenuItemPerfetto(CpuProfilerConfig.Technology.SYSTEM_TRACE.getName()));
+         myPopup.add(buildPopupMenuItem(
+             CpuProfilerConfig.Technology.INSTRUMENTED_JAVA.getName(),
+-            name -> ArtInstrumentedConfiguration.create(name, StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.get())
++            name -> ArtInstrumentedConfiguration.create(name, false)
+         ));
+       }
+ 
+diff --git a/profilers-android/testSrc/com/android/tools/idea/profilers/capture/AndroidProfilerCaptureFileTypeTest.kt b/profilers-android/testSrc/com/android/tools/idea/profilers/capture/AndroidProfilerCaptureFileTypeTest.kt
+index 970f4d0dc..b9ad8e352 100644
+--- a/profilers-android/testSrc/com/android/tools/idea/profilers/capture/AndroidProfilerCaptureFileTypeTest.kt
++++ b/profilers-android/testSrc/com/android/tools/idea/profilers/capture/AndroidProfilerCaptureFileTypeTest.kt
+@@ -15,14 +15,12 @@
+  */
+ package com.android.tools.idea.profilers.capture
+ 
+-import com.android.tools.idea.flags.StudioFlags
+ import com.android.tools.idea.profilers.capture.unified.UnifiedProfilerEditorProvider
+ import com.intellij.openapi.fileEditor.FileEditor
+ import com.intellij.openapi.fileEditor.FileEditorManager
+ import com.intellij.openapi.fileEditor.FileEditorProvider
+ import com.intellij.openapi.project.Project
+ import com.intellij.openapi.vfs.VirtualFile
+-import org.junit.After
+ import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertTrue
+ import org.junit.Before
+@@ -72,7 +70,6 @@ class AndroidProfilerCaptureFileTypeTest {
+   @Test
+   fun openFile_whenLegacyProviderAccepts_returnsTrue() {
+     // Arrange: Unified provider rejects, but legacy provider accepts.
+-    StudioFlags.PROFILER_SYSTEM_TRACE_IN_EDITOR.override(false)
+     // TODO(b/473757417): Read real files instead of mocking the response
+     doReturn(false).whenever(mockUnifiedProvider).accept(any(), any())
+     doReturn(true).whenever(mockLegacyProvider).accept(any(), any())
+@@ -99,7 +96,6 @@ class AndroidProfilerCaptureFileTypeTest {
+   @Test
+   fun openFile_whenUnifiedProviderAccepts_returnsTrue() {
+     // Arrange: Legacy provider rejects, but unified provider accepts.
+-    StudioFlags.PROFILER_SYSTEM_TRACE_IN_EDITOR.override(true)
+     // TODO(b/473757417): Read real files instead of mocking the response
+     doReturn(true).whenever(mockUnifiedProvider).accept(any(), any())
+     doReturn(false).whenever(mockLegacyProvider).accept(any(), any())
+@@ -134,9 +130,4 @@ class AndroidProfilerCaptureFileTypeTest {
+     verify(mockLegacyProvider, never()).createEditor(any(), any())
+     verify(mockFileEditorManager, never()).openFile(any(), anyBoolean())
+   }
+-
+-  @After
+-  fun tearDown() {
+-    StudioFlags.PROFILER_SYSTEM_TRACE_IN_EDITOR.clearOverride()
+-  }
+ }
+diff --git a/profilers-android/testSrc/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverterTest.kt b/profilers-android/testSrc/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverterTest.kt
+index 42a0fd774..f029cc9d1 100644
+--- a/profilers-android/testSrc/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverterTest.kt
++++ b/profilers-android/testSrc/com/android/tools/idea/profilers/profilingconfig/CpuProfilerConfigConverterTest.kt
+@@ -48,110 +48,48 @@ class CpuProfilerConfigConverterTest {
+     @AfterClass
+     fun tearDown() {
+       StudioFlags.PROFILER_TRACEBOX.clearOverride()
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+     }
+   }
+ 
+   @Test
+   fun toProfilingConfigurationSampledLegacy() {
+-    StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.override(false)
+-    try {
+-      val config =
+-        CpuProfilerConfig().apply {
+-          name = "MyConfiguration"
+-          technology = CpuProfilerConfig.Technology.SAMPLED_JAVA
+-          samplingIntervalUs = 1234
+-          bufferSizeMb = 5678
+-          dualClock = true
+-        }
+-
+-      val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.N)
+-      assertThat(profilingConfiguration).isInstanceOf(ArtSampledConfigurationLegacy::class.java)
+-      assertThat((profilingConfiguration as ArtSampledConfigurationLegacy).name).isEqualTo(config.name)
+-      assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
+-      assertThat(profilingConfiguration.profilingSamplingIntervalUs).isEqualTo(config.samplingIntervalUs)
+-      assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
+-      assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
+-      assertThat(profilingConfiguration.dualClock).isEqualTo(config.dualClock)
+-    } finally {
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+-    }
+-  }
++    val config =
++      CpuProfilerConfig().apply {
++        name = "MyConfiguration"
++        technology = CpuProfilerConfig.Technology.SAMPLED_JAVA
++        samplingIntervalUs = 1234
++        bufferSizeMb = 5678
++        dualClock = true
++      }
+ 
+-  @Test
+-  fun toProfilingConfigurationSampledWallClock() {
+-    StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.override(true)
+-    try {
+-      val config =
+-        CpuProfilerConfig().apply {
+-          name = "MyConfiguration"
+-          technology = CpuProfilerConfig.Technology.SAMPLED_JAVA
+-          samplingIntervalUs = 1234
+-          bufferSizeMb = 5678
+-          dualClock = true
+-        }
+-
+-      val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.N)
+-      assertThat(profilingConfiguration).isInstanceOf(ArtSampledConfigurationWallClock::class.java)
+-      assertThat((profilingConfiguration as ArtSampledConfigurationWallClock).name).isEqualTo(config.name)
+-      assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
+-      assertThat(profilingConfiguration.profilingSamplingIntervalUs).isEqualTo(config.samplingIntervalUs)
+-      assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
+-      assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
+-      assertThat(profilingConfiguration.dualClock).isFalse()
+-    } finally {
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+-    }
++    val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.N)
++    assertThat(profilingConfiguration).isInstanceOf(ArtSampledConfigurationLegacy::class.java)
++    assertThat((profilingConfiguration as ArtSampledConfigurationLegacy).name).isEqualTo(config.name)
++    assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
++    assertThat(profilingConfiguration.profilingSamplingIntervalUs).isEqualTo(config.samplingIntervalUs)
++    assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
++    assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
++    assertThat(profilingConfiguration.dualClock).isEqualTo(config.dualClock)
+   }
+ 
+   @Test
+   fun toProfilingConfigurationInstrumentedLegacy() {
+-    StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.override(false)
+-    try {
+-      val config =
+-        CpuProfilerConfig().apply {
+-          name = "MyConfiguration"
+-          technology = CpuProfilerConfig.Technology.INSTRUMENTED_JAVA
+-          samplingIntervalUs = 1234
+-          bufferSizeMb = 5678
+-          dualClock = false
+-        }
+-
+-      val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.UPSIDE_DOWN_CAKE)
+-      assertThat(profilingConfiguration).isInstanceOf(ArtInstrumentedConfigurationLegacy::class.java)
+-      assertThat((profilingConfiguration as ArtInstrumentedConfigurationLegacy).name).isEqualTo(config.name)
+-      assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
+-      assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
+-      assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
+-      assertThat(profilingConfiguration.dualClock).isEqualTo(config.dualClock)
+-    } finally {
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+-    }
+-  }
++    val config =
++      CpuProfilerConfig().apply {
++        name = "MyConfiguration"
++        technology = CpuProfilerConfig.Technology.INSTRUMENTED_JAVA
++        samplingIntervalUs = 1234
++        bufferSizeMb = 5678
++        dualClock = false
++      }
+ 
+-  @Test
+-  fun toProfilingConfigurationInstrumentedWallClock() {
+-    StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.override(true)
+-    try {
+-      val config =
+-        CpuProfilerConfig().apply {
+-          name = "MyConfiguration"
+-          technology = CpuProfilerConfig.Technology.INSTRUMENTED_JAVA
+-          samplingIntervalUs = 1234
+-          bufferSizeMb = 5678
+-          dualClock = true
+-        }
+-
+-      val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.UPSIDE_DOWN_CAKE)
+-      assertThat(profilingConfiguration).isInstanceOf(ArtInstrumentedConfigurationWallClock::class.java)
+-      assertThat((profilingConfiguration as ArtInstrumentedConfigurationWallClock).name).isEqualTo(config.name)
+-      assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
+-      assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
+-      assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
+-      assertThat(profilingConfiguration.dualClock).isFalse()
+-    } finally {
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+-    }
++    val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.UPSIDE_DOWN_CAKE)
++    assertThat(profilingConfiguration).isInstanceOf(ArtInstrumentedConfigurationLegacy::class.java)
++    assertThat((profilingConfiguration as ArtInstrumentedConfigurationLegacy).name).isEqualTo(config.name)
++    assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
++    assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
++    assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
++    assertThat(profilingConfiguration.dualClock).isEqualTo(config.dualClock)
+   }
+ 
+   @Test
+@@ -337,25 +275,20 @@ class CpuProfilerConfigConverterTest {
+   fun toProfilingConfigurationUnspecified() {
+     // Not going to specify name and technology to trigger CpuProfilerConfig's default constructor.
+     // This should default to use sampled java configuration (ART Sampled).
+-    StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.override(true)
+-    try {
+-      val config =
+-        CpuProfilerConfig().apply {
+-          samplingIntervalUs = 1234
+-          bufferSizeMb = 5678
+-        }
+-
+-      val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.P)
+-      assertThat(profilingConfiguration).isInstanceOf(ArtSampledConfigurationWallClock::class.java)
+-      assertThat((profilingConfiguration as ArtSampledConfigurationWallClock).name).isEqualTo(config.name)
+-      assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
+-      assertThat(profilingConfiguration.profilingSamplingIntervalUs).isEqualTo(1234)
+-      assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
+-      assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
+-      assertThat(profilingConfiguration.dualClock).isEqualTo(false)
+-    } finally {
+-      StudioFlags.PROFILER_METHOD_TRACE_IN_EDITOR.clearOverride()
+-    }
++    val config =
++      CpuProfilerConfig().apply {
++        samplingIntervalUs = 1234
++        bufferSizeMb = 5678
++      }
++
++    val profilingConfiguration = CpuProfilerConfigConverter.toProfilingConfiguration(config, AndroidVersion.VersionCodes.P)
++    assertThat(profilingConfiguration).isInstanceOf(ArtSampledConfigurationLegacy::class.java)
++    assertThat((profilingConfiguration as ArtSampledConfigurationLegacy).name).isEqualTo(config.name)
++    assertThat(profilingConfiguration.traceType).isEqualTo(TraceType.ART)
++    assertThat(profilingConfiguration.profilingSamplingIntervalUs).isEqualTo(1234)
++    assertThat(profilingConfiguration.profilingBufferSizeInMb).isEqualTo(5678)
++    assertThat(profilingConfiguration.requiredDeviceLevel).isEqualTo(0)
++    assertThat(profilingConfiguration.dualClock).isEqualTo(false)
+   }
+ 
+   @Test
+diff --git a/project-system-gradle/BUILD b/project-system-gradle/BUILD
+index 28d6a448e..34d3e60ca 100644
+--- a/project-system-gradle/BUILD
++++ b/project-system-gradle/BUILD
+@@ -20,7 +20,6 @@ iml_module(
+         "//tools/adt/idea/build-attribution:intellij.android.build-attribution",
+         "//tools/adt/idea/project-system-gradle-psd:intellij.android.projectSystem.gradle.psd",
+         "//tools/adt/idea/project-system-gradle-upgrade:intellij.android.projectSystem.gradle.upgrade",
+-        "//tools/vendor/google/focus-plugin:declarative-gradle.focus-plugin",
+         # Project System Token implementation modules
+         "//tools/adt/idea/apkanalyzer/gradle:intellij.android.apkanalyzer.gradle",
+         "//tools/adt/idea/native-symbolizer/gradle:native-symbolizer.gradle",
+@@ -30,7 +29,6 @@ iml_module(
+         "//tools/adt/idea/nav/editor:intellij.android.nav.editor.gradle",
+         "//tools/adt/idea/profilers-android/gradle:intellij.android.profilersAndroid.gradle",
+         "//tools/studio/google/cloud/testing/test-recorder/gradle:test-recorder.gradle",
+-        "//tools/vendor/google/url-assistant/gradle:url-assistant.gradle",
+         "//tools/adt/idea/databinding/gradle:intellij.android.databinding.gradle",
+         "//tools/adt/idea/screenshot-testing/gradle:intellij.android.screenshot-test.gradle",
+         "//tools/vendor/google/ml/aiplugin/android/journeys/gradle:aiplugin.android.journeys.gradle",
+diff --git a/project-system-gradle/src/org/jetbrains/android/exportSignedPackage/GradleSignStep.java b/project-system-gradle/src/org/jetbrains/android/exportSignedPackage/GradleSignStep.java
+index 2b08510b0..0b57e6082 100644
+--- a/project-system-gradle/src/org/jetbrains/android/exportSignedPackage/GradleSignStep.java
++++ b/project-system-gradle/src/org/jetbrains/android/exportSignedPackage/GradleSignStep.java
+@@ -18,53 +18,37 @@ package org.jetbrains.android.exportSignedPackage;
+ import static com.android.tools.adtui.stdui.StandardColors.DISABLED_TEXT_COLOR;
+ import static com.android.tools.adtui.stdui.StandardColors.TEXT_COLOR;
+ import static com.google.common.base.Strings.isNullOrEmpty;
+-import static org.jetbrains.android.exportSignedPackage.ExportSignedPackageWizard.TargetType.APK;
+ import static org.jetbrains.android.exportSignedPackage.ExportSignedPackageWizard.TargetType.BUNDLE;
+ 
+ import com.android.tools.idea.flags.StudioFlags;
+-import com.android.tools.idea.gradle.model.IdeBasicVariant;
+ import com.android.tools.idea.gradle.project.model.GradleAndroidModel;
+-import com.android.tools.idea.gservices.DevServicesDeprecationData;
+ import com.android.tools.idea.help.AndroidWebHelpProvider;
+-import com.google.common.collect.ArrayListMultimap;
+-import com.google.common.collect.Multimap;
+ import com.google.common.collect.Sets;
+-import com.intellij.icons.AllIcons;
+ import com.intellij.ide.util.PropertiesComponent;
+ import com.intellij.ide.wizard.CommitStepException;
+-import com.intellij.openapi.application.ModalityState;
+ import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
+ import com.intellij.openapi.ui.TextFieldWithBrowseButton;
+ import com.intellij.openapi.util.io.FileUtil;
+ import com.intellij.ui.ListSpeedSearch;
+ import com.intellij.ui.TitledSeparator;
+-import com.android.tools.idea.publishing.AdiClient;
+ import com.android.tools.idea.publishing.AppPublisherAvailability;
+ import com.android.tools.idea.publishing.AppPublishingService;
+ import com.android.tools.idea.publishing.AppPublishingSource;
+-import com.android.tools.idea.publishing.RegistrationState;
+-import com.intellij.ui.components.BrowserLink;
+ import com.intellij.ui.components.JBLabel;
+ import com.intellij.ui.components.JBList;
+ import com.intellij.ui.components.JBScrollPane;
+ import com.intellij.uiDesigner.core.GridConstraints;
+ import com.intellij.uiDesigner.core.GridLayoutManager;
+ import com.intellij.util.ui.components.BorderLayoutPanel;
+-import com.intellij.util.ModalityUiUtil;
+ import com.intellij.util.ui.EmptyIcon;
+ import com.intellij.util.ui.JBUI;
+-import icons.StudioIcons;
+ import it.unimi.dsi.fastutil.ints.IntArrayList;
+ import it.unimi.dsi.fastutil.ints.IntList;
+ import java.awt.Component;
+-import java.awt.Dimension;
+ import java.awt.event.MouseAdapter;
+ import java.awt.event.MouseEvent;
+ import java.io.File;
+-import java.security.cert.CertificateEncodingException;
+ import java.util.ArrayList;
+-import java.util.Map;
+-import java.util.concurrent.CompletableFuture;
+ import java.util.Collections;
+ import java.util.HashSet;
+ import java.util.List;
+@@ -72,12 +56,10 @@ import java.util.Set;
+ import javax.swing.DefaultListCellRenderer;
+ import javax.swing.DefaultListModel;
+ import javax.swing.DefaultListSelectionModel;
+-import javax.swing.Icon;
+ import javax.swing.JCheckBox;
+ import javax.swing.JComponent;
+ import javax.swing.JList;
+ import javax.swing.JPanel;
+-import kotlin.Pair;
+ import org.jetbrains.android.exportSignedPackage.ExportSignedPackageWizard.TargetType;
+ import org.jetbrains.android.util.AndroidBundle;
+ import org.jetbrains.annotations.NonNls;
+@@ -101,27 +83,11 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+   private final Set<String> disabledItems = new HashSet<>();
+ 
+   private GradleAndroidModel myAndroidModel;
+-  private RegistrationState myRegistrationState = RegistrationState.UNKNOWN;
+-
+-  private final JBLabel mySelectedKeyLabel = new JBLabel("Selected Key");
+-  private final JBLabel mySelectedKey = new JBLabel();
+-  private final JBLabel myAdiSelectedAppId = new JBLabel();
+-  @VisibleForTesting
+-  final JBLabel myAdiStatus = new JBLabel();
+-  private final JBLabel myAdiStatusIcon = new JBLabel();
+-  @VisibleForTesting
+-  final JBLabel myAdiStatusDescription = new JBLabel();
+-  private final BrowserLink myLearnMoreLink = new BrowserLink("Learn more", "https://d.android.com/r/studio-ui/developer-verification/learn-more");
+-  private final JBLabel myWarningText = new JBLabel();
+   final JCheckBox myContinueToPlayCheckBox = new JCheckBox();
+   final BorderLayoutPanel myPublishingPanel = new BorderLayoutPanel();
+   private final JBLabel myPublishingCheckboxLabel = new JBLabel("Continue to the Publish for Testing Wizard");
+   private final JBLabel myPublishingDescriptionLabel = new JBLabel("Upload the signed App Bundle to a new or existing Play app listing.");
+ 
+-  private final AdiClient myAdiClient;
+-
+-  private CompletableFuture<Pair<Map<String, RegistrationState>, DevServicesDeprecationData>> myCurrentAdiCheck;
+-
+   @VisibleForTesting
+   static class VariantItem {
+     VariantItem(@NotNull String name) {
+@@ -130,17 +96,9 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+ 
+     @NotNull
+     public final String name;
+-    @Nullable
+-    public Icon icon = EmptyIcon.ICON_16;
+   }
+ 
+   public GradleSignStep(@NotNull ExportSignedPackageWizard exportSignedPackageWizard) {
+-    this(exportSignedPackageWizard, new AdiClient(exportSignedPackageWizard.getDisposable()));
+-  }
+-
+-  @VisibleForTesting
+-  GradleSignStep(@NotNull ExportSignedPackageWizard exportSignedPackageWizard, @NotNull AdiClient adiClient) {
+-    myAdiClient = adiClient;
+     setupUI();
+     myWizard = exportSignedPackageWizard;
+ 
+@@ -161,7 +119,6 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+   @VisibleForTesting
+   void _init(GradleAndroidModel androidModel) {
+     myAndroidModel = androidModel;
+-    myAdiClient.reset();
+ 
+     PropertiesComponent properties = PropertiesComponent.getInstance(myWizard.getProject());
+ 
+@@ -179,67 +136,18 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+     Set<String> lastSelectedVariants = cachedVariants == null ? Collections.emptySet() : Sets.newHashSet(cachedVariants);
+     TargetType targetType = myWizard.getTargetType();
+ 
+-    Multimap<String, VariantItem> idsToCheck = ArrayListMultimap.create();
+     for (int i = 0; i < buildVariants.size(); i++) {
+       String variant = buildVariants.get(i);
+       VariantItem item = new VariantItem(variant);
+       myBuildVariantsListModel.addElement(item);
+-      idsToCheck.put(getAppId(variant), item);
+       if (lastSelectedVariants.contains(variant)) {
+         lastSelectedIndices.add(i);
+       }
+     }
+-    if (StudioFlags.SIGNED_BUILD_ADV_FEATURE.get()) {
+-      byte[] cert;
+-      try {
+-        cert = myWizard.getTargetType() == BUNDLE ? null : myWizard.getCertificate().getEncoded();
+-      }
+-      catch (CertificateEncodingException e) {
+-        throw new RuntimeException(e);
+-      }
+-      myAdiClient.checkPackageRegistrationStatusAsync(idsToCheck.keySet(), cert).thenAccept(result -> {
+-        result.getFirst().forEach(
+-          (id, state) -> idsToCheck.get(id).forEach(item -> {
+-            if (state == RegistrationState.REGISTERED) {
+-              item.icon = StudioIcons.Common.SUCCESS_INLINE;
+-            }
+-            else if (state == RegistrationState.STUDIO_VERSION_UNSUPPORTED) {
+-              item.icon = EmptyIcon.ICON_16;
+-            }
+-            else {
+-              item.icon = AllIcons.General.Note;
+-            }
+-          }));
+-        myBuildVariantsList.repaint();
+-      });
+-    }
+-
+     myBuildVariantsList.setSelectedIndices(lastSelectedIndices.toIntArray());
+ 
+-    if (StudioFlags.SIGNED_BUILD_ADV_FEATURE.get()) {
+-      myBuildVariantsList.addListSelectionListener(e -> {
+-        if (!e.getValueIsAdjusting()) {
+-          updateAdiStatus();
+-        }
+-      });
+-    }
+-
+     String moduleName = myAndroidModel.getModuleName();
+     myApkPathField.setText(FileUtil.toSystemDependentName(getInitialPath(properties, moduleName, targetType)));
+-    mySelectedKey.setVisible(targetType == APK);
+-    var gradleSigningInfo = myWizard.getGradleSigningInfo();
+-    var keyAlias = "No key selected";
+-    if (gradleSigningInfo != null) {
+-      keyAlias = gradleSigningInfo.keyAlias;
+-    }
+-    mySelectedKey.setText(keyAlias);
+-    mySelectedKeyLabel.setVisible(targetType == APK);
+-    myWarningText.setText("<html>Soon you will be required to verify your identity and register your app's package name in order for it to be installed by users on certified Android devices.</html>");
+-
+-    if (StudioFlags.SIGNED_BUILD_ADV_FEATURE.get()) {
+-      updateAdiStatus();
+-    }
+-
+     updatePublishingSection(targetType);
+   }
+ 
+@@ -283,7 +191,6 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+     properties.setList(PROPERTY_BUILD_VARIANTS, buildVariants);
+ 
+     myWizard.setUploadToPlay(myContinueToPlayCheckBox.isSelected());
+-    myWizard.setRegistrationState(registrationStateToBoolean());
+   }
+ 
+   @Override
+@@ -313,7 +220,7 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+ 
+   private void setupUI() {
+     myContentPanel = new JPanel();
+-    myContentPanel.setLayout(new GridLayoutManager(9, 3, JBUI.emptyInsets(), -1, 7));
++    myContentPanel.setLayout(new GridLayoutManager(3, 3, JBUI.emptyInsets(), -1, 7));
+     final JBLabel destinationFolderLabel = new JBLabel();
+     destinationFolderLabel.setText("Destination Folder");
+     destinationFolderLabel.setDisplayedMnemonic('D');
+@@ -353,53 +260,6 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+     };
+     scrollPane.setViewportView(myBuildVariantsList);
+ 
+-    if (StudioFlags.SIGNED_BUILD_ADV_FEATURE.get()) {
+-      final TitledSeparator separator = new TitledSeparator("Registration Status");
+-      myContentPanel.add(separator, new GridConstraints(2, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+-                                                        GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+-                                                        new Dimension(-1, 20), null, 0, false));
+-      myContentPanel.add(mySelectedKeyLabel, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+-                                                                 GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null,
+-                                                                 null,
+-                                                                 null, 0, false));
+-      myContentPanel.add(mySelectedKey,
+-                         new GridConstraints(3, 1, 1, 2, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+-                                             GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED,
+-                                             null, null, null, 0, false));
+-      mySelectedKey.setBorder(JBUI.Borders.empty(3, 0, 5, 0));
+-      mySelectedKeyLabel.setBorder(JBUI.Borders.empty(3, 0, 5, 0));
+-
+-      final JBLabel pakageNameLabel = new JBLabel("Selected App ID");
+-      myContentPanel.add(pakageNameLabel, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+-                                                              GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null,
+-                                                              null,
+-                                                              null, 0, false));
+-      myContentPanel.add(myAdiSelectedAppId,
+-                         new GridConstraints(4, 1, 1, 2, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+-                                             GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED,
+-                                             null, null, null, 0, false));
+-
+-      myContentPanel.add(myAdiStatusIcon, new GridConstraints(5, 1, 1, 1, GridConstraints.ANCHOR_NORTHWEST, GridConstraints.FILL_NONE,
+-                                                              GridConstraints.SIZEPOLICY_CAN_SHRINK, GridConstraints.SIZEPOLICY_FIXED,
+-                                                              null,
+-                                                              null,
+-                                                              null, 0, false));
+-      myContentPanel.add(myAdiStatus, new GridConstraints(5, 2, 1, 1, GridConstraints.ANCHOR_NORTHWEST, GridConstraints.FILL_HORIZONTAL,
+-                                                          GridConstraints.SIZEPOLICY_CAN_GROW | GridConstraints.SIZEPOLICY_CAN_SHRINK,
+-                                                          GridConstraints.SIZEPOLICY_FIXED,
+-                                                          null, null, null));
+-      myAdiStatusDescription.setForeground(DISABLED_TEXT_COLOR);
+-      myContentPanel.add(myAdiStatusDescription,
+-                         new GridConstraints(6, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+-                                             GridConstraints.SIZEPOLICY_CAN_GROW | GridConstraints.SIZEPOLICY_CAN_SHRINK,
+-                                             GridConstraints.SIZEPOLICY_FIXED,
+-                                             null, null, null));
+-      myContentPanel.add(myLearnMoreLink, new GridConstraints(7, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+-                                                              GridConstraints.SIZEPOLICY_CAN_GROW | GridConstraints.SIZEPOLICY_CAN_SHRINK,
+-                                                              GridConstraints.SIZEPOLICY_FIXED,
+-                                                              null, null, null));
+-    }
+-
+     if (StudioFlags.PLAY_PUBLISHING_WIZARD_INTEGRATION.get()) {
+       final TitledSeparator publishingSeparator = new TitledSeparator("Publish your app to Google Play for testing");
+       myPublishingPanel.addToTop(publishingSeparator);
+@@ -429,7 +289,7 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+ 
+       myPublishingPanel.addToCenter(publishingPanel);
+ 
+-      myContentPanel.add(myPublishingPanel, new GridConstraints(8, 0, 1, 3, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
++      myContentPanel.add(myPublishingPanel, new GridConstraints(2, 0, 1, 3, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                           GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW,
+                                                           GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+     }
+@@ -460,114 +320,6 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+     }
+   }
+ 
+-  private void updateAdiStatus() {
+-    String appId = null;
+-    myRegistrationState = RegistrationState.UNKNOWN;
+-    List<VariantItem> selectedValues = myBuildVariantsList.getSelectedValuesList();
+-    if (selectedValues.size() == 1) {
+-      VariantItem selectedVariant = selectedValues.getFirst();
+-      if (myAndroidModel != null) {
+-        if (selectedVariant != null) {
+-          appId = getAppId(selectedVariant.name);
+-        }
+-      }
+-
+-      myAdiStatusIcon.setIcon(EmptyIcon.ICON_16);
+-      myAdiSelectedAppId.setText(appId + " (" + selectedVariant.name + ")");
+-
+-      myAdiStatusIcon.setIcon(selectedVariant.icon);
+-      myAdiStatus.setText(AndroidBundle.message("android.apk.sign.gradle.adi.checking.status"));
+-      myAdiStatusDescription.setText(" ");
+-      myLearnMoreLink.setVisible(false);
+-      if (appId != null) {
+-        byte[] cert;
+-        try {
+-          cert =  myWizard.getTargetType() == BUNDLE ? null : myWizard.getCertificate().getEncoded();
+-        }
+-        catch (CertificateEncodingException e) {
+-          throw new RuntimeException(e);
+-        }
+-        
+-        final String currentAppId = appId;
+-        myCurrentAdiCheck = myAdiClient.checkPackageRegistrationStatusAsync(Collections.singleton(currentAppId), cert);
+-        myCurrentAdiCheck.thenAccept(result -> ModalityUiUtil.invokeLaterIfNeeded(ModalityState.any(), () -> {
+-          var state = result.getFirst().get(currentAppId);
+-            if (myCurrentAdiCheck != null && !myCurrentAdiCheck.isCancelled() && currentAppId.equals(getAppId(selectedVariant.name))) {
+-              myRegistrationState = state;
+-              if (state == RegistrationState.UNKNOWN) {
+-                myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-                myAdiStatus.setText(AndroidBundle.message("android.apk.sign.gradle.adi.check.failed"));
+-                myAdiStatusDescription.setText(" ");
+-                myLearnMoreLink.setVisible(false);
+-              }
+-              else if (state == RegistrationState.REGISTERED) {
+-                String text;
+-                String description;
+-                if (myWizard.getTargetType() == BUNDLE) {
+-                  text = AndroidBundle.message("android.apk.sign.gradle.adi.bundle.registered.title");
+-                  description = AndroidBundle.message("android.apk.sign.gradle.adi.bundle.registered.description");
+-                } else {
+-                  text = AndroidBundle.message("android.apk.sign.gradle.adi.apk.registered.title");
+-                  description = AndroidBundle.message("android.apk.sign.gradle.adi.apk.registered.description");
+-                }
+-                myAdiStatusIcon.setIcon(StudioIcons.Common.SUCCESS_INLINE);
+-                myAdiStatus.setText("<html>" + text + "</html>");
+-                myAdiStatusDescription.setText("<html>" + description + "</html>");
+-                myLearnMoreLink.setVisible(true);
+-              }
+-              else if (state == RegistrationState.BAD_KEY) {
+-                myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-                myAdiStatus.setText("<html>" + AndroidBundle.message("android.apk.sign.gradle.adi.bad.key.title") + "</html>");
+-                myAdiStatusDescription.setText("<html>" + AndroidBundle.message("android.apk.sign.gradle.adi.bad.key.description") + "</html>");
+-                myLearnMoreLink.setVisible(true);
+-              }
+-              else if (state == RegistrationState.STUDIO_VERSION_UNSUPPORTED) {
+-                myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-                myAdiStatus.setText("<html>" + result.getSecond().getHeader() + "</html>");
+-                myAdiStatusDescription.setText("<html>" + result.getSecond().getDescription() + "</html>");
+-                myLearnMoreLink.setVisible(false);
+-              }
+-              else {
+-                myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-                myAdiStatus.setText("<html>" + AndroidBundle.message("android.apk.sign.gradle.adi.not.registered.title") + "</html>");
+-                String text;
+-                if (StudioFlags.SIGNED_BUILD_ADV_ENFORCEMENT_STARTED.get()) {
+-                  text = AndroidBundle.message("android.apk.sign.gradle.adi.not.eligible");
+-                } else {
+-                  text = AndroidBundle.message("android.apk.sign.gradle.adi.soon.not.eligible");
+-                }
+-                myAdiStatusDescription.setText("<html>" + text + "</html>");
+-                myLearnMoreLink.setVisible(true);
+-              }
+-            }
+-          }));
+-      }
+-    }
+-    else if (selectedValues.isEmpty()) {
+-      myAdiSelectedAppId.setText(AndroidBundle.message("android.apk.sign.gradle.adi.none.selected"));
+-      myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-      myAdiStatus.setText("<html>" + AndroidBundle.message("android.apk.sign.gradle.adi.select.variant") + "</html>");
+-      myAdiStatusDescription.setText(" ");
+-      myLearnMoreLink.setVisible(false);
+-    }
+-    else {
+-      myAdiSelectedAppId.setText(AndroidBundle.message("android.apk.sign.gradle.adi.multiple.selected"));
+-      myAdiStatusIcon.setIcon(AllIcons.General.Note);
+-      myAdiStatus.setText("<html>" + AndroidBundle.message("android.apk.sign.gradle.adi.select.one") + "</html>");
+-      myAdiStatusDescription.setText(" ");
+-      myLearnMoreLink.setVisible(false);
+-    }
+-  }
+-
+-  @Nullable
+-  private String getAppId(@NotNull String selectedVariant) {
+-    @Nullable IdeBasicVariant variant = myAndroidModel.findBasicVariantByName(selectedVariant);
+-    if (variant != null) {
+-      return variant.getApplicationId();
+-    }
+-    return null;
+-  }
+-
+   private void updatePublishingSection(@NotNull TargetType targetType) {
+     boolean isBundle = targetType == BUNDLE;
+     boolean showPublishing = false;
+@@ -599,12 +351,6 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+     }
+   }
+ 
+-  private @Nullable Boolean registrationStateToBoolean() {
+-    return
+-      myRegistrationState == RegistrationState.REGISTERED ? Boolean.TRUE :
+-      myRegistrationState == RegistrationState.NOT_REGISTERED ? Boolean.FALSE : null;
+-  }
+-
+   private class DisabledItemListCellRenderer extends DefaultListCellRenderer {
+     @Override
+     public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+@@ -617,9 +363,9 @@ public class GradleSignStep extends ExportSignedPackageWizardStep {
+         c.setForeground(DISABLED_TEXT_COLOR);
+         c.setIcon(EmptyIcon.ICON_16);
+       }
+-      else if (item.icon != null) {
++      else {
+         c.setForeground(TEXT_COLOR);
+-        c.setIcon(item.icon);
++        c.setIcon(EmptyIcon.ICON_16);
+       }
+       return c;
+     }
+diff --git a/render-resources/src/com/android/tools/sdk/DeviceManagers.kt b/render-resources/src/com/android/tools/sdk/DeviceManagers.kt
+index 239e88e4c..4d8be61df 100644
+--- a/render-resources/src/com/android/tools/sdk/DeviceManagers.kt
++++ b/render-resources/src/com/android/tools/sdk/DeviceManagers.kt
+@@ -63,7 +63,8 @@ internal class DeviceManagerCacheImpl : DeviceManagerCache {
+ 
+   fun isSupportedDevice(device: Device) = DeviceManagerDeviceFilter.getInstance().isSupportedDevice(device)
+ 
+-  val vendorDevices = DeviceResourceTable(logger, ::isSupportedDevice, VENDOR_DEVICE_RESOURCES)
++  val vendorDevices =
++    DeviceResourceTable(logger, { device -> isSupportedDevice(device) && !device.manufacturer.equals("Google", ignoreCase = true) }, VENDOR_DEVICE_RESOURCES)
+   val defaultDevices = DeviceResourceTable(logger, isSupportedDevice = { true }, listOf("devices"))
+   val userDevices =
+     UserDeviceTable(logger, ::isSupportedDevice, AndroidLocationsSingleton.prefsLocation.resolve(SdkConstants.FN_DEVICES_XML))
+diff --git a/studio/BUILD b/studio/BUILD
+index 4825820d5..686d07116 100644
+--- a/studio/BUILD
++++ b/studio/BUILD
+@@ -3,16 +3,9 @@ load("@rules_java//java:defs.bzl", "java_binary")
+ load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+ load("//tools/adt/idea/studio:searchable-options/android-studio/content.bzl", "SEARCHABLE_OPTIONS")
+-load("//tools/adt/idea/studio:studio.bzl", "android_studio", "android_studio_configuration", "studio_plugin")
++load("//tools/adt/idea/studio:studio.bzl", "android_studio", "android_studio_configuration", "local_linux_plugins", "studio_plugin")
+ load("//tools/adt/idea/studio/rules:app-icon.bzl", "app_icon")
+ load("//tools/base/bazel:bazel.bzl", "iml_module", "iml_test")
+-load("//tools/vendor/google/alt-lang:exports.bzl", "STUDIO_NDK_LSP_PLUGINS", "STUDIO_NDK_SEARCHABLE_OPTIONS_PLUGINS")
+-load(
+-    "//tools/vendor/google/ml:aiplugin/aiplugin.bzl",
+-    "AIPLUGIN_CORE_LIBS",
+-    "AIPLUGIN_CORE_MODULES",
+-    "AIPLUGIN_STUDIO_DEPS",
+-)
+ load(":version.bzl", "STUDIO_CODENAME", "STUDIO_CONFIG", "STUDIO_MICRO_PATCH", "STUDIO_RELEASE_NUMBER", "STUDIO_VERSION")
+ 
+ package(
+@@ -139,17 +132,11 @@ studio_plugin(
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/model:workmanager-inspector-proto",
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/view:background-inspector-proto",
+         "//tools/adt/idea/app-inspection/inspectors/backgroundtask/view:workmanager-inspector-proto",
+-        "//tools/adt/idea/app-quality-insights/play-vitals/model:play_vitals_kt_proto",
+-        "//tools/adt/idea/app-quality-insights/play-findings/client:play_findings_proto",
+-        "//tools/adt/idea/cli-server/command-handler:cli_commands_proto",
+-        "//tools/adt/idea/cli-server/server:studio_cli_service_kt_proto",
+         "//tools/adt/idea/compose-designer:ui-animation-tooling-internal",
+         "//tools/adt/idea/logcat:logcat-proto",
+         "//tools/adt/idea/logcat/proto:logcat-proto",
+         "//tools/adt/idea/profilers-android:traceprocessor-proto",
+         "//tools/adt/idea/profilers:traceprocessor-proto",
+-        "//tools/profiler/common:sherlock-plugin-protos",
+-        "//tools/profiler/common:sherlock-perfetto-proto",
+         "//tools/adt/idea/utp:libstudio.android-test-engine-result-listener-proto",
+         "//tools/base/deploy/deployer:deploy_java_proto",
+         "//tools/base/deploy/deployer:libjava_sites",
+@@ -159,13 +146,10 @@ studio_plugin(
+         "//tools/base/sdklib:schema-generated",
+         "//tools/adt/idea/debuggers:libjava_sites",
+         "//tools/base/deploy/deployer:libjava_version",
+-        "//tools/vendor/google/game-tools/main:game-tools-protos",
+         "//tools/data-binding:compilerCommon.antlr_runtime.shaded",
+         "//tools/data-binding:compilerCommon.antlr.shaded",
+         "//tools/adt/idea/build-attribution:build-analysis-results-proto",
+         "//tools/adt/idea/testartifacts:libjourneys-java-proto",
+-        "//tools/vendor/google/marketing:chime_kt_proto",
+-        "//tools/adt/idea/whats-new-assistant:whats-new-content",
+     ],
+     license_files = [
+         "//prebuilts/r8:license",
+@@ -195,7 +179,6 @@ studio_plugin(
+             "//tools/adt/idea/profilers-ui:intellij.android.profilers.ui",
+             "//tools/adt/idea/profilers:intellij.android.profilers",
+             "//tools/adt/idea/transport-database:intellij.android.transportDatabase",
+-            "//tools/profiler/common:sherlock.common",
+         ],
+         "android-screenshot-testing.jar": [
+             "//tools/adt/idea/screenshot-testing:intellij.android.screenshot-test",
+@@ -234,16 +217,6 @@ studio_plugin(
+             "//tools/adt/idea/app-inspection/inspectors/backgroundtask/ide:app-inspection.inspectors.backgroundtask.ide",
+             "//tools/adt/idea/app-inspection/inspectors/backgroundtask/model:app-inspection.inspectors.backgroundtask.model",
+             "//tools/adt/idea/app-inspection/inspectors/backgroundtask/view:app-inspection.inspectors.backgroundtask.view",
+-            "//tools/adt/idea/app-quality-insights/api:intellij.android.app-quality-insights.api",
+-            "//tools/adt/idea/app-quality-insights/client:intellij.android.app-quality-insights.client",
+-            "//tools/adt/idea/app-quality-insights/ide:intellij.android.app-quality-insights.ide",
+-            "//tools/adt/idea/app-quality-insights/ui:intellij.android.app-quality-insights.ui",
+-            "//tools/adt/idea/app-quality-insights/play-findings/client:intellij.android.app-quality-insights.play-findings.client",
+-            "//tools/adt/idea/app-quality-insights/play-findings/ide:intellij.android.app-quality-insights.play-findings.ide",
+-            "//tools/adt/idea/app-quality-insights/play-policy/ide:intellij.android.app-quality-insights.play-policy.ide",
+-            "//tools/adt/idea/app-quality-insights/play-vitals/model:intellij.android.app-quality-insights.play-vitals.model",
+-            "//tools/adt/idea/app-quality-insights/play-vitals/ide:intellij.android.app-quality-insights.play-vitals.ide",
+-            "//tools/adt/idea/app-quality-insights/play-vitals/view:intellij.android.app-quality-insights.play-vitals.view",
+             "//tools/adt/idea/build-attribution:intellij.android.build-attribution",
+             "//tools/adt/idea/intellij.android.compose-common:intellij.android.compose-common",
+             "//tools/adt/idea/avd:intellij.android.avd",
+@@ -275,9 +248,6 @@ studio_plugin(
+             "//tools/adt/idea/layout-ui:intellij.android.layout-ui",
+             "//tools/adt/idea/logcat:intellij.android.logcat",
+             "//tools/adt/idea/logcat/gradle:intellij.android.logcat.gradle",
+-            "//tools/vendor/google/login:google-login",
+-            "//tools/vendor/google/login/onboarding:login.onboarding",
+-            "//tools/vendor/google/play-client/findings:google-play-client-findings",
+             "//tools/adt/idea/mlkit:intellij.android.mlkit",
+             "//tools/adt/idea/nav/safeargs:intellij.android.nav.safeargs",
+             "//tools/adt/idea/nav/safeargs/common:intellij.android.nav.safeargs.common",
+@@ -315,7 +285,6 @@ studio_plugin(
+             "//tools/adt/idea/wizard:intellij.android.wizard",
+             "//tools/adt/idea/native-symbolizer:native-symbolizer",
+             "//tools/adt/idea/native-symbolizer/gradle:native-symbolizer.gradle",
+-            "//tools/adt/idea/whats-new-assistant:whats-new-assistant",
+             "//tools/base/dynamic-layout-inspector/common:studio.dynamic-layout-inspector.common",
+             "//tools/adt/idea/app-inspection/inspectors/network/ide:app-inspection.inspectors.network.ide",
+             "//tools/adt/idea/app-inspection/inspectors/network/model:app-inspection.inspectors.network.model",
+@@ -329,16 +298,8 @@ studio_plugin(
+             "//tools/adt/idea/completion:intellij.android.completion",
+             "//tools/adt/idea/studio-labs:intellij.android.studio-labs",
+             "//tools/adt/idea/gmaven:intellij.android.gmaven",
+-            "//tools/adt/idea/settings-sync:intellij.android.settings-sync",
+             "//tools/adt/idea/testartifacts:intellij.android.testartifacts",
+-            "//tools/vendor/google/android-keys:android-keys",
+-            "//tools/vendor/google/focus-plugin:declarative-gradle.focus-plugin",
+-            "//tools/vendor/google/marketing:marketing",
+             "//tools/adt/idea/app-publishing:intellij.android.app-publishing",
+-            "//tools/vendor/google/play-client/metadata:intellij.android.play-client.metadata",
+-            "//tools/adt/idea/play-publishing:intellij.android.play-publishing",
+-            "//tools/adt/idea/cli-server/server:cli-server.server",
+-            "//tools/adt/idea/cli-server/command-handler:cli-server.command-handler",
+         ],
+         "artwork.jar": [
+             "//tools/adt/idea/artwork:intellij.android.artwork",
+@@ -356,9 +317,6 @@ studio_plugin(
+             "//tools/data-binding:studio.compiler",
+             "//tools/data-binding:studio.compilerCommon",
+         ],
+-        "game-tools.jar": [
+-            "//tools/vendor/google/game-tools/main:android.game-tools.main",
+-        ],
+         "inspectors-common.jar": [
+             "//tools/adt/idea/inspectors-common/api:intellij.android.inspectors-common.api",
+             "//tools/adt/idea/inspectors-common/api-ide:intellij.android.inspectors-common.api-ide",
+@@ -447,7 +405,6 @@ studio_plugin(
+             "//prebuilts/tools/common/m2:ffmpeg-platform-bundle",
+         ],
+         "resources": [
+-            "//tools/adt/idea/android/prebuilts/android-cli:android-cli-launcher-bundle",
+             "//tools/adt/idea/android/lib:sample-data-bundle",
+             "//tools/adt/idea/android/lib:apks-bundle",
+             "//tools/adt/idea/artwork:device-art-resources-bundle",  # duplicated in android.jar
+@@ -472,7 +429,6 @@ studio_plugin(
+             "//tools/adt/idea/android:asset-studio-bundle",
+             "//prebuilts/tools/common/trace-processor-daemon:trace-processor-daemon-bundle",
+             "//prebuilts/tools/common/traceconv:traceconv-bundle",
+-            "//prebuilts/tools/sherlock:trace-processor-wrapper-bundle",
+             "//tools/adt/idea/android-lint:bundled-policy-checks",
+         ],
+     },
+@@ -692,7 +648,6 @@ studio_plugin(
+     directory = "firebase",
+     libs = [
+         "//tools/vendor/google/firebase/crashlytics-client:firebase_kt_proto",
+-        "//tools/vendor/google/firebase-provisioning:firebase_provisioning_proto",
+         "//tools/adt/idea/.idea/libraries:cloudresourcemanager",
+         "//tools/adt/idea/.idea/libraries:grpc-google-common-protos",
+         "//prebuilts/tools/common/m2:protobuf-java-util-3.25.5",
+@@ -703,7 +658,6 @@ studio_plugin(
+     modules = {
+         "firebase.jar": [
+             "//tools/vendor/google/firebase:firebase",
+-            "//tools/vendor/google/firebase-provisioning",
+             "//tools/vendor/google/firebase/crashlytics-client",
+         ],
+     },
+@@ -807,50 +761,6 @@ studio_plugin(
+     ],
+ )
+ 
+-studio_plugin(
+-    name = "com.google.applinkassistant",
+-    directory = "url-assistant",
+-    libs = [
+-        "//tools/vendor/google/url-assistant:urlassistant_proto",
+-    ],
+-    modules = {
+-        "url-assistant.jar": [
+-            "//tools/vendor/google/url-assistant:url-assistant",
+-            "//tools/vendor/google/url-assistant/gradle:url-assistant.gradle",
+-        ],
+-    },
+-    visibility = ["//visibility:public"],
+-    deps = [
+-        ":org.jetbrains.android",
+-        "@intellij//:com.intellij.java",
+-        "@intellij//:intellij.java.analysis.impl",
+-        "@intellij//:intellij.java.execution",
+-        "@intellij//:org.intellij.groovy",
+-        "@intellij//:org.jetbrains.kotlin",
+-    ],
+-)
+-
+-studio_plugin(
+-    name = "com.google.applinkassistant.ai",
+-    directory = "app-link-assistant-ai",
+-    modules = {
+-        "app-link-assistant-ai.jar": [
+-            "//tools/vendor/google/app-link-assistant-ai:app-link-assistant-ai",
+-        ],
+-    },
+-    visibility = ["//visibility:public"],
+-    deps = [
+-        ":com.google.applinkassistant",
+-        ":com.google.tools.ij.aiplugin",
+-        ":org.jetbrains.android",
+-        "@intellij//:com.intellij.java",
+-        "@intellij//:intellij.java.analysis.impl",
+-        "@intellij//:intellij.java.execution",
+-        "@intellij//:org.intellij.groovy",
+-        "@intellij//:org.jetbrains.kotlin",
+-    ],
+-)
+-
+ studio_plugin(
+     name = "com.android.tools.gradle.dsl",
+     directory = "gradle-dsl",
+@@ -911,57 +821,6 @@ studio_plugin(
+     ],
+ )
+ 
+-studio_plugin(
+-    name = "com.google.tools.ij.aiplugin",
+-    directory = "gemini",
+-    libs = AIPLUGIN_CORE_LIBS + [
+-        "//tools/vendor/google/ml/aiplugin/android:agent_log_proto",
+-        "//tools/vendor/google/ml/aiplugin/rag/lucene:lucene-aiplugin",
+-        "//tools/vendor/google/ml/gemini-coder:android_studio_model_service_proto",
+-        "//tools/vendor/google/ml/gemini-coder:gemini-coder_proto_shaded",
+-    ],
+-    modules = {
+-        "aiplugin.jar": [
+-            "//tools/vendor/google/ml/aiplugin/android:aiplugin.android",
+-            "//tools/vendor/google/ml/aiplugin/android/login:aiplugin.android.login",
+-            "//tools/vendor/google/ml/aiplugin/android/gradle:aiplugin.android.gradle",
+-            "//tools/vendor/google/ml/aiplugin/android/enterprise:aiplugin.android.enterprise",
+-            "//tools/vendor/google/ml/aiplugin/android/onboarding-common:aiplugin.android.onboarding-common",
+-            "//tools/vendor/google/ml/aiplugin/android/journeys:aiplugin.android.journeys",
+-            "//tools/vendor/google/ml/aiplugin/android/journeys/gradle:aiplugin.android.journeys.gradle",
+-            "//tools/vendor/google/ml/aiplugin/android-plugin:aiplugin.android-plugin",
+-            "//tools/vendor/google/ml/aiplugin/android-plugin/descriptor:aiplugin.android-plugin.descriptor",
+-            "//tools/vendor/google/ml/aiplugin/backends/baicode-ui:aiplugin.backends.baicode-ui",
+-            "//tools/vendor/google/ml/aiplugin/editor/prediction-services:aiplugin.editor.prediction-services",
+-            "//tools/vendor/google/ml/aiplugin/editor/prediction:aiplugin.editor.prediction",
+-            "//tools/vendor/google/ml/aiplugin/editor/change-review:aiplugin.editor.change-review",
+-            "//tools/vendor/google/ml/aiplugin/lang/kotlin:aiplugin.lang.kotlin",
+-            "//tools/vendor/google/ml/aiplugin/rag/indexer:aiplugin.rag.indexer",
+-            "//tools/vendor/google/ml/aiplugin/rag/kb:aiplugin.rag.kb",
+-            "//tools/vendor/google/ml/aiplugin/rag/lucene:aiplugin.rag.lucene",
+-            "//tools/vendor/google/ml:aiplugin.login.sdkcompat",
+-            "//tools/vendor/google/ml/gemini-coder",
+-        ] + AIPLUGIN_CORE_MODULES,
+-    },
+-    resources = {
+-        "resources": [
+-            "//tools/vendor/google/ml/aiplugin/android/journeys:journeys-art-resources-bundle",
+-            "//prebuilts/tools/common/kb:kb_zip",
+-            "//prebuilts/tools/common/llamacpp:llamacpp_binaries",
+-        ],
+-    },
+-    visibility = ["//visibility:public"],
+-    deps = [
+-        ":com.android.tools.design",
+-        ":com.android.tools.gradle.dsl",
+-        ":org.jetbrains.android",
+-        "@intellij//:Coverage",
+-        "@intellij//:com.intellij.java",
+-        "@intellij//:org.intellij.groovy",
+-        "@intellij//:org.jetbrains.kotlin",
+-    ] + AIPLUGIN_STUDIO_DEPS,
+-)
+-
+ studio_plugin(
+     name = "com.android.altlang.soong",
+     directory = "soong-plugin",
+@@ -1013,32 +872,35 @@ android_studio_configuration(
+     version_type = STUDIO_VERSION,
+ )
+ 
++# The public workspace has no vendor NDK plugin targets.
++# https://issuetracker.google.com/issues/126764883
++# Bundle only clients with public implementations and usable service protocols.
++# https://issuetracker.google.com/issues/126764883
+ STUDIO_CORE_PLUGINS = [
+     "//tools/adt/idea/studio:org.jetbrains.android",
+     "//tools/adt/idea/studio:com.android.tools.apk",
+     "//tools/adt/idea/studio:com.android.tools.design",
+     "//tools/adt/idea/studio:androidx.compose.plugins.idea",
+-    "//tools/adt/idea/studio:com.google.services.git4insights",
+-    "//tools/adt/idea/studio:com.google.services.firebase",
+-    "//tools/adt/idea/studio:com.google.tools.ij.aiplugin",
+-    "//tools/adt/idea/studio:com.google.gct.directaccess",
+-    "//tools/adt/idea/studio:com.android.gmdcodecompletion",
+     "//tools/adt/idea/studio:com.android.tools.idea.smali",
+     "//tools/adt/idea/studio:com.google.gct.test.recorder",
+-    "//tools/adt/idea/studio:com.google.applinkassistant",
+-    "//tools/adt/idea/studio:com.google.applinkassistant.ai",
+     "//tools/adt/idea/studio:com.google.targetsdkversionassistant",
+     "//tools/adt/idea/studio:com.android.tools.gradle.dcl",
+     "//tools/adt/idea/studio:com.android.tools.gradle.dsl",
+     "//tools/vendor/google/optional-plugins/project-system-lightbuild:com.google.lightbuild",
+-    "//tools/vendor/google/optional-plugins/project-system-lightbuild/aiplugin-lightbuild:com.google.lightbuild.aiplugin",
+ ]
+ 
+-STUDIO_BASE_PLUGINS = STUDIO_CORE_PLUGINS + STUDIO_NDK_LSP_PLUGINS
+-
+-# Searchable options can't be controlled by --//tools/vendor/google/alt-lang/lsp4ij/as-plugin:enabled flag
+-# because select() objects cannot be iterated over in Starlark macros during the loading phase.
+-STUDIO_SEARCHABLE_OPTIONS_PLUGINS = STUDIO_CORE_PLUGINS + STUDIO_NDK_SEARCHABLE_OPTIONS_PLUGINS
++local_linux_plugins(
++    name = "aosstudio-local-plugins",
++    plugins = [
++        ":androidx.compose.plugins.idea",
++        ":com.android.tools.design",
++        ":com.android.tools.gradle.dcl",
++        ":com.android.tools.gradle.dsl",
++        ":com.android.tools.idea.smali",
++        ":com.google.gct.test.recorder",
++        ":org.jetbrains.android",
++    ],
++)
+ 
+ android_studio(
+     name = "android-studio",
+@@ -1053,9 +915,9 @@ android_studio(
+     legacy_default_configuration = STUDIO_CONFIG,
+     mac_document_types = "mac_document_types.plist",
+     platform = "@intellij//:intellij-sdk",
+-    plugins = STUDIO_BASE_PLUGINS,
++    plugins = STUDIO_CORE_PLUGINS,
+     searchable_options_metadata = SEARCHABLE_OPTIONS,
+-    searchable_options_plugin_lst = STUDIO_SEARCHABLE_OPTIONS_PLUGINS,
++    searchable_options_plugin_lst = STUDIO_CORE_PLUGINS,
+     selector = "AndroidStudio",
+     update_message_template = ":update_message.html",
+     version_code_name = STUDIO_CODENAME,
+@@ -1077,7 +939,7 @@ android_studio(
+     legacy_default_configuration = STUDIO_CONFIG,
+     mac_document_types = "mac_document_types.plist",
+     platform = "@intellij//:intellij-sdk",
+-    plugins = STUDIO_BASE_PLUGINS + [
++    plugins = STUDIO_CORE_PLUGINS + [
+         "//tools/vendor/google/optional-plugins:plugins",
+     ],
+     searchable_options_deps = {
+@@ -1106,7 +968,7 @@ android_studio(
+     legacy_default_configuration = STUDIO_CONFIG,
+     mac_document_types = "//tools/adt/idea/studio:mac_document_types.plist",
+     platform = "@intellij//:intellij-sdk",
+-    plugins = STUDIO_BASE_PLUGINS + [
++    plugins = STUDIO_CORE_PLUGINS + [
+         "//tools/vendor/google/automation:com.android.tools.idea.automation",
+     ],
+     searchable_options_deps = {
+@@ -1341,12 +1203,9 @@ iml_module(
+         "//tools/vendor/google/firebase",
+         "//tools/studio/google/cloud/testing/directaccess",
+         "//tools/studio/google/cloud/testing/test-recorder",
+-        "//tools/vendor/google/url-assistant",
+         "//tools/vendor/google/app-link-assistant-ai",
+         "//tools/vendor/google/targetsdkversion-upgrade-assistant",
+         "//tools/adt/idea/gmd-code-completion:intellij.android.gmd-code-completion",
+-        "//tools/vendor/google/ml/aiplugin/android-plugin:aiplugin.android-plugin",
+-        "//tools/vendor/google/ml/aiplugin/experimental:aiplugin.experimental",
+         "//tools/adt/idea/studio:studio-sdk-all-plugins",
+         "//tools/adt/idea/gradle-dsl-plugin:intellij.android.gradle.dsl.plugin",
+         "//tools/vendor/google/alt-lang/ios-lang",
+@@ -1354,7 +1213,6 @@ iml_module(
+         "@intellij//:com.intellij.java",
+         "//tools/vendor/google/optional-plugins",
+         "//tools/vendor/google/optional-plugins/project-system-lightbuild:intellij.android.projectSystem.lightbuild",
+-        "//tools/vendor/google/optional-plugins/project-system-lightbuild/aiplugin-lightbuild:intellij.android.lightbuild.aiplugin",
+         "//tools/adt/idea/smali:intellij.android.smali",
+     ],
+ )
+diff --git a/studio/studio.bzl b/studio/studio.bzl
+index 6fe6a8746..fc851e0fe 100644
+--- a/studio/studio.bzl
++++ b/studio/studio.bzl
+@@ -220,6 +220,36 @@ def _studio_plugin_os(ctx, platform, plugin_jars, plugin_dir):
+ 
+     return files
+ 
++def _local_linux_plugins_impl(ctx):
++    files = {}
++    descriptors = []
++    for target in ctx.attr.plugins:
++        plugin = target[PluginInfo]
++        files.update(plugin.plugin_files.linux)
++        descriptors.append(plugin.plugin_metadata)
++        for notice in plugin.license_files.to_list():
++            path = "plugins/" + plugin.directory + "/licenses/" + notice.basename
++            if path in files and files[path] != notice:
++                fail("Multiple license files use the archive path " + path)
++            files[path] = notice
++    _zipper(ctx, ctx.label.name, files.items(), ctx.outputs.archive, deps = descriptors)
++
++# Assemble the public Linux plugins alongside the source-built platform.
++# https://issuetracker.google.com/issues/126764883
++local_linux_plugins = rule(
++    implementation = _local_linux_plugins_impl,
++    attrs = {
++        "plugins": attr.label_list(providers = [PluginInfo], mandatory = True),
++        "compress": attr.bool(default = False),
++        "_zipper": attr.label(
++            default = Label("@bazel_tools//tools/zip:zipper"),
++            cfg = "exec",
++            executable = True,
++        ),
++    },
++    outputs = {"archive": "%{name}.zip"},
++)
++
+ def _depset_subtract(depset1, depset2):
+     # Use label here so that aliases are treated the same as their actuals.
+     dict1 = {e1.label: None for e1 in depset1.to_list()}
+diff --git a/studio/studio.iml b/studio/studio.iml
+index ffb98fe9e..4c3f3182f 100644
+--- a/studio/studio.iml
++++ b/studio/studio.iml
+@@ -18,7 +18,6 @@
+     <orderEntry type="module" module-name="firebase" />
+     <orderEntry type="module" module-name="directaccess" />
+     <orderEntry type="module" module-name="test-recorder" />
+-    <orderEntry type="module" module-name="url-assistant" />
+     <orderEntry type="module" module-name="app-link-assistant-ai" />
+     <orderEntry type="module" module-name="targetsdkversion-upgrade-assistant" />
+     <orderEntry type="module" module-name="intellij.android.gmd-code-completion" />
+diff --git a/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java b/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java
+--- a/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java
++++ b/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java
+@@ -99,7 +99,7 @@
+     }
+     return SystemInfo.isWindows ? FileUtil.join(System.getenv("LOCALAPPDATA"), "Android", "Sdk")
+                                 : SystemInfo.isMac ? FileUtil.join(SystemProperties.getUserHome(), "Library", "Android", "sdk")
+-                                                   : FileUtil.join(SystemProperties.getUserHome(), "Android", "Sdk");
++                                                   : FileUtil.join(SystemProperties.getUserHome(), "AOSP", "Sdk");
+   }
+   private AndroidSdkUtils() {
+   }
+diff --git a/android/jetbrains/testSrc/org/jetbrains/android/sdk/AndroidSdkOrDefaultUtilTest.kt b/android/jetbrains/testSrc/org/jetbrains/android/sdk/AndroidSdkOrDefaultUtilTest.kt
+--- a/android/jetbrains/testSrc/org/jetbrains/android/sdk/AndroidSdkOrDefaultUtilTest.kt
++++ b/android/jetbrains/testSrc/org/jetbrains/android/sdk/AndroidSdkOrDefaultUtilTest.kt
+@@ -65,7 +65,7 @@
+     when {
+       SystemInfo.isWindows -> Truth.assertThat(foundSdk).isEqualTo(File(System.getenv("LOCALAPPDATA")).resolve("Android/Sdk"))
+       SystemInfo.isMac -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("Library/Android/sdk"))
+-      else -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("Android/Sdk"))
++      else -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("AOSP/Sdk"))
+     }
+   }
+ 
+@@ -97,7 +97,7 @@
+     when {
+       SystemInfo.isWindows -> Truth.assertThat(foundSdk).isEqualTo(File(System.getenv("LOCALAPPDATA")).resolve("Android/Sdk"))
+       SystemInfo.isMac -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("Library/Android/sdk"))
+-      else -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("Android/Sdk"))
++      else -> Truth.assertThat(foundSdk).isEqualTo(File(SystemProperties.getUserHome()).resolve("AOSP/Sdk"))
+     }
+   }
+ 
+diff --git a/wizard/src/com/android/tools/idea/wizard/ui/WizardUtils.java b/wizard/src/com/android/tools/idea/wizard/ui/WizardUtils.java
+--- a/wizard/src/com/android/tools/idea/wizard/ui/WizardUtils.java
++++ b/wizard/src/com/android/tools/idea/wizard/ui/WizardUtils.java
+@@ -69,7 +69,7 @@
+       return new File(ProjectUtil.getUserHomeProjectDir());
+     }
+     else {
+-      return new File(SystemProperties.getUserHome(), PlatformUtils.getPlatformPrefix() + "Projects");
++      return new File(SystemProperties.getUserHome(), "AOSStudioProjects");
+     }
+   }
+ 
+diff --git a/wizard/testSrc/com/android/tools/idea/wizard/ui/WizardUtilsTest.java b/wizard/testSrc/com/android/tools/idea/wizard/ui/WizardUtilsTest.java
+--- a/wizard/testSrc/com/android/tools/idea/wizard/ui/WizardUtilsTest.java
++++ b/wizard/testSrc/com/android/tools/idea/wizard/ui/WizardUtilsTest.java
+@@ -40,7 +40,7 @@
+     setRecentProjectLocation(null);
+     setDefaultProjectDirectory("");
+ 
+-    assertThat(getProjectLocationParent().getName()).isEqualTo(IdeInfo.getInstance().isAndroidStudio() ? "AndroidStudioProjects" : "IntelliJIDEAProjects");
++    assertThat(getProjectLocationParent().getName()).isEqualTo(IdeInfo.getInstance().isAndroidStudio() ? "AOSStudioProjects" : "IntelliJIDEAProjects");
+   }
+ 
+   @Test

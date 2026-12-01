@@ -1,0 +1,1063 @@
+diff --git a/.idea/modules.xml b/.idea/modules.xml
+index d884bd09bb..05f90efb38 100644
+--- a/.idea/modules.xml
++++ b/.idea/modules.xml
+@@ -2,49 +2,6 @@
+ <project version="4">
+   <component name="ProjectModuleManager">
+     <modules>
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-asm/debugger/intellij.cidr.asm.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-asm/debugger/intellij.cidr.asm.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-asm/intellij.cidr.asm.iml" filepath="$PROJECT_DIR$/CIDR/cidr-asm/intellij.cidr.asm.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-base/intellij.cidr.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-base/intellij.cidr.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clang-format/common/intellij.cidr.clangFormat.common.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clang-format/common/intellij.cidr.clangFormat.common.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clang-format/schema/intellij.cidr.clangFormat.schema.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clang-format/schema/intellij.cidr.clangFormat.schema.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/clangFormat/intellij.cidr.clangd.clangFormat.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/clangFormat/intellij.cidr.clangd.clangFormat.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/core/intellij.cidr.clangd.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/core/intellij.cidr.clangd.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/intellij.cidr.clangd.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/intellij.cidr.clangd.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/legacyBridge/intellij.cidr.clangd.legacyBridge.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/legacyBridge/intellij.cidr.clangd.legacyBridge.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/schema/intellij.cidr.clangd.schema.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/schema/intellij.cidr.clangd.schema.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-common-testFramework/core/intellij.cidr.common.testFramework.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-common-testFramework/core/intellij.cidr.common.testFramework.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-common-testFramework/nolang/intellij.cidr.common.testFramework.core.nolang.iml" filepath="$PROJECT_DIR$/CIDR/cidr-common-testFramework/nolang/intellij.cidr.common.testFramework.core.nolang.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-core/intellij.cidr.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-core/intellij.cidr.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-coverage/intellij.cidr.coverage.iml" filepath="$PROJECT_DIR$/CIDR/cidr-coverage/intellij.cidr.coverage.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/backend-api/intellij.cidr.debugger.backend.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/backend-api/intellij.cidr.debugger.backend.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/core/intellij.cidr.debugger.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/core/intellij.cidr.debugger.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/dap/intellij.cidr.debugger.dap.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/dap/intellij.cidr.debugger.dap.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/frontend/intellij.cidr.debugger.frontend.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/frontend/intellij.cidr.debugger.frontend.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/intellij.cidr.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/intellij.cidr.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/plugin/intellij.cidr.debugger.plugin.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/plugin/intellij.cidr.debugger.plugin.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/profiles/intellij.cidr.debugger.profiles.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/profiles/intellij.cidr.debugger.profiles.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-execution/intellij.cidr.execution.iml" filepath="$PROJECT_DIR$/CIDR/cidr-execution/intellij.cidr.execution.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang-base/icons/intellij.cidr.lang.base.icons.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang-base/icons/intellij.cidr.lang.base.icons.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang-base/intellij.cidr.lang.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang-base/intellij.cidr.lang.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/core-base/intellij.c.core.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/core-base/intellij.c.core.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/core/intellij.c.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/core/intellij.c.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/debugger/intellij.c.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/debugger/intellij.c.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/intellij.c.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/intellij.c.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/testing/intellij.c.testing.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/testing/intellij.c.testing.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-modulemap-language/intellij.cidr.modulemap.language.iml" filepath="$PROJECT_DIR$/CIDR/cidr-modulemap-language/intellij.cidr.modulemap.language.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-projectModel/intellij.cidr.projectModel.iml" filepath="$PROJECT_DIR$/CIDR/cidr-projectModel/intellij.cidr.projectModel.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-psi-base/intellij.cidr.psi.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-psi-base/intellij.cidr.psi.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-runner/intellij.cidr.runner.iml" filepath="$PROJECT_DIR$/CIDR/cidr-runner/intellij.cidr.runner.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/execution/intellij.cidr.util.execution.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/execution/intellij.cidr.util.execution.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/intellij.cidr.util.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/intellij.cidr.util.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/serializer/intellij.cidr.util.serializer.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/serializer/intellij.cidr.util.serializer.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/ui/intellij.cidr.util.ui.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/ui/intellij.cidr.util.ui.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-workspaceModel/intellij.cidr.workspaceModel.iml" filepath="$PROJECT_DIR$/CIDR/cidr-workspaceModel/intellij.cidr.workspaceModel.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/clion-cmake/psi/intellij.cmake.psi.iml" filepath="$PROJECT_DIR$/CIDR/clion-cmake/psi/intellij.cmake.psi.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/doxygen/intellij.c.doxygen.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/doxygen/intellij.c.doxygen.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/nativeDebug/intellij.nativeDebug.iml" filepath="$PROJECT_DIR$/CIDR/nativeDebug/intellij.nativeDebug.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/rml-dfa/impl/intellij.rml.dfa.impl.iml" filepath="$PROJECT_DIR$/CIDR/rml-dfa/impl/intellij.rml.dfa.impl.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/rml-dfa/intellij.rml.dfa.iml" filepath="$PROJECT_DIR$/CIDR/rml-dfa/intellij.rml.dfa.iml" />
+       <module fileurl="file://$PROJECT_DIR$/adt-branding/intellij.android.adt.branding.iml" filepath="$PROJECT_DIR$/adt-branding/intellij.android.adt.branding.iml" />
+       <module fileurl="file://$PROJECT_DIR$/apa-branding/com.google.apa.branding.iml" filepath="$PROJECT_DIR$/apa-branding/com.google.apa.branding.iml" />
+       <module fileurl="file://$PROJECT_DIR$/fleet/andel/fleet.andel.iml" filepath="$PROJECT_DIR$/fleet/andel/fleet.andel.iml" />
+diff --git a/BUILD.bazel b/BUILD.bazel
+index 8339f9a94d..e811f00466 100644
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -219,7 +219,6 @@ jvm_library(
+         "//plugins/git4idea/backend",
+         "//plugins/git4idea/shared",
+         "//plugins/git4idea/frontend",
+-        "//plugins/git-features-trainer:vcs-git-featuresTrainer",
+         "//images",
+         "//plugins/groovy",
+         "//plugins/junit",
+@@ -258,8 +257,6 @@ jvm_library(
+         "//plugins/terminal/frontend",
+         "//plugins/terminal/backend",
+         "//plugins/stats-collector",
+-        "//plugins/completion-ml-ranking-models",
+-        "//plugins/completion-ml-ranking",
+         "//libraries/jgoodies/common",
+         "//plugins/editorconfig:editorconfig-plugin-main",
+         "//plugins/sh/plugin:plugin-main",
+@@ -271,13 +268,11 @@ jvm_library(
+         "//plugins/webp",
+         "//plugins/emojipicker",
+         "//platform/settings-sync-core:settingsSync-core",
+-        "//plugins/settings-sync/jba:settingsSync",
+         "//java/java-features-trainer:featuresTrainer",
+         "//plugins/ml-local-models/java",
+         "//plugins/kotlin:kotlin-plugin-community-main",
+         "//plugins/laf/macos",
+         "//plugins/laf/win10",
+-        "//plugins/search-everywhere-ml",
+         "//plugins/marketplace-ml",
+         "//plugins/toml",
+         "//platform/tracing-ide",
+@@ -309,12 +304,6 @@ jvm_library(
+         "//plugins/ByteCodeViewer:java-byteCodeViewer",
+         "//plugins/github/github-json:vcs-github-json",
+         "//plugins/github/github-tracker:vcs-github-tracker",
+-        "//plugins/search-everywhere-ml/ranking/core",
+-        "//plugins/search-everywhere-ml/ranking/java",
+-        "//plugins/search-everywhere-ml/ranking/vcs",
+-        "//plugins/search-everywhere-ml/ranking/yaml",
+-        "//plugins/search-everywhere-ml/typos",
+-        "//plugins/grazie",
+         "//plugins/compose:compose-ide-plugin",
+         "//plugins/compose/intellij.compose.ide.plugin.k2:ide-plugin-k2",
+         "//plugins/compose/intellij.compose.ide.plugin.shared:ide-plugin-shared",
+@@ -325,7 +314,6 @@ jvm_library(
+         "//plugins/maven/maven3-server-impl:server-m3-impl",
+         "//plugins/maven/maven36-server-impl:server-m36-impl",
+         "//plugins/maven/maven40-server-impl:server-m40",
+-        "//plugins/mcp-server:mcpserver",
+         "//python/pluginCore:community-plugin",
+     ],
+ )
+@@ -443,8 +431,6 @@ jvm_library(
+         "//plugins/terminal/frontend:frontend_test_lib",
+         "//plugins/terminal/backend:backend_test_lib",
+         "//plugins/stats-collector:stats-collector_test_lib",
+-        "//plugins/completion-ml-ranking-models:completion-ml-ranking-models_test_lib",
+-        "//plugins/completion-ml-ranking:completion-ml-ranking_test_lib",
+         "//libraries/jgoodies/common:common_test_lib",
+         "//plugins/editorconfig:editorconfig-plugin-main_test_lib",
+         "//plugins/sh/plugin:plugin-main_test_lib",
+@@ -462,7 +448,6 @@ jvm_library(
+         "//plugins/kotlin:kotlin-plugin-community-main_test_lib",
+         "//plugins/laf/macos:macos_test_lib",
+         "//plugins/laf/win10:win10_test_lib",
+-        "//plugins/search-everywhere-ml:search-everywhere-ml_test_lib",
+         "//plugins/marketplace-ml:marketplace-ml_test_lib",
+         "//plugins/toml:toml_test_lib",
+         "//platform/tracing-ide:tracing-ide_test_lib",
+@@ -494,12 +479,6 @@ jvm_library(
+         "//plugins/ByteCodeViewer:java-byteCodeViewer_test_lib",
+         "//plugins/github/github-json:vcs-github-json_test_lib",
+         "//plugins/github/github-tracker:vcs-github-tracker_test_lib",
+-        "//plugins/search-everywhere-ml/ranking/core:core_test_lib",
+-        "//plugins/search-everywhere-ml/ranking/java:java_test_lib",
+-        "//plugins/search-everywhere-ml/ranking/vcs:vcs_test_lib",
+-        "//plugins/search-everywhere-ml/ranking/yaml:yaml_test_lib",
+-        "//plugins/search-everywhere-ml/typos:typos_test_lib",
+-        "//plugins/grazie:grazie_test_lib",
+         "//plugins/compose:compose-ide-plugin_test_lib",
+         "//plugins/compose/intellij.compose.ide.plugin.k2:ide-plugin-k2_test_lib",
+         "//plugins/compose/intellij.compose.ide.plugin.shared:ide-plugin-shared_test_lib",
+@@ -510,7 +489,6 @@ jvm_library(
+         "//plugins/maven/maven3-server-impl:server-m3-impl_test_lib",
+         "//plugins/maven/maven36-server-impl:server-m36-impl_test_lib",
+         "//plugins/maven/maven40-server-impl:server-m40_test_lib",
+-        "//plugins/mcp-server:mcpserver_test_lib",
+         "//python/python-process-output/common",
+         "//python/python-process-output/common:common_test_lib",
+         "//python/pluginCore:community-plugin_test_lib",
+diff --git a/MODULE.bazel.lock b/MODULE.bazel.lock
+index 5699beac52..5003c511b6 100644
+--- a/MODULE.bazel.lock
++++ b/MODULE.bazel.lock
+@@ -597,7 +597,7 @@
+     },
+     "@@rules_multitool+//multitool:extension.bzl%multitool": {
+       "general": {
+-        "bzlTransitiveDigest": "mhbow6ytjOU4VJS6gUAcNTT+oQQWtHiARaTkzTRNfok=",
++        "bzlTransitiveDigest": "aLY1fkxlZa1UZ7MBm/ESzouwYGG+k4hy3TCEiyXZZj8=",
+         "usagesDigest": "ECQSWUVv2JRfJfCWkmbKt64n7RT16pbFJ8df4qZA9Y0=",
+         "recordedInputs": [
+           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
+diff --git a/build/BUILD.bazel b/build/BUILD.bazel
+index b6fb01aa09..6192ff8a1d 100644
+--- a/build/BUILD.bazel
++++ b/build/BUILD.bazel
+@@ -129,7 +129,7 @@ java_binary(
+         "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON_COMMUNITY,
+     ],
+     main_class = "CommunityRunTestsBuildTarget",
+-    runtime_deps = [":build"],
++    runtime_deps = [":build", "@lib//:test-discovery-plugin-base"],
+ )
+ 
+ java_binary(
+@@ -157,6 +157,40 @@ intellij_dev_binary_community(
+ 
+ intellij_dev_binary_community(
+     name = "android_studio",
++    data = [
++        target
++        for target in ALL_PRODUCTION_COMMUNITY_TARGETS + ALL_LIBRARY_COMMUNITY_TARGETS
++        if not any([target.startswith(prefix) for prefix in [
++            "@community//.ownership",
++            "@community//libraries/ai.grazie.",
++            "@community//plugins/completion-ml-ranking",
++            "@community//plugins/evaluation-plugin",
++            "@community//plugins/git-features-trainer",
++            "@community//plugins/grazie",
++            "@community//plugins/kotlin/grazie",
++            "@community//plugins/kotlin/ml-completion",
++            "@community//plugins/maven/proofreading",
++            "@community//plugins/mcp-server",
++            "@community//plugins/search-everywhere-ml",
++            "@community//plugins/settings-sync/jba",
++            "@community//plugins/toml/grazie",
++            "@community//plugins/toml/tests",
++            "@community//python",
++            "@community//tools/intellij.tools.ide.metrics.benchmark",
++            "@community//xml/testFramework",
++            "@lib//:ai.grazie",
++            "@lib//:com.jetbrains.cloudconfig/",
++            "@lib//:completion.ml.python.features/",
++            "@lib//:io.github.belarus/linguistics.grammardb",
++            "@lib//:org.jetbrains.intellij.deps.completion/completion-ranking-",
++            "@lib//:org.jetbrains.intellij.deps.ift/git-learning-project-",
++            "@lib//:org.jetbrains.intellij.deps.languagetool/",
++            "@lib//:org.jetbrains.intellij.deps/studio-test-platform-",
++            "@lib//:org.jetbrains.patronus/",
++            "@lib//:org.jetbrains.testDiscovery/",
++            "@lib//:org.languagetool/",
++        ]])
++    ],
+     platform_prefix = "AndroidStudio",
+ )
+ 
+@@ -175,7 +209,6 @@ jvm_library(
+     module_name = "intellij.idea.community.build",
+     visibility = ["//visibility:public"],
+     exports = ["//platform/build-scripts"],
+-    runtime_deps = ["@lib//:test-discovery-plugin-base"],
+     deps = [
+         # do not sort,
+         "//platform/build-scripts",
+diff --git a/build/intellij.idea.community.build.iml b/build/intellij.idea.community.build.iml
+index d3a5992f2a..6afde753c7 100644
+--- a/build/intellij.idea.community.build.iml
++++ b/build/intellij.idea.community.build.iml
+@@ -22,7 +22,6 @@
+     <orderEntry type="inheritedJdk" />
+     <orderEntry type="sourceFolder" forTests="false" />
+     <orderEntry type="module" module-name="intellij.platform.buildScripts" exported="" />
+-    <orderEntry type="library" scope="RUNTIME" name="test-discovery-plugin-base" level="project" />
+     <orderEntry type="library" name="kotlin-stdlib" level="project" />
+     <orderEntry type="module" module-name="intellij.platform.util" />
+     <orderEntry type="module" module-name="intellij.platform.util.base" />
+@@ -37,4 +36,4 @@
+     <orderEntry type="module" module-name="intellij.idea.community.build.zip" />
+     <orderEntry type="module" module-name="intellij.libraries.maven.resolver.provider" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/intellij.idea.community.main.iml b/intellij.idea.community.main.iml
+index cb1611e6ae..657cb961e2 100644
+--- a/intellij.idea.community.main.iml
++++ b/intellij.idea.community.main.iml
+@@ -73,7 +73,6 @@
+     <orderEntry type="module" module-name="intellij.vcs.git.backend" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.vcs.git.shared" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.vcs.git.frontend" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.vcs.git.featuresTrainer" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.platform.images" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.groovy" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.junit" scope="RUNTIME" />
+@@ -112,8 +111,6 @@
+     <orderEntry type="module" module-name="intellij.terminal.frontend" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.terminal.backend" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.statsCollector" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.completionMlRankingModels" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.completionMlRanking" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.libraries.jgoodies.common" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.editorconfig.plugin.main" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.sh.plugin.main" scope="RUNTIME" />
+@@ -126,13 +123,11 @@
+     <orderEntry type="module" module-name="intellij.emojipicker" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.gradle.dependencyUpdater" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.settingsSync.core" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.settingsSync" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.java.featuresTrainer" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.ml.models.local.java" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.plugin.community.main" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.laf.macos" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.laf.win10" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.marketplaceMl" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.toml" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.platform.tracing.ide" scope="RUNTIME" />
+@@ -165,12 +160,6 @@
+     <orderEntry type="module" module-name="intellij.java.byteCodeViewer" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.vcs.github.json" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.vcs.github.tracker" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl.ranking.core" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl.ranking.java" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl.ranking.vcs" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl.ranking.yaml" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.searchEverywhereMl.typos" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.grazie" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.compose.ide.plugin" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.compose.ide.plugin.k2" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.compose.ide.plugin.shared" scope="RUNTIME" />
+@@ -181,8 +170,7 @@
+     <orderEntry type="module" module-name="intellij.maven.server.m3.impl" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.maven.server.m36.impl" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.maven.server.m40" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.mcpserver" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.python.processOutput.common" scope="TEST" />
+     <orderEntry type="module" module-name="intellij.python.community.plugin" scope="RUNTIME" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/java/java-backend/resources/META-INF/JavaPlugin.xml b/java/java-backend/resources/META-INF/JavaPlugin.xml
+index 43ceeb05a9..4b57190b25 100644
+--- a/java/java-backend/resources/META-INF/JavaPlugin.xml
++++ b/java/java-backend/resources/META-INF/JavaPlugin.xml
+@@ -912,7 +912,6 @@
+                                    implementationClass="com.intellij.codeInsight.completion.ml.JavaContextFeaturesProvider"/>
+     <completion.ml.elementFeatures language="JAVA"
+                                    implementationClass="com.intellij.codeInsight.completion.ml.JavaElementFeaturesProvider"/>
+-    <completion.ml.model implementation="com.intellij.codeInsight.completion.ml.JavaMLRankingProvider"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.NestedIfJoinLinesHandler"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.BlockJoinLinesHandler"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.CaseJoinLinesHandler"/>
+diff --git a/java/java-impl/BUILD.bazel b/java/java-impl/BUILD.bazel
+index 68254ca566..ae69693bd3 100644
+--- a/java/java-impl/BUILD.bazel
++++ b/java/java-impl/BUILD.bazel
+@@ -94,7 +94,6 @@ jvm_library(
+         "//platform/object-serializer:objectSerializer-annotations",
+         "//platform/external-system-impl:externalSystem-impl",
+         "//platform/diff-impl",
+-        "@lib//:java-impl-completion-ranking-java",
+         "//platform/util/jdom",
+         "//libraries/stream",
+         "//platform/statistics",
+@@ -287,7 +286,6 @@ jvm_library(
+         "//platform/external-system-impl:externalSystem-impl_test_lib",
+         "//platform/diff-impl",
+         "//platform/diff-impl:diff-impl_test_lib",
+-        "@lib//:java-impl-completion-ranking-java",
+         "//platform/util/jdom",
+         "//platform/util/jdom:jdom_test_lib",
+         "//libraries/stream",
+diff --git a/java/java-impl/intellij.java.impl.iml b/java/java-impl/intellij.java.impl.iml
+index a4f0f14610..0d083a7aee 100644
+--- a/java/java-impl/intellij.java.impl.iml
++++ b/java/java-impl/intellij.java.impl.iml
+@@ -86,24 +86,6 @@
+     <orderEntry type="module" module-name="intellij.platform.objectSerializer.annotations" />
+     <orderEntry type="module" module-name="intellij.platform.externalSystem.impl" />
+     <orderEntry type="module" module-name="intellij.platform.diff.impl" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-java" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-java:0.9.3">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3.jar">
+-              <sha256sum>e3dcfee71eb13467139a1385152bd28554c79c677738cb617a91a772ea6e9f87</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.util.jdom" />
+     <orderEntry type="module" module-name="intellij.libraries.stream" />
+     <orderEntry type="module" module-name="intellij.platform.statistics" />
+diff --git a/lib/BUILD.bazel b/lib/BUILD.bazel
+index 770d89c56f..e822f074fb 100644
+--- a/lib/BUILD.bazel
++++ b/lib/BUILD.bazel
+@@ -19509,20 +19509,6 @@ jvm_import(
+     visibility = ["//visibility:public"],
+ )
+ 
+-copy_file(
+-    name = "org.jetbrains.terminal/completion-db-with-extensions-0.7.0.jar_copy",
+-    src = "@org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http//file",
+-    out = "org.jetbrains.terminal/completion-db-with-extensions-0.7.0.jar",
+-    allow_symlink = True,
+-    visibility = ["//visibility:public"],
+-)
+-
+-jvm_import(
+-    name = "terminal-terminal-completion-db-with-extensions",
+-    jar = "@org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http//file",
+-    visibility = ["//visibility:public"],
+-)
+-
+ copy_file(
+     name = "org.jetbrains.testDiscovery/test-discovery-plugin-base-0.1.191.jar_copy",
+     src = "@org_jetbrains_testDiscovery-test-discovery-plugin-base-0_1_191_http//file",
+diff --git a/lib/MODULE.bazel b/lib/MODULE.bazel
+index b47c9ef35a..ee498bd258 100644
+--- a/lib/MODULE.bazel
++++ b/lib/MODULE.bazel
+@@ -15323,13 +15323,6 @@ http_file(
+     url = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/terminal/completion-spec/0.7.0/completion-spec-0.7.0-sources.jar",
+ )
+ 
+-http_file(
+-    name = "org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http",
+-    downloaded_file_path = "completion-db-with-extensions-0.7.0.jar",
+-    sha256 = "e6c3f413c2893e2b76f8de02f55f6b04e52b164379c951819c5dc5fb33dae68f",
+-    url = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar",
+-)
+-
+ http_file(
+     name = "org_jetbrains_testDiscovery-test-discovery-plugin-base-0_1_191_http",
+     downloaded_file_path = "test-discovery-plugin-base-0.1.191.jar",
+diff --git a/platform/build-scripts/BUILD.bazel b/platform/build-scripts/BUILD.bazel
+index 0838d1e23f..52c10f16ba 100644
+--- a/platform/build-scripts/BUILD.bazel
++++ b/platform/build-scripts/BUILD.bazel
+@@ -42,6 +42,8 @@ jvm_library(
+         "//libraries/kotlinx/coroutines/slf4j",
+         "@lib//:jaxb-api",
+         "@lib//:jaxb-runtime",
++        "@lib//:eclipse-lsp4j-debug",
++        "@lib//:eclipse-lsp4j-jsonrpc-debug",
+         "//libraries/javax/activation",
+         "//libraries/kotlin/reflect",
+         "//libraries/jackson3/module-kotlin:libraries-jackson3-module-kotlin",
+diff --git a/platform/build-scripts/intellij.platform.buildScripts.iml b/platform/build-scripts/intellij.platform.buildScripts.iml
+index 9ccb469a33..5efc968f73 100644
+--- a/platform/build-scripts/intellij.platform.buildScripts.iml
++++ b/platform/build-scripts/intellij.platform.buildScripts.iml
+@@ -141,6 +141,8 @@
+     <orderEntry type="library" name="intellij-plugin-structure" level="project" />
+     <orderEntry type="library" scope="RUNTIME" name="jaxb-api" level="project" />
+     <orderEntry type="library" scope="RUNTIME" name="jaxb-runtime" level="project" />
++    <orderEntry type="library" scope="RUNTIME" name="eclipse.lsp4j.debug" level="project" />
++    <orderEntry type="library" scope="RUNTIME" name="eclipse.lsp4j.jsonrpc.debug" level="project" />
+     <orderEntry type="module" module-name="intellij.libraries.javax.activation" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.libraries.teamcity.service.messages" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlin.reflect" scope="RUNTIME" />
+@@ -429,4 +431,4 @@
+     <orderEntry type="module" module-name="intellij.platform.buildScripts.productDsl" exported="" />
+     <orderEntry type="module" module-name="intellij.platform.buildScripts.licenses" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt b/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
+index b41c7b910e..ed1389350a 100644
+--- a/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
++++ b/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
+@@ -1558,7 +1558,6 @@ object CommunityLibraryLicenses {
+     jetbrainsLibrary("kotlinx-coroutines-debug"),
+     jetbrainsLibrary("ml-completion-prev-exprs-models"),
+     jetbrainsLibrary("tcServiceMessages"),
+-    jetbrainsLibrary("terminal-completion-db-with-extensions"),
+     jetbrainsLibrary("terminal-completion-spec"),
+     jetbrainsLibrary("tips-idea-ce"),
+     jetbrainsLibrary("tips-pycharm-community"),
+@@ -1586,4 +1585,4 @@ private fun netty(libraryName: String): LibraryLicense {
+   return LibraryLicense(name = libraryName, libraryName = libraryName, url = "https://netty.io")
+     .apache("https://github.com/netty/netty/blob/4.1/LICENSE.txt")
+     .suppliedByOrganizations("The Netty project")
+-}
+\ No newline at end of file
++}
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
+index ed5308f338..2aa011cef3 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
+@@ -21,8 +21,6 @@ import org.jetbrains.intellij.build.CommunityRepositoryModules.COMMUNITY_REPOSIT
+ import org.jetbrains.intellij.build.impl.PatchOverwriteMode
+ import org.jetbrains.intellij.build.impl.PlatformJarNames.PLATFORM_CORE_NIO_FS
+ import org.jetbrains.intellij.build.impl.PlatformJarNames.TEST_FRAMEWORK_JAR
+-import org.jetbrains.intellij.build.impl.PluginLayout
+-import org.jetbrains.intellij.build.impl.PluginLayout.Companion.pluginAuto
+ import org.jetbrains.intellij.build.impl.getPluginLayoutsByJpsModuleNames
+ import org.jetbrains.intellij.build.kotlin.KotlinBinaries
+ import org.jetbrains.intellij.build.productLayout.CommunityModuleSets
+@@ -31,8 +29,6 @@ import org.jetbrains.intellij.build.productLayout.ProductModulesContentSpec
+ import org.jetbrains.intellij.build.productLayout.productModules
+ import java.nio.file.Path
+ import java.util.function.BiPredicate
+-import kotlin.io.path.copyTo
+-import kotlin.io.path.createParentDirectories
+ 
+ /**
+  * Configures the Android Studio distribution by specifying bundled plugins, JVM args, extra files, and more.
+@@ -46,13 +42,6 @@ class AndroidStudioProperties : ProductProperties() {
+     private val EXTRA_PLUGINS = listOf(
+       // Bundle Mercurial support for use in ASwB.
+       "intellij.vcs.hg",
+-      // Bundle the ML completion ranking plugins, just like IntelliJ IDEA does (b/456525685).
+-      "intellij.completionMlRanking",
+-      // Android Studio: package CIDR plugins.
+-      "intellij.cidr.clangd",
+-      "intellij.c",
+-      "intellij.cidr.debugger.plugin",
+-      "intellij.cidr.base",
+     )
+ 
+     private val EXCLUDED_PLUGINS = listOf(
+@@ -60,6 +49,7 @@ class AndroidStudioProperties : ProductProperties() {
+       "intellij.android.gradle.declarative.lang.ide",
+       "intellij.eclipse",
+       "intellij.featuresTrainer",
++      "intellij.grazie",
+       "intellij.java.byteCodeViewer",
+       "intellij.jcef.plugin",
+       "intellij.maven.plugin",
+@@ -123,10 +113,6 @@ class AndroidStudioProperties : ProductProperties() {
+       layout.withModule("intellij.platform.jewel.intUi.standalone", TEST_FRAMEWORK_JAR)
+       layout.withModule("intellij.platform.jewel.markdown.intUiStandaloneStyling", TEST_FRAMEWORK_JAR)
+       layout.withModuleLibrary("org.jetbrains.compose.ui.ui.test.junit4.desktop", "intellij.libraries.compose.foundation.desktop.junit", TEST_FRAMEWORK_JAR)
+-      // The following are needed for CIDR tests.
+-      layout.withModule("intellij.cidr.common.testFramework.core", TEST_FRAMEWORK_JAR)
+-      layout.withModule("intellij.cidr.common.testFramework.core.nolang", TEST_FRAMEWORK_JAR)
+-      // The following are needed by the CIDR test framework (b/295336541).
+       layout.withModule("intellij.libraries.assertj.core", TEST_FRAMEWORK_JAR)
+       layout.withModule("intellij.libraries.hamcrest", TEST_FRAMEWORK_JAR)
+ 
+@@ -177,23 +163,6 @@ class AndroidStudioProperties : ProductProperties() {
+     productLayout.pluginLayouts = inheritedPluginLayouts.addingAll(listOf(
+       JavaPluginLayout.javaPlugin(),
+       CommunityRepositoryModules.groovyPlugin(),
+-      // CIDR plugins migrated to v2 layouts, thus the included modules are computed
+-      // mostly automatically based on the <content> tag in plugin.xml. Additional
+-      // customization is mostly inspired by CidrPluginLayouts.kt.
+-      pluginAuto("intellij.cidr.clangd") { spec ->
+-        copyCidrLicense(spec)
+-      },
+-      pluginAuto("intellij.c") { spec ->
+-        copyCidrLicense(spec)
+-        spec.excludeProjectLibrary("Kryo")
+-      },
+-      pluginAuto("intellij.cidr.debugger.plugin") { spec ->
+-        copyCidrLicense(spec)
+-        spec.withProjectLibrary("antlr4-runtime")
+-      },
+-      pluginAuto("intellij.cidr.base") { spec ->
+-        copyCidrLicense(spec)
+-      },
+     ))
+ 
+     // Fill in the remaining plugin layouts (including "trivial-layout" plugins)
+@@ -215,7 +184,6 @@ class AndroidStudioProperties : ProductProperties() {
+     // This is loosely based on IdeaCommunityProperties but tailored for Android Studio.
+     alias("com.intellij.modules.androidstudio")
+     alias("com.intellij.modules.java-capable")
+-    alias("com.intellij.modules.c-capable") // Required for CIDR (com.intellij.cidr.lang).
+     alias("com.intellij.modules.python-core-capable") // The Python plugin can be installed.
+     alias("com.intellij.modules.python-in-non-pycharm-ide-capable") // Enable Non-Pycharm-IDE support in the Python plugin.
+ 
+@@ -224,19 +192,6 @@ class AndroidStudioProperties : ProductProperties() {
+     module("intellij.platform.coverage")
+     module("intellij.platform.coverage.agent")
+     module("intellij.platform.customization.min")
+-
+-    // For CIDR.
+-    module("intellij.rml.dfa")
+-    module("intellij.rml.dfa.impl")
+-  }
+-
+-  private fun copyCidrLicense(spec: PluginLayout.PluginLayoutBuilder) {
+-    spec.withGeneratedResources { pluginDir, context ->
+-      val source = context.paths.communityHomeDir.resolve("CIDR_LICENSE.txt")
+-      val target = pluginDir.resolve("lib/LICENSE.txt")
+-      target.createParentDirectories()
+-      source.copyTo(target)
+-    }
+   }
+ 
+   private fun clangdPluginDirName(): String {
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
+index ec4238a0c4..b37afb2bf0 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
+@@ -91,7 +91,6 @@ abstract class KotlinPluginBuilder(val kind : KotlinPluginKind = System.getPrope
+       "intellij.kotlin.gradle.codeInsight.groovy",
+       "intellij.kotlin.gradle.codeInsight.toml",
+       "intellij.kotlin.native",
+-      "intellij.kotlin.grazie",
+       "intellij.kotlin.runConfigurations.jvm",
+       "intellij.kotlin.runConfigurations.junit",
+       "intellij.kotlin.runConfigurations.testng",
+@@ -101,7 +100,6 @@ abstract class KotlinPluginBuilder(val kind : KotlinPluginKind = System.getPrope
+       "intellij.kotlin.injection",
+       "kotlin.scripting",
+       "intellij.kotlin.coverage",
+-      "intellij.kotlin.completion.ml",
+       "intellij.kotlin.copyright",
+       "intellij.kotlin.spellchecker",
+       "intellij.kotlin.jvm.decompiler",
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
+index 9aeaa56509..520453da3c 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
+@@ -332,9 +332,6 @@ object CommunityModuleSets {
+     module("intellij.platform.testFramework.core")
+     module("intellij.platform.testFramework.impl")
+     module("intellij.platform.testFramework.teamCity")
+-    module("intellij.codeowners")
+-    module("intellij.codeowners.monorepo.resolver")
+-    module("intellij.codeowners.runtime.resolver")
+   }
+ 
+   /**
+diff --git a/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt b/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
+index b8406cbe1a..266ea39dd2 100644
+--- a/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
++++ b/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
+@@ -273,6 +273,7 @@ object AppUIUtil {
+       .replace(' ', '-')
+       .replace("intellij-idea", "idea").replace("android-studio", "studio") // backward compatibility
+       .replace("-community-edition", "-ce").replace("-ultimate-edition", "").replace("-professional-edition", "")
++    if (name == "aosstudio") return name
+     var wmClass = if (name.startsWith(VENDOR_PREFIX)) name else VENDOR_PREFIX + name
+     if (PluginManagerCore.isRunningFromSources()) {
+       wmClass += "-debug"
+diff --git a/platform/testFramework/core/BUILD.bazel b/platform/testFramework/core/BUILD.bazel
+index a7b4dc49e9..5ed88ca53b 100644
+--- a/platform/testFramework/core/BUILD.bazel
++++ b/platform/testFramework/core/BUILD.bazel
+@@ -47,7 +47,6 @@ jvm_library(
+         "//libraries/http-client",
+         "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
+         "//platform/testFramework/teamCity",
+-        "//.ownership/runtime-resolver:codeowners-runtime-resolver",
+         "//libraries/teamcity/service-messages:libraries-teamcity-service-messages",
+         ":libraries_junit4_provided",
+         ":libraries_junit5_provided",
+@@ -85,7 +84,6 @@ jvm_library(
+         "//libraries/http-client:http-client_test_lib",
+         "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable_test_lib",
+         "//platform/testFramework/teamCity:teamCity_test_lib",
+-        "//.ownership/runtime-resolver:codeowners-runtime-resolver_test_lib",
+         "//libraries/teamcity/service-messages:libraries-teamcity-service-messages_test_lib",
+     ],
+ )
+diff --git a/platform/testFramework/core/intellij.platform.testFramework.core.iml b/platform/testFramework/core/intellij.platform.testFramework.core.iml
+index 0c2c7bf623..139d62c09c 100644
+--- a/platform/testFramework/core/intellij.platform.testFramework.core.iml
++++ b/platform/testFramework/core/intellij.platform.testFramework.core.iml
+@@ -27,7 +27,6 @@
+     <orderEntry type="module" module-name="intellij.libraries.http.client" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.collections.immutable" />
+     <orderEntry type="module" module-name="intellij.platform.testFramework.teamCity" />
+-    <orderEntry type="module" module-name="intellij.codeowners.runtime.resolver" />
+     <orderEntry type="module" module-name="intellij.libraries.teamcity.service.messages" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt b/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt
+deleted file mode 100644
+index c6514ae602..0000000000
+--- a/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt
++++ /dev/null
+@@ -1,8 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.testFramework
+-
+-import com.intellij.codeowners.runtime.resolver.TestClassCodeOwnerResolverImpl
+-
+-internal val codeOwnerResolver: TestClassCodeOwnerResolverImpl? by lazy {
+-  TestClassCodeOwnerResolverImpl()
+-}
+\ No newline at end of file
+diff --git a/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt b/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
+index cef0f7075a..91c66361d5 100644
+--- a/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
++++ b/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
+@@ -10,8 +10,6 @@ internal fun ErrorLog.reportAsFailures() {
+   }
+ }
+ 
+-private var codeOwnerResolutionFailed = false
+-
+ // Avoid changing the test name!
+ // TeamCity remembers failures by the test name.
+ // Changing the test name results in effectively new failed tests being reported,
+@@ -21,16 +19,8 @@ private var codeOwnerResolutionFailed = false
+ internal fun logAsTeamcityTestFailure(error: LoggedError) {
+   val message = findMessage(error)
+   val stackTraceContent = error.stackTraceToString()
+-  val owner = if (codeOwnerResolutionFailed) null
+-  else runCatching {
+-    TestLoggerFactory.getCurrentTestClass()?.let { codeOwnerResolver?.getOwnerGroupName(it) }
+-  }.onFailure {
+-    codeOwnerResolutionFailed = true
+-    println(it)
+-  }.getOrNull()
+-
+   val testName = message ?: "Error logged without message"
+-  TeamCityReporter.reportTestLifecycle(testName, TeamCityReporter.TestOutcome.FAILED, message ?: "", stackTraceContent, owner,
++  TeamCityReporter.reportTestLifecycle(testName, TeamCityReporter.TestOutcome.FAILED, message ?: "", stackTraceContent, null,
+                                        syntheticTestKind = TeamCityReporter.SyntheticTestKind.IDE_EXCEPTION)
+ }
+ 
+diff --git a/plugins/ide-features-trainer/res/META-INF/plugin.xml b/plugins/ide-features-trainer/res/META-INF/plugin.xml
+index 24c9fb6876..3337de6930 100644
+--- a/plugins/ide-features-trainer/res/META-INF/plugin.xml
++++ b/plugins/ide-features-trainer/res/META-INF/plugin.xml
+@@ -20,7 +20,6 @@
+   </dependencies>
+ 
+   <content namespace="jetbrains">
+-    <module name="intellij.vcs.git.featuresTrainer"/>
+     <module name="intellij.featuresTrainer.onboarding"/>
+     <module name="intellij.kotlin.onboarding.promoter"/>
+   </content>
+diff --git a/plugins/kotlin/BUILD.bazel b/plugins/kotlin/BUILD.bazel
+index df98e3d34d..97bd6afa23 100644
+--- a/plugins/kotlin/BUILD.bazel
++++ b/plugins/kotlin/BUILD.bazel
+@@ -117,8 +117,6 @@ jvm_library(
+         "//plugins/kotlin/git",
+         "//plugins/kotlin/run-configurations/testng",
+         "//plugins/kotlin/run-configurations/junit",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/copyright",
+         "//plugins/kotlin/spellchecker",
+@@ -281,8 +279,6 @@ jvm_library(
+         "//plugins/kotlin/git",
+         "//plugins/kotlin/run-configurations/testng",
+         "//plugins/kotlin/run-configurations/junit",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/copyright",
+         "//plugins/kotlin/spellchecker",
+@@ -568,10 +564,6 @@ jvm_library(
+         "//plugins/kotlin/run-configurations/testng:testng_test_lib",
+         "//plugins/kotlin/run-configurations/junit",
+         "//plugins/kotlin/run-configurations/junit:junit_test_lib",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy_test_lib",
+         "//plugins/kotlin/copyright",
+@@ -768,8 +760,6 @@ jvm_library(
+         "//plugins/kotlin/git:git_test_lib",
+         "//plugins/kotlin/run-configurations/testng:testng_test_lib",
+         "//plugins/kotlin/run-configurations/junit:junit_test_lib",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy_test_lib",
+         "//plugins/kotlin/copyright:copyright_test_lib",
+         "//plugins/kotlin/spellchecker:spellchecker_test_lib",
+diff --git a/plugins/kotlin/intellij.kotlin.plugin.community.main.iml b/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
+index c4406495e4..6a52dda41a 100644
+--- a/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
++++ b/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
+@@ -112,8 +112,6 @@
+     <orderEntry type="module" module-name="intellij.kotlin.git" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.runConfigurations.testng" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.runConfigurations.junit" exported="" />
+-    <orderEntry type="module" module-name="intellij.kotlin.grazie" exported="" />
+-    <orderEntry type="module" module-name="intellij.kotlin.completion.ml" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.codeInsight.groovy" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.copyright" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.spellchecker" exported="" />
+diff --git a/plugins/kotlin/ml-completion/BUILD.bazel b/plugins/kotlin/ml-completion/BUILD.bazel
+index 1a0fa2f3e0..f74c207ae4 100644
+--- a/plugins/kotlin/ml-completion/BUILD.bazel
++++ b/plugins/kotlin/ml-completion/BUILD.bazel
+@@ -31,7 +31,6 @@ jvm_library(
+         "//platform/platform-impl:ide-impl",
+         "//plugins/completion-ml-ranking",
+         "//platform/platform-impl/internal",
+-        "@lib//:kotlin-completion-ml-completion-ranking-kotlin",
+         "//plugins/kotlin/base/code-insight",
+     ],
+ )
+diff --git a/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml b/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
+index 7f42ae42a5..dd3e4e2982 100644
+--- a/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
++++ b/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
+@@ -19,24 +19,6 @@
+     <orderEntry type="module" module-name="intellij.platform.ide.impl" />
+     <orderEntry type="module" module-name="intellij.completionMlRanking" />
+     <orderEntry type="module" module-name="intellij.platform.ide.internal" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-kotlin" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-kotlin:0.4.0">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0.jar">
+-              <sha256sum>1849979a0cd2a997e1071ac79741b1a77781357e254138f30eabffebccddfec8</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.kotlin.base.codeInsight" />
+   </component>
+ </module>
+\ No newline at end of file
+diff --git a/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml b/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
+index af0d67d9fa..3d7be3faf3 100644
+--- a/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
++++ b/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
+@@ -4,7 +4,6 @@
+   </dependencies>
+ 
+   <extensions defaultExtensionNs="com.intellij">
+-    <completion.ml.model implementation="org.jetbrains.kotlin.idea.mlCompletion.KotlinMLRankingProvider"/>
+     <completion.ml.contextFeatures language="kotlin" implementationClass="org.jetbrains.kotlin.idea.mlCompletion.KotlinContextFeatureProvider"/>
+     <completion.ml.elementFeatures language="kotlin" implementationClass="org.jetbrains.kotlin.idea.mlCompletion.KotlinElementFeatureProvider"/>
+   </extensions>
+diff --git a/plugins/kotlin/plugin/k2/BUILD.bazel b/plugins/kotlin/plugin/k2/BUILD.bazel
+index 6fef84e598..75b4c4ff68 100644
+--- a/plugins/kotlin/plugin/k2/BUILD.bazel
++++ b/plugins/kotlin/plugin/k2/BUILD.bazel
+@@ -65,14 +65,12 @@ jvm_library(
+         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java",
+         "//plugins/kotlin/gradle/gradle-tooling:kotlin-gradle-tooling",
+         "//plugins/kotlin/gradle/gradle-tooling/impl",
+-        "//plugins/kotlin/grazie",
+         "//plugins/kotlin/inspections",
+         "//plugins/kotlin/j2k/shared",
+         "//plugins/kotlin/j2k/k2:kotlin-j2k",
+         "//plugins/kotlin/lombok",
+         "//plugins/kotlin/maven",
+         "//plugins/kotlin/migration",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/native",
+         "//plugins/kotlin/plugin-updater",
+         "//plugins/kotlin/project-wizard/core",
+@@ -227,14 +225,12 @@ jvm_library(
+         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java_test_lib",
+         "//plugins/kotlin/gradle/gradle-tooling:kotlin-gradle-tooling_test_lib",
+         "//plugins/kotlin/gradle/gradle-tooling/impl:impl_test_lib",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+         "//plugins/kotlin/inspections:inspections_test_lib",
+         "//plugins/kotlin/j2k/shared:shared_test_lib",
+         "//plugins/kotlin/j2k/k2:kotlin-j2k_test_lib",
+         "//plugins/kotlin/lombok:lombok_test_lib",
+         "//plugins/kotlin/maven:maven_test_lib",
+         "//plugins/kotlin/migration:migration_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/native:native_test_lib",
+         "//plugins/kotlin/plugin-updater:plugin-updater_test_lib",
+         "//plugins/kotlin/project-wizard/core:core_test_lib",
+diff --git a/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml b/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
+index a58cffb408..15f7f7b0bc 100644
+--- a/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
++++ b/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
+@@ -55,14 +55,12 @@
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.java" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.tooling" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.tooling.impl" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.kotlin.grazie" scope="RUNTIME" />
+     <orderEntry type="module" module-name="kotlin.inspections" scope="RUNTIME" />
+     <orderEntry type="module" module-name="kotlin.j2k.shared" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.j2k" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.lombok" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.maven" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.migration" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.kotlin.completion.ml" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.native" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.plugin.updater" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.projectWizard.core" scope="RUNTIME" />
+@@ -155,4 +153,4 @@
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.scripting" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.references" scope="RUNTIME" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml b/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
+index 53d047eb2f..7a239d65ab 100644
+--- a/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
++++ b/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
+@@ -200,11 +200,9 @@
+     <module name="intellij.kotlin.coverage"/>
+     <module name="intellij.kotlin.i18n"/>
+     <module name="intellij.kotlin.git"/>
+-    <module name="intellij.kotlin.grazie"/>
+     <module name="intellij.kotlin.gradle.tooling"/>
+     <module name="intellij.kotlin.lombok"/>
+     <module name="intellij.kotlin.maven"/>
+-    <module name="intellij.kotlin.completion.ml"/>
+     <module name="intellij.kotlin.runConfigurations.junit"/>
+     <module name="intellij.kotlin.runConfigurations.testng"/>
+     <module name="intellij.kotlin.runConfigurations.jvm"/>
+diff --git a/plugins/kotlin/plugin/plugin-content.yaml b/plugins/kotlin/plugin/plugin-content.yaml
+index 98c695f82d..46967c913e 100644
+--- a/plugins/kotlin/plugin/plugin-content.yaml
++++ b/plugins/kotlin/plugin/plugin-content.yaml
+@@ -177,7 +177,6 @@
+   - name: intellij.kotlin.coverage
+   - name: intellij.kotlin.i18n
+   - name: intellij.kotlin.git
+-  - name: intellij.kotlin.grazie
+   - name: intellij.kotlin.gradle.tooling
+   - name: intellij.kotlin.lombok
+   - name: intellij.kotlin.maven
+@@ -327,15 +326,9 @@
+     libraries:
+       ehcache.sizeof:
+       - name: $MAVEN_REPOSITORY$/org/ehcache/sizeof/0/sizeof-0.jar
+-- name: lib/modules/intellij.kotlin.completion.ml.jar
+-  contentModules:
+-  - name: intellij.kotlin.completion.ml
+-    libraries:
+-      completion-ranking-kotlin:
+-      - name: $MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0/completion-ranking-kotlin-0.jar
+ - name: lib/vavr.jar
+   library: vavr
+   files:
+   - name: $MAVEN_REPOSITORY$/io/vavr/vavr/0/vavr-0.jar
+   - name: $MAVEN_REPOSITORY$/io/vavr/vavr-match/0/vavr-match-0.jar
+-  reason: withProjectLibrary
+\ No newline at end of file
++  reason: withProjectLibrary
+diff --git a/plugins/terminal/BUILD.bazel b/plugins/terminal/BUILD.bazel
+index e8f4f22687..977c021c73 100644
+--- a/plugins/terminal/BUILD.bazel
++++ b/plugins/terminal/BUILD.bazel
+@@ -68,10 +68,8 @@ jvm_library(
+         "//libraries/kotlinx/serialization/json",
+         "//libraries/caffeine",
+         "//platform/refactoring",
+-        "@lib//:terminal-terminal-completion-db-with-extensions",
+         "//platform/util/coroutines",
+         "//platform/util/text-matching",
+-        "@lib//:terminal-completion-ranking-sh",
+         "//platform/feedback",
+         "//libraries/kotlinx/datetime",
+         "//platform/diagnostic/telemetry",
+diff --git a/plugins/terminal/intellij.terminal.iml b/plugins/terminal/intellij.terminal.iml
+index 0690b7d629..92d071ced0 100644
+--- a/plugins/terminal/intellij.terminal.iml
++++ b/plugins/terminal/intellij.terminal.iml
+@@ -64,42 +64,8 @@
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.serialization.json" />
+     <orderEntry type="module" module-name="intellij.libraries.caffeine" />
+     <orderEntry type="module" module-name="intellij.platform.refactoring" />
+-    <orderEntry type="module-library">
+-      <library name="terminal-completion-db-with-extensions" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.terminal:completion-db-with-extensions:0.7.0">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar">
+-              <sha256sum>e6c3f413c2893e2b76f8de02f55f6b04e52b164379c951819c5dc5fb33dae68f</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES />
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.util.coroutines" />
+     <orderEntry type="module" module-name="intellij.platform.util.text.matching" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-sh" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-sh:0.0.2">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2.jar">
+-              <sha256sum>5fd26c04cdbab4538e6ececc33e373094d151de42d5032fb6027de01bc4692b1</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.feedback" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.datetime" />
+     <orderEntry type="module" module-name="intellij.platform.diagnostic.telemetry" />
+@@ -122,4 +88,4 @@
+     <orderEntry type="module" module-name="fleet.rhizomedb" />
+     <orderEntry type="module" module-name="intellij.platform.ijent" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/plugins/terminal/plugin-content.yaml b/plugins/terminal/plugin-content.yaml
+index 1291a8d0c0..61bca26787 100644
+--- a/plugins/terminal/plugin-content.yaml
++++ b/plugins/terminal/plugin-content.yaml
+@@ -1,8 +1,3 @@
+-- name: lib/completion-ranking-sh.jar
+-  library: completion-ranking-sh
+-  module: intellij.terminal
+-  files:
+-  - name: $MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0/completion-ranking-sh-0.jar
+ - name: lib/modules/intellij.terminal.backend.jar
+   contentModules:
+   - name: intellij.terminal.backend
+@@ -21,11 +16,6 @@
+ - name: lib/modules/intellij.terminal.sh.jar
+   contentModules:
+   - name: intellij.terminal.sh
+-- name: lib/terminal-completion-db-with-extensions.jar
+-  library: terminal-completion-db-with-extensions
+-  module: intellij.terminal
+-  files:
+-  - name: $MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0/completion-db-with-extensions-0.jar
+ - name: lib/terminal-completion-spec.jar
+   library: terminal-completion-spec
+   module: intellij.terminal.completion
+@@ -34,4 +24,4 @@
+ - name: lib/terminal.jar
+   modules:
+   - name: intellij.terminal
+-  - name: intellij.terminal.completion
+\ No newline at end of file
++  - name: intellij.terminal.completion
+diff --git a/plugins/terminal/resources/META-INF/terminal.xml b/plugins/terminal/resources/META-INF/terminal.xml
+index 37b2c03a47..e6e50af801 100644
+--- a/plugins/terminal/resources/META-INF/terminal.xml
++++ b/plugins/terminal/resources/META-INF/terminal.xml
+@@ -102,7 +102,6 @@
+                             id="terminalPowerShell"
+                             implementationClass="org.jetbrains.plugins.terminal.block.completion.powershell.PowerShellCompletionContributor"
+                             order="first, before shShebang, before liveTemplates, after ml_context"/>
+-    <completion.ml.model implementation="org.jetbrains.plugins.terminal.block.completion.ml.ShMLRankingProvider"/>
+     <weigher key="completion"
+              id="terminalCommandSpecGen2"
+              order="before stats"
+@@ -141,7 +140,6 @@
+ 
+   <extensions defaultExtensionNs="org.jetbrains.plugins.terminal">
+     <terminalAgentProvider implementation="org.jetbrains.plugins.terminal.agent.DefaultTerminalAgentProvider" order="first"/>
+-    <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.json.ShellDefaultCommandSpecsProvider"/>
+     <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.specs.ShellCodeBasedCommandSpecsProvider"/>
+     <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.specs.PowerShellCommandSpecsProvider"/>
+ 
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt b/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt
+deleted file mode 100644
+index c4dedafa16..0000000000
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-// Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package org.jetbrains.plugins.terminal.block.completion.spec.json
+-
+-internal class ShellDefaultCommandSpecsProvider : ShellJsonCommandSpecsProvider() {
+-  override val shortDescriptionsJsonPath: String = "completionSpecs/all_commands.json"
+-  override val commandSpecsPath: String = "completionSpecs"
+-}
+\ No newline at end of file
+diff --git a/plugins/toml/resources/META-INF/plugin.xml b/plugins/toml/resources/META-INF/plugin.xml
+index 204b7593e8..1bbe1b6994 100644
+--- a/plugins/toml/resources/META-INF/plugin.xml
++++ b/plugins/toml/resources/META-INF/plugin.xml
+@@ -18,6 +18,5 @@
+         <module name="intellij.toml.frontend"/>
+         <module name="intellij.toml.frontend.split"/>
+         <module name="intellij.toml.json"/>
+-        <module name="intellij.toml.grazie"/>
+     </content>
+ </idea-plugin>
