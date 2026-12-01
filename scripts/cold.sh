@@ -55,7 +55,8 @@ prepare() {
     mkdir -p "$checkout" "$deps" "$host" "$sdk" "$run/logs"
     if [[ ! -e $run/sources-unpacked ]]; then
         (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/inputs.sha256")
-        tar -xf "$input/dependencies.tar" -C "$deps"
+        tar -xf "$input/dependencies.tar" --exclude=bcr-patches --exclude=registry-idea --exclude=registry-adt -C "$deps"
+        tar -xf "$input/registries/registries.tar" -C "$deps"
         tar -xf "$input/layout.tar" -C "$checkout"
         local layoutlib="$checkout/prebuilts/studio/layoutlib"
         mkdir -p "$layoutlib/licenses/fonts"
@@ -75,7 +76,7 @@ prepare() {
     fi
     cmp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
     (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/idea-inputs.sha256")
-    tar -xf "$input/idea-inputs.tar" -C "$deps"
+    tar -xf "$input/idea-inputs.tar" -C "$deps" distdir/annotations-4.1.1.4-sources.jar
     python3 "$root/scripts/link-workspace.py" "$root/locks/studio-2026.2.2.xml" "$checkout"
     for package in "$input"/ubuntu/{boot,desktop}/*.deb; do
         dpkg-deb -x "$package" "$host"
