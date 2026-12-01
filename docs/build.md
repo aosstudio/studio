@@ -2,7 +2,7 @@
 
 The build uses the public `studio-2026.2.2` manifest and the source revisions in `locks/projects.tsv`. It obtains upstream sources, published AOSStudio components, Ubuntu bootstrap packages, locked Bazel dependencies and qualified Linux Layoutlib and profiler files. Downloaded inputs are stored under `out/inputs/` and checked against `locks/inputs.sha256`.
 
-Use an ext4 or other disk-backed build directory and a Linux host with Bubblewrap and unprivileged user namespaces. The build expects the host compiler, standard build and X11 development tools, Python, and `rsvg-convert` from Ubuntu's `librsvg2-bin` package. GUI verification uses the host's Xvfb and `xwininfo`.
+Use an ext4 or other disk-backed build directory and a Linux host with Bubblewrap and unprivileged user namespaces. The build expects the host compiler, standard build and X11 development tools, Python, and `rsvg-convert` from Ubuntu's `librsvg2-bin` package. JBR also requires `libdbus-1-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols` on Ubuntu. GUI verification uses the host's Xvfb and `xwininfo`.
 
 Fetch the locked inputs from the repository root. The file-set downloader verifies each file against its list in `locks/` before packing the archive.
 

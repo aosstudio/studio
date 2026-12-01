@@ -32,9 +32,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            autoconf bison bubblewrap build-essential file jq libasound2-dev libfontconfig1-dev \
-            libfreetype-dev libgl1 libx11-dev libxext-dev libxi-dev libxml2-utils libxrandr-dev \
-            libxrender-dev libxt-dev librsvg2-bin pkg-config ripgrep unzip x11-utils xvfb zip zstd
+            autoconf bison bubblewrap build-essential file jq libasound2-dev libdbus-1-dev \
+            libfontconfig1-dev libfreetype-dev libgl1 librsvg2-bin libwayland-dev libx11-dev \
+            libxext-dev libxi-dev libxkbcommon-dev libxml2-utils libxrandr-dev libxrender-dev \
+            libxt-dev pkg-config ripgrep unzip wayland-protocols x11-utils xvfb zip zstd
           if ! bwrap --unshare-net --ro-bind / / /bin/true; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
@@ -56,11 +57,14 @@ jobs:
           df -h out
           scripts/cold.sh prepare "$BUILD_RUN"
 
-      - name: Preflight and build JBR and IntelliJ Platform
+      - name: Preflight JBR and IntelliJ Platform
+        if: inputs.stage == 'platform'
+        run: scripts/cold.sh preflight "$BUILD_RUN"
+
+      - name: Build JBR and IntelliJ Platform
         if: inputs.stage == 'platform'
         shell: bash
         run: |
-          scripts/cold.sh preflight "$BUILD_RUN"
           scripts/cold.sh platform "$BUILD_RUN"
           tar -C "$BUILD_RUN" -cf - jbr/images/jdk checkout/prebuilts/studio/intellij-sdk |
             zstd -T2 -o out/dist/studio-platform-linux-x86_64.tar.zst
