@@ -7,14 +7,18 @@ permissions:
   contents: read
 
 jobs:
-  cache-sources:
-    name: Cache locked sources
+  cache-inputs:
+    name: Cache locked ${{ matrix.group }} inputs
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [source, bootstrap]
     permissions:
       contents: read
       packages: write
     concurrency:
-      group: studio-source-cache
+      group: studio-${{ matrix.group }}-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,13 +37,19 @@ jobs:
             --username "$GITHUB_ACTOR" --password-stdin
           printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
 
-      - name: Fetch and cache the locked source archives
-        run: bash scripts/source-cache.sh warm
+      - name: Fetch and cache the locked inputs
+        env:
+          INPUT_GROUP: ${{ matrix.group }}
+        run: bash scripts/input-cache.sh warm "$INPUT_GROUP"
 
-  verify-source-cache:
-    name: Verify the source cache on a fresh runner
-    needs: cache-sources
+  verify-input-cache:
+    name: Verify the ${{ matrix.group }} cache on a fresh runner
+    needs: cache-inputs
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [source, bootstrap]
     permissions:
       contents: read
       packages: read
@@ -61,5 +71,7 @@ jobs:
             --username "$GITHUB_ACTOR" --password-stdin
           printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
 
-      - name: Restore and verify the source archives from GHCR
-        run: bash scripts/source-cache.sh restore
+      - name: Restore and verify the inputs from GHCR
+        env:
+          INPUT_GROUP: ${{ matrix.group }}
+        run: bash scripts/input-cache.sh restore "$INPUT_GROUP"

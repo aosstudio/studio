@@ -5,7 +5,7 @@
 38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840  release/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz
 a1f689d378c1cdcb0f3d256da827bed996cbfbc34dcffc3a7b63d698f50896c1  release/aosstudio-ndk-28.2.13676358-linux-x86_64.zip
 761da18e0f2bd337f3d5ea67ab91a8f371b37a669372957ed38cfe017dc02598  release/aosstudio-r8-9.5.28.tar.gz
-64deae051db90b342dba3a8a9f37c5eccc0aff2ac1fe20b527f10aa8231f8f8e  release/aosstudio-sdk-37.0-linux-x86_64.tar.gz
+df80391fda5f41faf4c55baa23dfcd23f33b55533861f125e3106b95d5e48f8d  release/aosstudio-sdk-37.0-linux-x86_64.tar.gz
 c7ef1197e048a20fe2fd42da00d4b133ffcf39713a5620da0eaefe39009966e8  source/build-bazel.tar.gz
 dacd14992d73cc851c525d180c554e05c03ec6b314ad76a0a5f674c0279bac00  source/external-android-system-logging.tar.gz
 2be436feeba4b4f61f3c8685858ba7a894bba36edcd720d2f0f6be4e754ec307  source/external-dexter.tar.gz

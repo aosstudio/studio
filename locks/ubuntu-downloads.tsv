@@ -1,0 +1,11 @@
+ubuntu/boot/openjdk-11-jdk-headless_11.0.33.1+1-1ubuntu1~26.04.1_amd64.deb	pool/universe/o/openjdk-lts/openjdk-11-jdk-headless_11.0.33.1+1-1ubuntu1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-11-jre-headless_11.0.33.1+1-1ubuntu1~26.04.1_amd64.deb	pool/universe/o/openjdk-lts/openjdk-11-jre-headless_11.0.33.1+1-1ubuntu1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-17-jdk-headless_17.0.21.1+2-1~26.04.1_amd64.deb	pool/universe/o/openjdk-17/openjdk-17-jdk-headless_17.0.21.1+2-1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-17-jre-headless_17.0.21.1+2-1~26.04.1_amd64.deb	pool/universe/o/openjdk-17/openjdk-17-jre-headless_17.0.21.1+2-1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-25-jdk-headless_25.0.5.1+2-1~26.04.1_amd64.deb	pool/main/o/openjdk-25/openjdk-25-jdk-headless_25.0.5.1+2-1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-25-jre-headless_25.0.5.1+2-1~26.04.1_amd64.deb	pool/main/o/openjdk-25/openjdk-25-jre-headless_25.0.5.1+2-1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-8-jdk-headless_8u514-b01~us1-0ubuntu1~26.04.1_amd64.deb	pool/universe/o/openjdk-8/openjdk-8-jdk-headless_8u514-b01~us1-0ubuntu1~26.04.1_amd64.deb
+ubuntu/boot/openjdk-8-jre-headless_8u514-b01~us1-0ubuntu1~26.04.1_amd64.deb	pool/universe/o/openjdk-8/openjdk-8-jre-headless_8u514-b01~us1-0ubuntu1~26.04.1_amd64.deb
+ubuntu/desktop/libcups2-dev_2.4.16-1ubuntu1.3_amd64.deb	pool/main/c/cups/libcups2-dev_2.4.16-1ubuntu1.3_amd64.deb
+ubuntu/desktop/libcupsimage2-dev_2.4.16-1ubuntu1.3_amd64.deb	pool/main/c/cups/libcupsimage2-dev_2.4.16-1ubuntu1.3_amd64.deb
+ubuntu/desktop/libxtst-dev_2%3a1.2.5-1ubuntu0.1_amd64.deb	pool/main/libx/libxtst/libxtst-dev_1.2.5-1ubuntu0.1_amd64.deb
