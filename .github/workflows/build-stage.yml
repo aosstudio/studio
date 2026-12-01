@@ -61,13 +61,21 @@ jobs:
         if: inputs.stage == 'platform'
         run: scripts/cold.sh preflight "$BUILD_RUN"
 
-      - name: Enable disk swap for the platform build
+      - name: Enable disk swap and zram for the platform build
         if: inputs.stage == 'platform'
         run: |
           swap_file=$(mktemp "$PWD/out/.platform-swap.XXXXXXXX")
-          fallocate -l 8G "$swap_file"
+          fallocate -l 24G "$swap_file"
           sudo mkswap "$swap_file"
-          sudo swapon "$swap_file"
+          sudo swapon --priority 10 "$swap_file"
+
+          if ! sudo modprobe zram; then
+            sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
+            sudo modprobe zram
+          fi
+          zram_device=$(sudo zramctl --find --size 4G)
+          sudo mkswap "$zram_device"
+          sudo swapon --priority 100 "$zram_device"
           swapon --show
 
       - name: Build JBR and IntelliJ Platform
