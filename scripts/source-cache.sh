@@ -21,7 +21,7 @@ if digest=$(oras resolve "${oras_args[@]}" "$ref" 2>"$scratch/resolve.log"); the
     [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
     printf 'Restore %s@%s\n' "$package" "$digest"
     oras pull "${oras_args[@]}" -o "$scratch/staged" "$package@$digest"
-elif [[ $mode == warm ]] && rg -qi 'not found|manifest_unknown|name_unknown' "$scratch/resolve.log"; then
+elif [[ $mode == warm ]] && grep -Eqi 'not found|manifest_unknown|name_unknown' "$scratch/resolve.log"; then
     [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
     bash "$root/scripts/fetch-sources.sh" "$scratch/staged"
     (
