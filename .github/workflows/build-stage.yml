@@ -10,25 +10,37 @@ on:
 jobs:
   linux-x86_64:
     name: Build ${{ inputs.stage }} on Linux x86-64
-    if: inputs.stage == 'platform' || inputs.stage == 'studio'
+    if: inputs.stage == 'jbr' || inputs.stage == 'intellij' || inputs.stage == 'studio'
     runs-on: ubuntu-26.04
     env:
+      STAGE: ${{ inputs.stage }}
       BUILD_RUN: out/runs/actions-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.stage }}
+      CACHE_ARCHIVE: out/dist/studio-${{ inputs.stage }}-linux-x86_64.tar.zst
       DIST_ARCHIVE: out/dist/aosstudio-linux-x86_64.tar.zst
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Check the branch draft for this component
+        id: cache
+        if: inputs.stage != 'studio'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-cache.sh lookup "$STAGE"
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: inputs.stage != 'jbr' && steps.cache.outputs.hit != 'true'
         with:
           python-version: '3.14'
 
       - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        if: steps.cache.outputs.hit != 'true'
         with:
           version: '1.4.0'
 
       - name: Install host build and verification tools
+        if: steps.cache.outputs.hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -41,28 +53,58 @@ jobs:
           fi
 
       - name: Restore the locked inputs from GHCR
+        if: steps.cache.outputs.hit != 'true'
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: |
           config="$RUNNER_TEMP/studio-ghcr.json"
           printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
             --username "$GITHUB_ACTOR" --password-stdin
-          for group in source bootstrap layoutlib registries maven toolchains workspace overrides; do
+          groups=(source bootstrap)
+          if [[ "$STAGE" != jbr ]]; then
+            groups+=(layoutlib registries maven toolchains workspace overrides)
+          fi
+          for group in "${groups[@]}"; do
             STUDIO_GHCR_CONFIG="$config" bash scripts/input-cache.sh restore "$group"
           done
 
       - name: Prepare the offline workspace
+        if: steps.cache.outputs.hit != 'true'
         run: |
           mkdir -p out/dist
           df -h out
-          scripts/cold.sh prepare "$BUILD_RUN"
+          if [[ "$STAGE" == jbr ]]; then
+            scripts/cold.sh prepare-jbr "$BUILD_RUN"
+          else
+            scripts/cold.sh prepare "$BUILD_RUN"
+          fi
 
-      - name: Preflight JBR and IntelliJ Platform
-        if: inputs.stage == 'platform'
-        run: scripts/cold.sh preflight "$BUILD_RUN"
+      - name: Restore the cached JBR and IntelliJ SDK prerequisites
+        if: inputs.stage != 'jbr' && steps.cache.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          groups=(jbr)
+          if [[ "$STAGE" == studio ]]; then
+            groups+=(intellij)
+          fi
+          for group in "${groups[@]}"; do
+            archive="out/dist/studio-$group-linux-x86_64.tar.zst"
+            bash scripts/build-cache.sh fetch "$group" "$archive"
+            tar --zstd -xf "$archive" -C "$BUILD_RUN"
+            rm -- "$archive"
+          done
 
-      - name: Enable disk swap and zram for the platform build
-        if: inputs.stage == 'platform'
+      - name: Build JBR
+        if: inputs.stage == 'jbr' && steps.cache.outputs.hit != 'true'
+        shell: bash
+        run: |
+          scripts/cold.sh jbr "$BUILD_RUN"
+          tar -C "$BUILD_RUN" --exclude=jbr/images/jdk/lib/src.zip -cf - jbr/images/jdk |
+            zstd -T2 -o "$CACHE_ARCHIVE"
+
+      - name: Enable disk swap and zram for IntelliJ
+        if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
         run: |
           swap_file=$(mktemp "$PWD/out/.platform-swap.XXXXXXXX")
           fallocate -l 24G "$swap_file"
@@ -78,8 +120,8 @@ jobs:
           sudo swapon --priority 100 "$zram_device"
           swapon --show
 
-      - name: Build JBR and IntelliJ Platform
-        if: inputs.stage == 'platform'
+      - name: Build IntelliJ Platform
+        if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
         shell: bash
         run: |
           # TODO: Remove periodic diagnostics after identifying the hosted build failure.
@@ -95,32 +137,20 @@ jobs:
           ) &
           diagnostics_pid=$!
           trap 'kill "$diagnostics_pid" 2>/dev/null || true; wait "$diagnostics_pid" 2>/dev/null || true' EXIT
-          scripts/cold.sh platform "$BUILD_RUN"
-          tar -C "$BUILD_RUN" -cf - jbr/images/jdk checkout/prebuilts/studio/intellij-sdk |
-            zstd -T2 -o out/dist/studio-platform-linux-x86_64.tar.zst
+          scripts/cold.sh intellij "$BUILD_RUN"
+          tar -C "$BUILD_RUN" -cf - checkout/prebuilts/studio/intellij-sdk |
+            zstd -T2 -o "$CACHE_ARCHIVE"
 
-      - name: Upload JBR and IntelliJ SDK
-        if: inputs.stage == 'platform'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: studio-platform-linux-x86_64
-          path: out/dist/studio-platform-linux-x86_64.tar.zst
-          compression-level: 0
-          if-no-files-found: error
-          overwrite: true
-
-      - name: Download this run's JBR and IntelliJ SDK
-        if: inputs.stage == 'studio'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: studio-platform-linux-x86_64
-          path: out/dist
+      - name: Save this component in the branch draft
+        if: inputs.stage != 'studio' && steps.cache.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-cache.sh store "$STAGE" "$CACHE_ARCHIVE"
 
       - name: Build Android plugins and assemble AOSStudio
         if: inputs.stage == 'studio'
         shell: bash
         run: |
-          tar --zstd -xf out/dist/studio-platform-linux-x86_64.tar.zst -C "$BUILD_RUN"
           scripts/cold.sh studio "$BUILD_RUN"
           for directory in sdk ndk emulator system-images avds; do
             package_path="$BUILD_RUN/AOSStudio/$directory"
@@ -149,11 +179,11 @@ jobs:
           scripts/cold.sh verify "$BUILD_RUN" "$BUILD_RUN/acceptance/AOSStudio"
 
       - name: Report final disk usage
-        if: always()
+        if: always() && steps.cache.outputs.hit != 'true'
         run: df -h .
 
       - name: Upload build and GUI logs
-        if: always()
+        if: always() && steps.cache.outputs.hit != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: studio-${{ inputs.stage }}-logs

@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: studio-build-${{ github.ref }}
+
 jobs:
   cache-inputs:
     name: Cache locked ${{ matrix.group }} inputs
@@ -86,21 +89,30 @@ jobs:
           INPUT_GROUP: ${{ matrix.group }}
         run: bash scripts/input-cache.sh restore "$INPUT_GROUP"
 
-  platform:
+  jbr:
     needs: verify-input-cache
-    if: ${{ !inputs.cache_only }}
+    if: github.ref_type == 'branch' && !inputs.cache_only
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: read
+      contents: write
       packages: read
     with:
-      stage: platform
+      stage: jbr
 
-  studio:
-    needs: platform
+  intellij:
+    needs: jbr
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: read
+      contents: write
+      packages: read
+    with:
+      stage: intellij
+
+  studio:
+    needs: intellij
+    uses: ./.github/workflows/build-stage.yml
+    permissions:
+      contents: write
       packages: read
     with:
       stage: studio

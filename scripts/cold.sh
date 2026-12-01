@@ -3,7 +3,7 @@ set -euo pipefail
 umask 022
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 input="$root/out/inputs"
-command=${1:?Expected prepare, preflight, platform, studio, build or verify}
+command=${1:?Expected prepare, prepare-jbr, preflight, jbr, intellij, studio, build or verify}
 run=${2:?Provide a path under out/runs}
 run=$(realpath -m -- "$run")
 case "$run" in "$root/out/runs/"*) ;; *) printf 'Use a run directory under out/runs.\n' >&2; exit 2 ;; esac
@@ -25,6 +25,7 @@ deps="$run/dependencies"
 host="$deps/ubuntu"
 jdk25="$host/usr/lib/jvm/java-25-openjdk-amd64"
 jbr="$run/jbr/images/jdk"
+jbr_source=source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
 sdk="$checkout/prebuilts/studio/sdk/linux"
 ndk="$deps/ndk-28.2.13676358"
 ndk_bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -41,6 +42,21 @@ relocate_host_jdks() {
             ln -sfn -- "$(realpath --relative-to="$(dirname -- "$link")" -- "$target")" "$link"
         fi
     done < <(find "$host/usr/lib/jvm" -type l -lname '/etc/java-*' -print0)
+}
+
+prepare_jbr() {
+    local package
+    (
+        cd -- "$input"
+        awk -v source="$jbr_source" '$2 == source || $2 ~ /^ubuntu\/(boot\/openjdk-25-|desktop\/)/' \
+            "$root/locks/inputs.sha256" | sha256sum --check --strict --quiet
+    )
+    mkdir -p "$run/logs" "$host" "$run/jbr-source"
+    for package in "$input"/ubuntu/boot/openjdk-25-*.deb "$input"/ubuntu/desktop/*.deb; do
+        dpkg-deb -x "$package" "$host"
+    done
+    relocate_host_jdks
+    tar -xzf "$input/$jbr_source" --strip-components=1 -C "$run/jbr-source"
 }
 
 prepare() {
@@ -113,9 +129,6 @@ prepare() {
     for path in bin conf include jmods legal lib release; do
         ln -s "$run/current-jbr/$path" "$deps/jbr-repository/$path"
     done
-    mkdir "$run/jbr-source"
-    tar -xzf "$input/source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz" \
-        --strip-components=1 -C "$run/jbr-source"
     "$sdk/build-tools/36.0.0/aapt2" version
     "$ndk_bin/clang" --version
     "$ndk_bin/llvm-strip" --version
@@ -203,27 +216,45 @@ configure_jbr() {
 
 preflight() {
     [[ -f $run/prepared && ! -e $run/preflight-passed ]]
-    relocate_host_jdks
+    prepare_jbr
     configure_jbr
+    touch "$run/jbr-configured"
     check_graph idea "$run/analysis/idea" "$idea_target"
     touch "$run/preflight-passed"
 }
 
-build_platform() {
-    [[ -f $run/preflight-passed && ! -e $run/build-completed ]]
-    local platform="$checkout/prebuilts/studio/intellij-sdk"
-    local idea_output="$run/compile/idea"
-    if [[ ! -e $run/compile-started ]]; then
-        test ! -e "$idea_output"
-        touch "$run/compile-started"
+build_jbr() {
+    test -f "$run/jbr-source/configure"
+    if [[ ! -e $run/jbr-configured ]]; then
+        configure_jbr
+        touch "$run/jbr-configured"
     fi
     if [[ ! -e $run/jbr-built ]]; then
         make -C "$run/jbr" images JOBS="$jobs" 2>&1 | tee "$run/logs/jbr-build.log"
         test -x "$jbr/bin/java"
         touch "$run/jbr-built"
     fi
+}
+
+use_jbr() {
+    test -x "$jbr/bin/java"
     ln -sfn "$jbr" "$run/current-jbr"
     entry_jdk=$jbr
+}
+
+build_intellij() {
+    [[ -f $run/prepared && ! -e $run/build-completed ]]
+    use_jbr
+    local platform="$checkout/prebuilts/studio/intellij-sdk"
+    local idea_output="$run/compile/idea"
+    if [[ ! -e $run/preflight-passed ]]; then
+        check_graph idea "$run/analysis/idea" "$idea_target"
+        touch "$run/preflight-passed"
+    fi
+    if [[ ! -e $run/compile-started ]]; then
+        test ! -e "$idea_output"
+        touch "$run/compile-started"
+    fi
     if [[ ! -e $run/idea-built ]]; then
         bazel idea "$idea_output" build --jobs="$jobs" --worker_max_multiplex_instances=JvmCompile=3 \
             "$idea_target" 2>&1 | tee "$run/logs/idea-build.log"
@@ -243,10 +274,8 @@ build_studio() {
         test ! -e "$adt_output"
         touch "$run/adt-compile-started"
     fi
-    test -x "$jbr/bin/java"
+    use_jbr
     test -s "$checkout/prebuilts/studio/intellij-sdk/spec.bzl"
-    ln -sfn "$jbr" "$run/current-jbr"
-    entry_jdk=$jbr
     if [[ ! -e $run/adt-graph-passed ]]; then
         check_graph adt "$run/analysis/adt-built-platform" "$adt_target"
         touch "$run/adt-graph-passed"
@@ -260,11 +289,15 @@ build_studio() {
 
 case $command in
     prepare) prepare ;;
+    prepare-jbr) prepare_jbr ;;
     preflight) preflight ;;
-    platform) build_platform ;;
+    jbr) build_jbr ;;
+    intellij) build_intellij ;;
     studio) build_studio ;;
     build)
-        build_platform
+        test -f "$run/preflight-passed"
+        build_jbr
+        build_intellij
         build_studio
         ;;
     verify)

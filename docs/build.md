@@ -32,6 +32,10 @@ The build produces `AOSStudio/bin/aosstudio` inside the run directory. The appli
 
 Build and analysis logs remain in the run directory. Reuse of the prepared download inputs still allows a cold build because the runtime, IntelliJ and Android plugin compilation outputs are generated in the new run.
 
-The manual GitHub Build fetches and verifies these same inputs on hosted runners and publishes each cache group to GHCR. A second runner restores and checks each cache group. Enable `cache_only` to stop after this verification. A full Build compiles the platform and Android plugins offline in separate jobs, then uploads the assembled application and verifies it in Xvfb.
+The manual GitHub Build fetches and verifies these same inputs on hosted runners and publishes each input cache group to GHCR. A second runner restores and checks each group. Enable `cache_only` to stop after this verification.
+
+A full Build runs independent JBR and IntelliJ jobs before building the Android plugins. Each job checks the branch's draft Release for its own archive. On a miss it builds from the locked sources offline and uploads the archive. Cache restores check the release asset's size and SHA-256. The Studio job consumes both cached outputs, uploads the assembled application, and verifies it in Xvfb.
+
+Remove `studio-intellij-linux-x86_64.tar.zst` from the branch draft to rebuild IntelliJ while reusing JBR. If a JBR input changes, remove both archives so IntelliJ is rebuilt with the new runtime. Changes limited to the Android plugins or application assembly can reuse both archives.
 
 See [Linux user paths](paths.md) for the IDE profile, SDK and emulator defaults and the paths shared with Android Studio.
