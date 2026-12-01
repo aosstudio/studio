@@ -1,0 +1,12 @@
+tools/idea	51601cde8d8b67db9da5098d7ad4f699df5a6205	https://android.googlesource.com/platform/tools/idea	1792051096	tools-idea
+tools/base	602d2ddc2b0098f62a657af26b90b0ac1034a6f6	https://android.googlesource.com/platform/tools/base	1793027565	tools-base
+tools/adt/idea	20c7e9335f817f368be3e519d29805ffe00e6dcc	https://android.googlesource.com/platform/tools/adt/idea	1793027559	tools-adt-idea
+external/jetbrains/kotlin	2dfeccde1656af8f2959ac2334700b44ad5da9da	https://android.googlesource.com/platform/external/jetbrains/kotlin	1789631193	external-jetbrains-kotlin
+build/bazel	c0869c66e6d10dc357079edae0ba6bf45f1d567a	https://android.googlesource.com/platform/build/bazel	1791447112	build-bazel
+tools/analytics-library	10ae071ce82f1760428c676328b916debada9396	https://android.googlesource.com/platform/tools/analytics-library	1792051078	tools-analytics-library
+tools/data-binding	095589870a0261b308b757d1d4660db1fa04b29e	https://android.googlesource.com/platform/frameworks/data-binding	1790841489	tools-data-binding
+external/android/system/logging	2a8812ee44c811bb0cb7d0f388a355b462c6be81	https://android.googlesource.com/platform/system/logging	1696476133	external-android-system-logging
+external/jarjar	741153e06175fbe4c2da2ad2ab8b704d9ab30259	https://android.googlesource.com/platform/external/jarjar	1683220137	external-jarjar
+external/dexter	861a1b26fc155344d9746afec6f8b6cf4ea3e2d8	https://android.googlesource.com/platform/tools/dexter	1699270522	external-dexter
+external/gflags	b894dbe85731174ff1b654e858eea3a0978d73b9	https://android.googlesource.com/platform/external/gflags	1533102332	external-gflags
+tools/studio/google/cloud/testing	28cd89a4ad1719a465c42ddd9cd8e2678004694a	https://android.googlesource.com/platform/tools/studio/google/cloud/testing	1791447161	tools-studio-google-cloud-testing

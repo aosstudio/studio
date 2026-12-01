@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="title">
+  <title id="title">A with gear, microchip and orbit</title>
+  <defs>
+    <linearGradient id="gear" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#202832"/>
+      <stop offset=".5" stop-color="#1e2631"/>
+      <stop offset="1" stop-color="#19212c"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="0" y1="293" x2="0" y2="1084" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4dcd5e"/>
+      <stop offset=".24" stop-color="#40c658"/>
+      <stop offset=".56" stop-color="#37c45b"/>
+      <stop offset=".74" stop-color="#29bd59"/>
+      <stop offset=".93" stop-color="#15b455"/>
+      <stop offset="1" stop-color="#13b454"/>
+    </linearGradient>
+    <radialGradient id="crossbar" cx="0" cy="0" r="1" gradientTransform="translate(515 892) scale(392 155)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#049567"/>
+      <stop offset=".30" stop-color="#049c68"/>
+      <stop offset=".62" stop-color="#079f69" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#0aad60" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crossbar-fade" x1="300" y1="0" x2="405" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="crossbar-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1254" height="1254">
+      <rect width="1254" height="1254" fill="url(#crossbar-fade)"/>
+    </mask>
+    <linearGradient id="orbit-back" x1=".15" y1="1" x2=".9" y2="0">
+      <stop offset="0" stop-color="#075e4a"/>
+      <stop offset="1" stop-color="#0b684d"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#e7f9ef"/>
+      <stop offset="1" stop-color="#dff7e9"/>
+    </linearGradient>
+    <linearGradient id="chip-core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10312a"/>
+      <stop offset="1" stop-color="#102b27"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9fafb"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#099b6b"/>
+      <stop offset="1" stop-color="#0ca46b"/>
+    </linearGradient>
+    <linearGradient id="overlap-tint" x1="0" y1="760" x2="0" y2="930" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0a6f57" stop-opacity="0"/>
+      <stop offset="0.38" stop-color="#0a8a61" stop-opacity="0.34"/>
+      <stop offset="0.72" stop-color="#09a66b" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#11b968" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="overlap-soften" x1="0" y1="760" x2="0" y2="930" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="0.28" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="0.65" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft-blur" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <path id="a-outline" fill-rule="evenodd" d="M 571,293 H 678 C 698,293 714,305 724,325 L 1078,1049 C 1088,1070 1083,1084 1065,1084 H 927.591271 C 905.591271,1084 888.881326,1072 879.591271,1053 L 815.538785,922 H 423.373581 L 354.730529,1056 C 345.509821,1074 330.730529,1084 311.730529,1084 H 170 C 151,1084 145,1072 153,1055 L 529,321 C 538,303 551,293 571,293 Z M 623,457 L 802,818 L 404,883 Z"/>
+    <clipPath id="a-clip"><use href="#a-outline" clip-rule="evenodd"/></clipPath>
+  </defs>
+  <!-- Gear silhouette with a real transparent center opening. -->
+  <path id="gear-body" fill="url(#gear)" fill-rule="evenodd" d="M 544,163 H 707 C 729,163 745,179 750,202 L 765,276 Q 810,295 848,322 L 916,278 Q 939,263 958,285 L 1047,391 Q 1067,414 1049,437 L 995,494 Q 1009,530 1017,567 L 1111,586 Q 1141,593 1141,622 V 751 Q 1141,779 1113,784 L 1039,794 Q 1016,830 991,879 H 252 Q 229,831 212,794 L 140,785 Q 112,780 112,752 V 623 Q 112,593 142,585 L 230,567 Q 239,530 253,495 L 201,439 Q 181,418 198,395 L 289,282 Q 306,261 330,276 L 402,322 Q 440,297 485,276 L 500,202 Q 507,163 544,163 Z M 620,367 A 299,300 0 0 0 408.44,879 H 831.56 A 299,300 0 0 0 620,367 Z"/>
+  <!-- The dark triangular inset is separate from the open gear. -->
+  <path id="triangle-inset" fill="url(#gear)" d="M 623,444 L 819,835 L 390,905 Z"/>
+  <!-- Rear of the orbital ribbon, behind the A. -->
+  <path id="orbit-rear" fill="url(#orbit-back)" d="M 864,677 C 927,664 1005,668 1025,698 C 1045,732 988,774 923,784 L 866,760 Z"/>
+  <!-- Main letter and its turquoise crossbar shading. -->
+  <use href="#a-outline" fill="url(#letter)"/>
+  <g clip-path="url(#a-clip)">
+    <path fill="url(#crossbar)" mask="url(#crossbar-mask)" d="M 140,940 H 349 C 432,856 578,834 801,812 C 865,804 922,788 965,771 L 1095,1100 H 139 Z"/>
+    <path fill="url(#overlap-tint)" filter="url(#soft-blur)" d="M 320,950 C 410,890 522,856 642,842 C 744,831 835,822 903,804 C 943,793 977,779 1001,764 L 1020,797 C 989,815 952,830 908,842 C 840,861 748,870 651,879 C 544,889 445,913 358,972 Z"/>
+    <path fill="url(#overlap-soften)" filter="url(#soft-blur)" d="M 320,928 C 422,875 530,850 649,837 C 750,826 838,817 904,799 C 944,788 977,775 1001,761 L 1014,785 C 985,802 950,815 907,827 C 839,846 748,854 651,864 C 541,874 443,897 352,949 Z"/>
+  </g>
+  <!-- Microchip: eight pins, rounded housing and dark core. -->
+  <g id="microchip" stroke="url(#chip)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" d="M 604,609 V 647 M 645,609 V 647 M 604,750 V 787 M 645,750 V 787 M 536,680 H 574 M 536,722 H 574 M 674,680 H 711 M 674,722 H 711"/>
+    <rect x="570" y="645" width="105" height="107" rx="15" fill="url(#chip-core)"/>
+  </g>
+  <!-- White foreground orbit. Its changing width is actual path geometry. -->
+  <path id="orbit-ribbon" fill="url(#orbit)" d="M 890.732044199,666 C 948,654 1009,656 1045,677 C 1067,690 1078,710 1072,732 C 1062,779 999,805 901,825 C 841,837 723,843 645,852 C 533,866 445,891 383,910 L 350,890 C 399,849 505,838 606,822 C 666,813 738,804 794,797 C 896,784 969,766 1003,746 C 1023,734 1030,716 1018,703 C 1001,682 956,676 899.533149171,684 Z"/>
+  <!-- The two white orbital nodes are true vector circles. -->
+  <g id="orbit-nodes" fill="url(#orbit)">
+    <circle cx="336" cy="924" r="51.4"/>
+    <circle cx="846.5" cy="814" r="54.8"/>
+  </g>
+  <g fill="url(#node)">
+    <circle cx="336" cy="924" r="25.4"/>
+    <circle cx="846.5" cy="814" r="27.4"/>
+  </g>
+</svg>

@@ -1,0 +1,133 @@
+diff --git a/bazel/BUILD b/bazel/BUILD
+index 5e490da8..2b27ce61 100644
+--- a/bazel/BUILD
++++ b/bazel/BUILD
+@@ -2,7 +2,6 @@ load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+ load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+ load("@bazel_skylib//rules:write_file.bzl", "write_file")
+ load("@com_google_protobuf//bazel:java_proto_library.bzl", protobuf_java_proto_library = "java_proto_library")
+-load("@npm_android_vsix//:defs.bzl", "npm_link_all_packages")
+ load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+ load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+ load("//tools/base/bazel:coverage.bzl", "coverage_java_test")
+@@ -23,10 +22,8 @@ exports_files([
+     "pnpm-workspace.yaml",
+ ])
+ 
+-# Creates the virtual npm package store (.aspect_rules_js/node_modules) in this workspace
+-# root package from pnpm-lock.yaml. Member packages (such as //tools/vendor/google/android-vsix)
+-# resolve and link their dependencies from this central store.
+-npm_link_all_packages(name = "node_modules")
++# The public desktop build has no Android VS Code extension workspace.
++# https://issuetracker.google.com/issues/126764883
+ 
+ # Helper target to update tools/base/bazel/pnpm-lock.yaml when dependencies are added,
+ # removed, or updated in member package.json files across the workspace.
+diff --git a/bazel/bzlmod/vendor/vendor.MODULE.bazel b/bazel/bzlmod/vendor/vendor.MODULE.bazel
+index 2aab7608..2fd4a3d1 100644
+--- a/bazel/bzlmod/vendor/vendor.MODULE.bazel
++++ b/bazel/bzlmod/vendor/vendor.MODULE.bazel
+@@ -9,11 +9,5 @@ register_toolchains("@androidndk//:all")
+ # ASwB test deps are in a different directory for ownership.
+ include("//tools/adt/idea/aswb/testing/test_deps:test_deps.MODULE.bazel")
+ 
+-# Journeys evals test artifacts
+-include("//tools/vendor/google/ml/aiplugin/android/journeys-evals:test_artifacts.MODULE.bazel")
+-
+-# Android Bench test artifacts
+-include("//tools/vendor/google/ml/aiplugin/android/eval:bench_repos.MODULE.bazel")
+-
+-# Project baremetal golang configuration
+-include("//tools/vendor/adt_infra_internal/baremetal:baremetal.MODULE.bazel")
++# These internal projects are absent from the public checkout.
++# https://issuetracker.google.com/issues/126764883
+diff --git a/bazel/sdk/prebuilts.studio.sdk.BUILD b/bazel/sdk/prebuilts.studio.sdk.BUILD
+index 53701e27..2a1c64cc 100644
+--- a/bazel/sdk/prebuilts.studio.sdk.BUILD
++++ b/bazel/sdk/prebuilts.studio.sdk.BUILD
+@@ -178,21 +178,27 @@ filegroup(
+     visibility = ["//visibility:public"],
+ )
+ 
++# Linux PoC uses the platform published in the AOSStudio SDK bundle.
++# https://issuetracker.google.com/issues/126764883
++_LATEST_PLATFORM = "platforms/android-37.0"
++
++platform_filegroup(name = _LATEST_PLATFORM)
++
+ filegroup(
+     name = "platforms/latest",
+-    srcs = [":platforms/android-34"],
++    srcs = [":" + _LATEST_PLATFORM],
+     visibility = ["//visibility:public"],
+ )
+ 
+ filegroup(
+     name = "platforms/latest-preview",
+-    srcs = [":platforms/android-34"],  # Currently there isn't a preview available
++    srcs = [":platforms/latest"],  # Currently there isn't a preview available
+     visibility = ["//visibility:public"],
+ )
+ 
+ filegroup(
+     name = "platforms/latest/framework.aidl",
+-    srcs = ["@androidsdk//:platforms/android-34/framework.aidl"],
++    srcs = ["@androidsdk//:" + _LATEST_PLATFORM + "/framework.aidl"],
+     visibility = ["//visibility:public"],
+ )
+ 
+@@ -200,7 +206,7 @@ filegroup(
+ # Note: these stubbed classes will not be available at runtime.
+ java_import(
+     name = "platforms/latest_jar",
+-    jars = ["@androidsdk//:platforms/android-34/android.jar"],
++    jars = ["@androidsdk//:" + _LATEST_PLATFORM + "/android.jar"],
+     neverlink = 1,
+     visibility = [
+         "//tools/adt/idea/streaming/screen-sharing-agent:__pkg__",
+diff --git a/bazel/toplevel.MODULE.bazel b/bazel/toplevel.MODULE.bazel
+index 3ff98b31..583724ae 100644
+--- a/bazel/toplevel.MODULE.bazel
++++ b/bazel/toplevel.MODULE.bazel
+@@ -148,6 +148,17 @@ crate.from_specs(
+ use_repo(crate, "crates")
+ 
+ bazel_dep(name = "rules_go", version = "0.52.0")
++
++# Use the Go SDK selected by rules_go without consulting the live download list.
++go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
++go_sdk.download(
++    name = "aosstudio_go_sdk",
++    sdks = {
++        "linux_amd64": ["go1.25.0.linux-amd64.tar.gz", "2852af0cb20a13139b3448992e69b868e50ed0f8a1e5940ee1de9e19a123b613"],
++    },
++    urls = ["https://go.dev/dl/{}"],
++    version = "1.25.0",
++)
+ bazel_dep(name = "rules_cc", version = "0.0.15")
+ bazel_dep(name = "rules_python", version = "2.3.2")
+ 
+diff --git a/intellij-bazel/intellij.MODULE.bazel b/intellij-bazel/intellij.MODULE.bazel
+index 46b8866d..8dbfc12f 100644
+--- a/intellij-bazel/intellij.MODULE.bazel
++++ b/intellij-bazel/intellij.MODULE.bazel
+@@ -8,16 +8,13 @@ intellij = use_extension("//tools/base/intellij-bazel:extensions.bzl", "intellij
+ # not able to compile against snapshot builds that have not been released.
+ #
+ # To calculate the sha256, download the file and run sha256sum on it.
++# The public checkout supplies a locally built SDK for the Studio platform.
++# https://issuetracker.google.com/issues/126764883
+ intellij.local_platform(
+     name = "studio-sdk",
+-    spec = "@//prebuilts/studio/intellij-sdk:AI/spec.bzl",
++    spec = "@//prebuilts/studio/intellij-sdk:spec.bzl",
+     target = "@//prebuilts/studio/intellij-sdk:studio-sdk",
+ )
+-intellij.local_platform(
+-    name = "sherlock-sdk",
+-    spec = "@//prebuilts/studio/intellij-sdk:IC/spec.bzl",
+-    target = "@//prebuilts/studio/intellij-sdk:sherlock-sdk",
+-)
+ 
+ # IMPORTANT: This list of repos should always be kept up to date with the platforms defined above.
+ use_repo(intellij, "intellij")

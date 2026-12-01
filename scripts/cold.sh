@@ -1,0 +1,267 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+input="$root/out/inputs"
+command=${1:?Expected prepare, preflight, platform, studio, build or verify}
+run=${2:?Provide a path under out/runs}
+run=$(realpath -m -- "$run")
+case "$run" in "$root/out/runs/"*) ;; *) printf 'Use a run directory under out/runs.\n' >&2; exit 2 ;; esac
+case $(findmnt -no FSTYPE -T "$root/out") in tmpfs|ramfs) exit 2 ;; esac
+
+if [[ ${STUDIO_OFFLINE:-} != 1 ]]; then
+    mkdir -p -- "$run"/{home,tmp}
+    exec bwrap --unshare-net --die-with-parent --ro-bind / / --proc /proc --dev /dev \
+        --tmpfs "$(dirname -- "$root")" --ro-bind "$root" "$root" \
+        --bind "$run" "$run" --bind "$run/tmp" /tmp \
+        --setenv STUDIO_OFFLINE 1 --setenv HOME "$run/home" --setenv TMPDIR /tmp \
+        --setenv LANG C.UTF-8 --setenv LC_ALL C.UTF-8 --setenv TZ UTC \
+        --unsetenv JAVA_TOOL_OPTIONS --unsetenv JDK_JAVA_OPTIONS --unsetenv CLASSPATH \
+        bash "$root/scripts/cold.sh" "$@"
+fi
+
+checkout="$run/checkout"
+deps="$run/dependencies"
+host="$deps/ubuntu"
+jdk25="$host/usr/lib/jvm/java-25-openjdk-amd64"
+jbr="$run/jbr/images/jdk"
+sdk="$checkout/prebuilts/studio/sdk/linux"
+ndk="$deps/ndk-28.2.13676358"
+ndk_bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+adt_target=//tools/adt/idea/studio:aosstudio-local-plugins
+idea_target=//build:android_studio
+entry_jdk=$jdk25
+jobs=${BUILD_JOBS:-4}
+
+relocate_host_jdks() {
+    local link target
+    while IFS= read -r -d '' link; do
+        target="$host$(readlink -- "$link")"
+        if [[ -f $target ]]; then
+            ln -sfn -- "$(realpath --relative-to="$(dirname -- "$link")" -- "$target")" "$link"
+        fi
+    done < <(find "$host/usr/lib/jvm" -type l -lname '/etc/java-*' -print0)
+}
+
+prepare() {
+    local tool
+    for tool in gcc g++ make autoconf bison file pkg-config zip unzip patch dpkg-deb jq python3 rg xmllint xwininfo rsvg-convert; do
+        if ! command -v "$tool" >/dev/null; then
+            printf 'Missing host tool: %s\n' "$tool" >&2
+            return 1
+        fi
+    done
+    [[ ! -e $run/prepared ]]
+    mkdir -p "$checkout" "$deps" "$host" "$sdk" "$run/logs"
+    if [[ ! -e $run/sources-unpacked ]]; then
+        (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/inputs.sha256")
+        tar -xf "$input/dependencies.tar" -C "$deps"
+        tar -xf "$input/layout.tar" -C "$checkout"
+        while IFS=$'\t' read -r path commit url epoch archive; do
+            [[ $commit =~ ^[0-9a-f]{40}$ && $url == https://* && $epoch =~ ^[0-9]+$ ]]
+            mkdir -p -- "$checkout/$path"
+            tar -xzf "$input/source/$archive.tar.gz" -C "$checkout/$path"
+            if [[ -f $root/patches/$archive.patch ]]; then
+                patch --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 \
+                    -d "$checkout/$path" < "$root/patches/$archive.patch"
+            fi
+        done < "$root/locks/projects.tsv"
+        cp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
+    fi
+    cmp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
+    (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/idea-inputs.sha256")
+    tar -xf "$input/idea-inputs.tar" -C "$deps"
+    python3 "$root/scripts/link-workspace.py" "$root/locks/studio-2026.2.2.xml" "$checkout"
+    for package in "$input"/ubuntu/{boot,desktop}/*.deb; do
+        dpkg-deb -x "$package" "$host"
+    done
+    relocate_host_jdks
+    "${jdk25}/bin/java" -version
+    mkdir -p "$deps/jdk21"
+    tar -xzf "$input/release/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$deps/jdk21"
+    tar -xzf "$input/release/aosstudio-r8-9.5.28.tar.gz" --strip-components=1 \
+        -C "$checkout/prebuilts/r8" --wildcards '*/lib/*' '*/LICENSE' '*/LIBRARY-LICENSE'
+    unzip -q "$input/release/aosstudio-ndk-28.2.13676358-linux-x86_64.zip" -d "$deps"
+    tar -xzf "$input/release/aosstudio-sdk-37.0-linux-x86_64.tar.gz" -C "$deps"
+    bash "$root/scripts/install-sdk.sh" "$deps/feed" "$sdk"
+    ln -s "$host/usr/lib/jvm/java-11-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk11/linux"
+    ln -s "$host/usr/lib/jvm/java-17-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk17/linux"
+    ln -s "$host/usr/lib/jvm/java-8-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk8/linux"
+    ln -s "$deps/jdk21" "$checkout/prebuilts/studio/jdk/jdk21/linux"
+    ln -s "$deps/jdk21" "$checkout/prebuilts/studio/jdk/jbr-next/linux"
+    ln -s "$run/current-jbr" "$checkout/prebuilts/studio/jdk/jbr25/linux"
+    ln -s "$run/current-jbr" "$checkout/prebuilts/studio/jdk/jbrjdk-next/linux"
+    ln -s "$jdk25" "$run/current-jbr"
+    for path in bin conf include jmods legal lib release; do
+        ln -s "$run/current-jbr/$path" "$deps/jbr-repository/$path"
+    done
+    mkdir "$run/jbr-source"
+    tar -xzf "$input/source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz" \
+        --strip-components=1 -C "$run/jbr-source"
+    "$sdk/build-tools/36.0.0/aapt2" version
+    "$ndk_bin/clang" --version
+    "$ndk_bin/llvm-strip" --version
+    touch "$run/prepared"
+}
+
+bazel() {
+    local workspace=$1
+    local output=$2
+    shift 2
+    local -a distdirs=("--distdir=$deps/distdir")
+    local patch_dir
+    shopt -s globstar nullglob
+    for patch_dir in "$deps"/bcr-patches/*; do
+        distdirs+=("--distdir=$patch_dir")
+    done
+    if [[ $workspace == adt ]]; then
+        for patch_dir in "$deps"/registry-adt/modules/*/*/{patches,overlay,overlay/**/*}; do
+            if [[ -d $patch_dir ]]; then distdirs+=("--distdir=$patch_dir"); fi
+        done
+    fi
+    local -a options=(--repository_disable_download "${distdirs[@]}"
+        --lockfile_mode=off --java_runtime_version=local_jdk --tool_java_runtime_version=local_jdk
+        --java_language_version=25 --tool_java_language_version=25 "--repo_env=JAVA_HOME=$entry_jdk")
+    local toolchain_home
+    local version
+    if [[ $workspace == idea ]]; then
+        version=9.1.0
+        toolchain_home="$checkout/tools/idea"
+        options+=(--registry="file://$deps/registry-idea" --incompatible_autoload_externally=
+            --extra_toolchains=@@rules_cc++cc_configure_extension+local_config_cc_toolchains//:cc-toolchain-k8
+            --java_header_compilation=false
+            --@rules_jvm//:default-javac-opts=@community//:default-javac-opts
+            --@rules_jvm//:default-kotlinc-opts=@community//:k25)
+    else
+        version=9.3.0
+        toolchain_home=$checkout
+        options+=(--registry="file://$deps/registry-adt"
+            --override_module="re2=$deps/re2"
+            --override_repository="rules_java++toolchains+remotejdk25_linux=$deps/jbr-repository"
+            --override_repository="rules_jvm_external++maven+bazel_worker_maven=$deps/worker-maven"
+            --noexperimental_collect_system_network_usage --noincompatible_disallow_empty_glob
+            "--incompatible_autoload_externally=+@rules_cc,+@rules_java,+py_runtime,+py_library,+py_binary,+py_test,+sh_library,+sh_binary,+sh_test,+proto_library,+ProtoInfo,+java_proto_library,+cc_proto_library,+java_lite_proto_library"
+            --noincompatible_disable_autoloads_in_main_repo --define=always_true=true --define=grpc_no_ares=true
+            "--android_platforms=@rules_android//:x86,@rules_android//:x86_64,@rules_android//:armeabi-v7a,@rules_android//:arm64-v8a"
+            "--repo_env=GOPROXY=file://$deps/go-proxy" "--repo_env=ANDROID_HOME=$sdk"
+            "--repo_env=ANDROID_NDK_HOME=$ndk" --//tools/base/bazel:without-vendor)
+    fi
+    (
+        cd -- "$toolchain_home"
+        export JAVA_HOME=$entry_jdk
+        "$input/bazel/bazel_nojdk-$version-linux-x86_64" --batch \
+            --output_user_root="$run/bazel-$version" --output_base="$output" \
+            --server_javabase="$entry_jdk" --nosystem_rc --nohome_rc --noworkspace_rc \
+            "$@" "${options[@]}"
+    )
+}
+
+check_graph() {
+    local workspace=$1
+    local output=$2
+    local target=$3
+    local tree=$checkout
+    if [[ $workspace == idea ]]; then tree="$checkout/tools/idea"; fi
+    bazel "$workspace" "$output" aquery --keep_going --output=jsonproto --include_commandline=false "deps($target)" \
+        > "$run/logs/$workspace-graph.json" 2> "$run/logs/$workspace-analysis.log"
+    bash "$root/scripts/check-graph.sh" "$run/logs/$workspace-graph.json" "$tree" "$output"
+}
+
+configure_jbr() {
+    mkdir -p "$run/jbr"
+    local includes="$host/usr/include"
+    local libraries="$host/usr/lib/x86_64-linux-gnu"
+    (
+        cd -- "$run/jbr"
+        bash "$run/jbr-source/configure" --with-boot-jdk="$jdk25" --with-debug-level=release \
+            --with-version-opt=aosstudio --disable-warnings-as-errors --disable-javac-server \
+            --with-cups-include="$includes" --x-includes="$includes" --x-libraries="$libraries" \
+            --with-extra-cflags="-I$includes" --with-extra-cxxflags="-I$includes" \
+            --with-extra-ldflags="-L$libraries"
+    ) >"$run/logs/jbr-configure.log" 2>&1
+}
+
+preflight() {
+    [[ -f $run/prepared && ! -e $run/preflight-passed ]]
+    test -s "$root/out/reference-intellij-sdk.tar"
+    if [[ ! -e $run/reference-unpacked ]]; then
+        (cd -- "$root/out" && sha256sum --check --strict --quiet "$root/locks/preflight-reference.sha256")
+        mkdir -p "$checkout/prebuilts/studio/intellij-sdk"
+        tar -xf "$root/out/reference-intellij-sdk.tar" -C "$checkout/prebuilts/studio/intellij-sdk"
+        touch "$run/reference-unpacked"
+    fi
+    relocate_host_jdks
+    configure_jbr
+    check_graph idea "$run/analysis/idea" "$idea_target"
+    check_graph adt "$run/analysis/adt" "$adt_target"
+    mv -- "$checkout/prebuilts/studio/intellij-sdk" "$run/analysis/reference-intellij-sdk"
+    touch "$run/preflight-passed"
+}
+
+build_platform() {
+    [[ -f $run/preflight-passed && ! -e $run/build-completed ]]
+    local platform="$checkout/prebuilts/studio/intellij-sdk"
+    local idea_output="$run/compile/idea"
+    if [[ ! -e $run/compile-started ]]; then
+        test ! -e "$idea_output"
+        touch "$run/compile-started"
+    fi
+    if [[ ! -e $run/jbr-built ]]; then
+        make -C "$run/jbr" images JOBS="$jobs" > "$run/logs/jbr-build.log" 2>&1
+        test -x "$jbr/bin/java"
+        touch "$run/jbr-built"
+    fi
+    ln -sfn "$jbr" "$run/current-jbr"
+    entry_jdk=$jbr
+    if [[ ! -e $run/idea-built ]]; then
+        bazel idea "$idea_output" build --jobs="$jobs" --worker_max_multiplex_instances=JvmCompile=3 \
+            --local_resources=memory=32000 \
+            "$idea_target" > "$run/logs/idea-build.log" 2>&1
+        touch "$run/idea-built"
+    fi
+    if [[ ! -e $run/platform-ready ]]; then
+        bash "$root/scripts/export-platform.sh" "$checkout" "$idea_output" "$jbr" "$run"
+        cmp "$platform/spec.bzl" "$run/analysis/reference-intellij-sdk/spec.bzl"
+        touch "$run/platform-ready"
+    fi
+}
+
+build_studio() {
+    [[ -f $run/prepared && ! -e $run/build-completed ]]
+    local adt_output="$run/compile/adt"
+    if [[ ! -e $run/adt-compile-started ]]; then
+        test ! -e "$adt_output"
+        touch "$run/adt-compile-started"
+    fi
+    test -x "$jbr/bin/java"
+    test -s "$checkout/prebuilts/studio/intellij-sdk/spec.bzl"
+    ln -sfn "$jbr" "$run/current-jbr"
+    entry_jdk=$jbr
+    if [[ ! -e $run/adt-graph-passed ]]; then
+        check_graph adt "$run/analysis/adt-built-platform" "$adt_target"
+        touch "$run/adt-graph-passed"
+    fi
+    bazel adt "$adt_output" build --jobs="$jobs" "$adt_target" > "$run/logs/adt-build.log" 2>&1
+    local plugins
+    plugins=$(realpath "$checkout/bazel-bin/tools/adt/idea/studio/aosstudio-local-plugins.zip")
+    bash "$root/scripts/assemble.sh" "$checkout" "$plugins" "$jbr" "$run/AOSStudio" "$ndk_bin/llvm-strip"
+    touch "$run/build-completed"
+}
+
+case $command in
+    prepare) prepare ;;
+    preflight) preflight ;;
+    platform) build_platform ;;
+    studio) build_studio ;;
+    build)
+        build_platform
+        build_studio
+        ;;
+    verify)
+        test -f "$run/build-completed"
+        app=$(realpath -e -- "${3:-$run/AOSStudio}")
+        case "$app" in "$run/"*) ;; *) printf 'Use an application directory under the run directory.\n' >&2; exit 2 ;; esac
+        bash "$root/scripts/verify.sh" "$app" "$run"
+        ;;
+    *) exit 2 ;;
+esac
