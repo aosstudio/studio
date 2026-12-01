@@ -4,10 +4,11 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 mode=${1:?Expected warm or restore}
 case $mode in warm|restore) ;; *) exit 2 ;; esac
-group=${2:?Expected source or bootstrap}
+group=${2:?Expected source, bootstrap or layoutlib}
 case $group in
     source) prefix='^source/'; fetcher=fetch-sources.sh; media=application/gzip ;;
     bootstrap) prefix='^(bazel|release|ubuntu)/'; fetcher=fetch-binaries.sh; media=application/octet-stream ;;
+    layoutlib) prefix='^layoutlib/'; fetcher=fetch-layoutlib.sh; media=application/octet-stream ;;
     *) exit 2 ;;
 esac
 input=$(realpath -m -- "${3:-$root/out/inputs}")

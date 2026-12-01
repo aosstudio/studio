@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [source, bootstrap]
+        group: [source, bootstrap, layoutlib]
     permissions:
       contents: read
       packages: write
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [source, bootstrap]
+        group: [source, bootstrap, layoutlib]
     permissions:
       contents: read
       packages: read

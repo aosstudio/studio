@@ -57,6 +57,11 @@ prepare() {
         (cd -- "$input" && sha256sum --check --strict --quiet "$root/locks/inputs.sha256")
         tar -xf "$input/dependencies.tar" -C "$deps"
         tar -xf "$input/layout.tar" -C "$checkout"
+        local layoutlib="$checkout/prebuilts/studio/layoutlib"
+        mkdir -p "$layoutlib/licenses/fonts"
+        tar -xzf "$input/layoutlib/prebuilts-studio-layoutlib.tar.gz" -C "$layoutlib"
+        install -m 644 -- "$input/layoutlib/"{emoji-compat.LICENSE_OFL,emoji-compat.LICENSE_UNICODE,notosanshanifirohingya.NOTICE} \
+            "$layoutlib/licenses/fonts/"
         while IFS=$'\t' read -r path commit url epoch archive; do
             [[ $commit =~ ^[0-9a-f]{40}$ && $url == https://* && $epoch =~ ^[0-9]+$ ]]
             mkdir -p -- "$checkout/$path"

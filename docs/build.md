@@ -4,7 +4,7 @@ The local build uses the public `studio-2026.2.2` manifest and the source revisi
 
 The dependency archives contain the input registries, primary artifacts and workspace metadata. Populate them from the audited local intake for this revision. Keep a copy of the input archives if you remove the workspace used to acquire them. The offline builder checks all archive hashes before unpacking. It uses Bubblewrap, an ext4 or other disk-backed build directory, the Ubuntu build tools, and no system package changes. Assembly renders the splash screen from `assets/logo.svg` with `rsvg-convert`, provided by Ubuntu's `librsvg2-bin` package.
 
-Run `bash scripts/fetch-sources.sh` to populate `out/inputs/source/` from the public Git commits and JBR source archive. Run `bash scripts/fetch-binaries.sh` to fetch the locked upstream Bazel tools, AOSStudio releases and Ubuntu bootstrap packages. Both commands verify new and existing inputs against `locks/inputs.sha256`. The remaining archives come from the audited local intake described above.
+Run `bash scripts/fetch-sources.sh` to populate `out/inputs/source/` from the public Git commits and JBR source archive. Run `bash scripts/fetch-binaries.sh` to fetch the locked upstream Bazel tools, AOSStudio releases and Ubuntu bootstrap packages. Run `bash scripts/fetch-layoutlib.sh` to fetch the qualified Linux files from the locked Layoutlib checkout and the font notices from their pinned AOSP source. All three commands verify new and existing inputs against `locks/inputs.sha256`. The remaining archives come from the audited local intake described above.
 
 Run the following commands from the repository root.
 
