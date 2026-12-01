@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from time import time_ns
 from urllib.parse import urlsplit
 
 
@@ -37,6 +38,10 @@ def fetch(line: str, stage: Path) -> None:
             if parsed.scheme != "https" or not parsed.hostname or parsed.username:
                 raise ValueError(f"Invalid upstream HTTPS URL {url}")
             gitiles = parsed.query == "format=TEXT"
+            if parsed.hostname == "github.com" and "/releases/download/" in parsed.path:
+                # GitHub redirects release downloads to short-lived signed URLs.
+                query = f"{parsed.query}&" if parsed.query else ""
+                url = parsed._replace(query=f"{query}nonce={time_ns()}").geturl()
             result = subprocess.run(
                 [
                     "curl",
