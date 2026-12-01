@@ -61,6 +61,15 @@ jobs:
         if: inputs.stage == 'platform'
         run: scripts/cold.sh preflight "$BUILD_RUN"
 
+      - name: Enable disk swap for the platform build
+        if: inputs.stage == 'platform'
+        run: |
+          swap_file=$(mktemp "$PWD/out/.platform-swap.XXXXXXXX")
+          fallocate -l 8G "$swap_file"
+          sudo mkswap "$swap_file"
+          sudo swapon "$swap_file"
+          swapon --show
+
       - name: Build JBR and IntelliJ Platform
         if: inputs.stage == 'platform'
         shell: bash
