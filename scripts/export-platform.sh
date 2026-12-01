@@ -16,7 +16,7 @@ mkdir -p "$stage/home" "$destination"
     export BUILD_WORKSPACE_DIRECTORY="$stage"
     export JDK_JAVA_OPTIONS="-Duser.home=\"$stage/home\" -Djava.awt.headless=true -Dintellij.build.override.application.version.is.eap=true -Dintellij.build.store.git.revision=false -Didea.initially.ask.config=never"
     "$entry" listBundledPlugins "$stage/builtin-modules.json"
-) > "$run/logs/idea-platform-export.log" 2>&1
+) 2>&1 | tee "$run/logs/idea-platform-export.log"
 cp -a "$directory"/{bin,lib,plugins,build.txt} "$destination/"
 awk -v prefix="$directory/lib/" '
     index($0, prefix) != 1 { print "Unexpected core classpath: " $0 > "/dev/stderr"; invalid=1; next }

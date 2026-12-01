@@ -65,6 +65,19 @@ jobs:
         if: inputs.stage == 'platform'
         shell: bash
         run: |
+          # TODO: Remove periodic diagnostics after identifying the hosted build failure.
+          (
+            while true; do
+              date -u '+Platform resources at %FT%TZ'
+              free -m
+              df -h "$BUILD_RUN"
+              grep '^oom_kill ' /proc/vmstat || true
+              ps -eo pid,ppid,rss,comm --sort=-rss | sed -n '1,9p'
+              sleep 30 >/dev/null 2>&1
+            done
+          ) &
+          diagnostics_pid=$!
+          trap 'kill "$diagnostics_pid" 2>/dev/null || true; wait "$diagnostics_pid" 2>/dev/null || true' EXIT
           scripts/cold.sh platform "$BUILD_RUN"
           tar -C "$BUILD_RUN" -cf - jbr/images/jdk checkout/prebuilts/studio/intellij-sdk |
             zstd -T2 -o out/dist/studio-platform-linux-x86_64.tar.zst

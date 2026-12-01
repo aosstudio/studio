@@ -180,8 +180,10 @@ check_graph() {
     local target=$3
     local tree=$checkout
     if [[ $workspace == idea ]]; then tree="$checkout/tools/idea"; fi
-    bazel "$workspace" "$output" aquery --keep_going --output=jsonproto --include_commandline=false "deps($target)" \
-        > "$run/logs/$workspace-graph.json" 2> "$run/logs/$workspace-analysis.log"
+    {
+        bazel "$workspace" "$output" aquery --keep_going --output=jsonproto --include_commandline=false "deps($target)" \
+            > "$run/logs/$workspace-graph.json"
+    } 2>&1 | tee "$run/logs/$workspace-analysis.log" >&2
     bash "$root/scripts/check-graph.sh" "$run/logs/$workspace-graph.json" "$tree" "$output"
 }
 
@@ -196,7 +198,7 @@ configure_jbr() {
             --with-cups-include="$includes" --x-includes="$includes" --x-libraries="$libraries" \
             --with-extra-cflags="-I$includes" --with-extra-cxxflags="-I$includes" \
             --with-extra-ldflags="-L$libraries"
-    ) >"$run/logs/jbr-configure.log" 2>&1
+    ) 2>&1 | tee "$run/logs/jbr-configure.log"
 }
 
 preflight() {
@@ -216,7 +218,7 @@ build_platform() {
         touch "$run/compile-started"
     fi
     if [[ ! -e $run/jbr-built ]]; then
-        make -C "$run/jbr" images JOBS="$jobs" > "$run/logs/jbr-build.log" 2>&1
+        make -C "$run/jbr" images JOBS="$jobs" 2>&1 | tee "$run/logs/jbr-build.log"
         test -x "$jbr/bin/java"
         touch "$run/jbr-built"
     fi
@@ -224,7 +226,7 @@ build_platform() {
     entry_jdk=$jbr
     if [[ ! -e $run/idea-built ]]; then
         bazel idea "$idea_output" build --jobs="$jobs" --worker_max_multiplex_instances=JvmCompile=3 \
-            "$idea_target" > "$run/logs/idea-build.log" 2>&1
+            "$idea_target" 2>&1 | tee "$run/logs/idea-build.log"
         touch "$run/idea-built"
     fi
     if [[ ! -e $run/platform-ready ]]; then
@@ -249,7 +251,7 @@ build_studio() {
         check_graph adt "$run/analysis/adt-built-platform" "$adt_target"
         touch "$run/adt-graph-passed"
     fi
-    bazel adt "$adt_output" build --jobs="$jobs" "$adt_target" > "$run/logs/adt-build.log" 2>&1
+    bazel adt "$adt_output" build --jobs="$jobs" "$adt_target" 2>&1 | tee "$run/logs/adt-build.log"
     local plugins
     plugins=$(realpath "$checkout/bazel-bin/tools/adt/idea/studio/aosstudio-local-plugins.zip")
     bash "$root/scripts/assemble.sh" "$checkout" "$plugins" "$jbr" "$run/AOSStudio" "$ndk_bin/llvm-strip"
