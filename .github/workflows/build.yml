@@ -4,9 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       cache_only:
-        description: Warm GHCR and verify the input caches without compiling Studio
+        description: Fetch and verify locked inputs and warm the download cache
         type: boolean
         default: false
+      intellij_swap_gib:
+        description: IntelliJ runner disk swap in GiB
+        type: number
+        default: 24
+      intellij_zram_gib:
+        description: IntelliJ runner zram swap in GiB
+        type: number
+        default: 4
 
 permissions:
   contents: read
@@ -15,8 +23,8 @@ concurrency:
   group: studio-build-${{ github.ref }}
 
 jobs:
-  cache-inputs:
-    name: Cache locked ${{ matrix.group }} inputs
+  inputs:
+    name: Fetch locked ${{ matrix.group }} inputs
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
@@ -25,77 +33,47 @@ jobs:
     permissions:
       contents: read
       packages: write
-    concurrency:
-      group: studio-${{ matrix.group }}-cache
+    env:
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+      INPUT_GROUP: ${{ matrix.group }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
-        with:
-          version: '1.4.0'
+          submodules: true
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: matrix.group == 'maven' || matrix.group == 'toolchains' || matrix.group == 'workspace' || matrix.group == 'overrides'
         with:
           python-version: '3.14'
 
-      - name: Authenticate to GHCR
+      - uses: ./build-common/actions/setup-oras
+
+      - name: Fetch and verify the locked inputs
         env:
-          GHCR_TOKEN: ${{ github.token }}
+          CACHE_ONLY: ${{ inputs.cache_only }}
         run: |
-          config="$RUNNER_TEMP/studio-ghcr.json"
-          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
-            --username "$GITHUB_ACTOR" --password-stdin
-          printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
+          archive=()
+          if [[ "$CACHE_ONLY" != true ]]; then
+            archive=(--archive "out/studio-inputs-$INPUT_GROUP.tar")
+          fi
+          python scripts/fetch-inputs.py "$INPUT_GROUP" "${archive[@]}"
 
-      - name: Fetch and cache the locked inputs
-        env:
-          INPUT_GROUP: ${{ matrix.group }}
-        run: bash scripts/input-cache.sh warm "$INPUT_GROUP"
-
-  verify-input-cache:
-    name: Verify the ${{ matrix.group }} cache on a fresh runner
-    needs: cache-inputs
-    runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Upload the locked inputs for this run
+        if: ${{ !inputs.cache_only }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          persist-credentials: false
-
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
-        with:
-          version: '1.4.0'
-
-      - name: Authenticate to GHCR
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          config="$RUNNER_TEMP/studio-ghcr.json"
-          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
-            --username "$GITHUB_ACTOR" --password-stdin
-          printf 'STUDIO_GHCR_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
-
-      - name: Restore and verify the inputs from GHCR
-        env:
-          INPUT_GROUP: ${{ matrix.group }}
-        run: bash scripts/input-cache.sh restore "$INPUT_GROUP"
+          path: out/studio-inputs-${{ matrix.group }}.tar
+          archive: false
+          if-no-files-found: error
+          overwrite: true
 
   jbr:
-    needs: verify-input-cache
+    needs: inputs
     if: github.ref_type == 'branch' && !inputs.cache_only
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
-      packages: read
     with:
       stage: jbr
 
@@ -104,16 +82,16 @@ jobs:
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
-      packages: read
     with:
       stage: intellij
+      disk_swap_gib: ${{ inputs.intellij_swap_gib }}
+      zram_gib: ${{ inputs.intellij_zram_gib }}
 
   native-host:
     needs: intellij
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: write
-      packages: read
+      contents: read
     with:
       stage: native-host
 
@@ -125,8 +103,7 @@ jobs:
         abi: [x86, x86_64, armeabi-v7a, arm64-v8a]
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: write
-      packages: read
+      contents: read
     with:
       stage: native
       abi: ${{ matrix.abi }}
@@ -136,6 +113,5 @@ jobs:
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
-      packages: read
     with:
       stage: studio

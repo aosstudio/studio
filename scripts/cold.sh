@@ -35,6 +35,16 @@ adt_target=//tools/adt/idea/studio:aosstudio-local-plugins
 idea_target=//build:android_studio
 entry_jdk=$jdk25
 jobs=${BUILD_JOBS:-4}
+SOURCE_DATE_EPOCH=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
+[[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
+export SOURCE_DATE_EPOCH
+
+release_archive() {
+    local name
+    name=$(awk -F '\t' -v repo="$1" '$1 == repo {print $2}' "$root/locks/releases.tsv")
+    [[ -n $name && $name != */* ]]
+    printf '%s/release/%s\n' "$input" "$name"
+}
 
 relocate_host_jdks() {
     local link target
@@ -50,11 +60,11 @@ prepare_jbr() {
     local package
     (
         cd -- "$input"
-        awk -v source="$jbr_source" '$2 == source || $2 ~ /^ubuntu\/(boot\/openjdk-25-|desktop\/)/' \
+        awk -v source="$jbr_source" '$2 == source || $2 ~ /^ubuntu\/boot\/openjdk-25-/' \
             "$root/locks/inputs.sha256" | sha256sum --check --strict --quiet
     )
     mkdir -p "$run/logs" "$host" "$run/jbr-source"
-    for package in "$input"/ubuntu/boot/openjdk-25-*.deb "$input"/ubuntu/desktop/*.deb; do
+    for package in "$input"/ubuntu/boot/openjdk-25-*.deb; do
         dpkg-deb -x "$package" "$host"
     done
     relocate_host_jdks
@@ -109,17 +119,17 @@ prepare() {
     python3 "$root/scripts/link-workspace.py" "$root/locks/studio-2026.2.2.xml" "$checkout"
     install -d "$checkout/aosstudio/native"
     install -m 644 "$root/assets/native/"{BUILD.bazel,shards.bzl} "$checkout/aosstudio/native/"
-    for package in "$input"/ubuntu/{boot,desktop}/*.deb; do
+    for package in "$input"/ubuntu/boot/*.deb; do
         dpkg-deb -x "$package" "$host"
     done
     relocate_host_jdks
     "${jdk25}/bin/java" -version
     mkdir -p "$deps/jdk21"
-    tar -xzf "$input/release/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$deps/jdk21"
-    tar -xzf "$input/release/aosstudio-r8-9.5.28.tar.gz" --strip-components=1 \
+    tar -xzf "$(release_archive jdk)" -C "$deps/jdk21"
+    tar -xzf "$(release_archive r8)" --strip-components=1 \
         -C "$checkout/prebuilts/r8" --wildcards '*/lib/*' '*/LICENSE' '*/LIBRARY-LICENSE'
-    unzip -q "$input/release/aosstudio-ndk-28.2.13676358-linux-x86_64.zip" -d "$deps"
-    tar -xzf "$input/release/aosstudio-sdk-37.0-linux-x86_64.tar.gz" -C "$deps"
+    unzip -q "$(release_archive ndk)" -d "$deps"
+    tar -xzf "$(release_archive sdk)" -C "$deps"
     bash "$root/scripts/install-sdk.sh" "$deps/feed" "$sdk"
     mkdir -p "$checkout/prebuilts/studio/jdk/"{jdk8,jdk21,jbrjdk-next}
     ln -s "$host/usr/lib/jvm/java-11-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk11/linux"
@@ -156,13 +166,16 @@ bazel() {
     fi
     local -a options=(--repository_disable_download "${distdirs[@]}"
         --lockfile_mode=off --java_runtime_version=local_jdk --tool_java_runtime_version=local_jdk
+        "--action_env=SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
         --java_language_version=25 --tool_java_language_version=25 "--repo_env=JAVA_HOME=$entry_jdk")
     local toolchain_home
     local version
+    # A hostless file URI can crash Bazel's download progress callback.
+    local registry="file://localhost$deps"
     if [[ $workspace == idea ]]; then
         version=9.1.0
         toolchain_home="$checkout/tools/idea"
-        options+=(--registry="file://$deps/registry-idea" --incompatible_autoload_externally=
+        options+=(--registry="$registry/registry-idea" --incompatible_autoload_externally=
             --extra_toolchains=@@rules_cc++cc_configure_extension+local_config_cc_toolchains//:cc-toolchain-k8
             --java_header_compilation=false
             --@rules_jvm//:default-javac-opts=@community//:default-javac-opts
@@ -170,7 +183,7 @@ bazel() {
     else
         version=9.3.0
         toolchain_home=$checkout
-        options+=(--registry="file://$deps/registry-adt"
+        options+=(--registry="$registry/registry-adt"
             --override_module="re2=$deps/re2"
             --override_repository="rules_java++toolchains+remotejdk25_linux=$deps/jbr-repository"
             --override_repository="rules_jvm_external++maven+bazel_worker_maven=$deps/worker-maven"
@@ -206,15 +219,11 @@ check_graph() {
 
 configure_jbr() {
     mkdir -p "$run/jbr"
-    local includes="$host/usr/include"
-    local libraries="$host/usr/lib/x86_64-linux-gnu"
     (
         cd -- "$run/jbr"
         bash "$run/jbr-source/configure" --with-boot-jdk="$jdk25" --with-debug-level=release \
             --with-version-opt=aosstudio --disable-warnings-as-errors --disable-javac-server \
-            --with-cups-include="$includes" --x-includes="$includes" --x-libraries="$libraries" \
-            --with-extra-cflags="-I$includes" --with-extra-cxxflags="-I$includes" \
-            --with-extra-ldflags="-L$libraries"
+            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio
     ) 2>&1 | tee "$run/logs/jbr-configure.log"
 }
 

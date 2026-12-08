@@ -4,7 +4,6 @@
 import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import hashlib
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -13,12 +12,11 @@ from tempfile import TemporaryDirectory
 from time import time_ns
 from urllib.parse import urlsplit
 
+from build_common.fetch import fetch_verified, sha256_file
+
 
 def matches(path: Path, digest: str, size: int) -> bool:
-    if path.stat().st_size != size:
-        return False
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest() == digest
+    return path.stat().st_size == size and sha256_file(path) == digest
 
 
 def fetch(line: str, stage: Path) -> None:
@@ -38,58 +36,23 @@ def fetch(line: str, stage: Path) -> None:
     target = stage / path
     target.parent.mkdir(parents=True, exist_ok=True)
     errors = []
-    with TemporaryDirectory(dir=stage.parent) as scratch:
-        archive = Path(scratch) / "download"
-        for url in urls:
-            parsed = urlsplit(url)
-            if parsed.scheme != "https" or not parsed.hostname or parsed.username:
-                raise ValueError(f"Invalid upstream HTTPS URL {url}")
-            if parsed.hostname == "github.com" and "/releases/download/" in parsed.path:
-                # GitHub redirects release downloads to short-lived signed URLs.
-                query = f"{parsed.query}&" if parsed.query else ""
-                url = parsed._replace(query=f"{query}nonce={time_ns()}").geturl()
-            result = subprocess.run(
-                [
-                    "curl",
-                    "--fail",
-                    "--silent",
-                    "--show-error",
-                    "--location",
-                    "--proto",
-                    "=https",
-                    "--proto-redir",
-                    "=https",
-                    "--connect-timeout",
-                    "15",
-                    "--speed-limit",
-                    "1024",
-                    "--speed-time",
-                    "30",
-                    "--retry",
-                    "2",
-                    "--retry-max-time",
-                    "60",
-                    "--max-filesize",
-                    str(expected_size),
-                    "--output",
-                    archive,
-                    "--",
-                    url,
-                ],
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode:
-                errors.append(f"{url}: {result.stderr.strip()}")
-                continue
-            if not matches(archive, digest, expected_size):
-                errors.append(
-                    f"{url}: expected {expected_size} bytes and SHA-256 {digest}"
-                )
-                continue
-            archive.chmod(int(mode, 8))
-            archive.replace(target)
-            return
+    for url in urls:
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username:
+            raise ValueError(f"Invalid upstream HTTPS URL {url}")
+        if parsed.hostname == "github.com" and "/releases/download/" in parsed.path:
+            # GitHub redirects release downloads to short-lived signed URLs.
+            query = f"{parsed.query}&" if parsed.query else ""
+            url = parsed._replace(query=f"{query}nonce={time_ns()}").geturl()
+        try:
+            fetch_verified(target, url, digest)
+        except (subprocess.CalledProcessError, ValueError) as error:
+            errors.append(str(error))
+            continue
+        if target.stat().st_size != expected_size:
+            raise ValueError(f"{name}: expected {expected_size} bytes")
+        target.chmod(int(mode, 8))
+        return
     raise RuntimeError(f"{name} could not be acquired:\n" + "\n".join(errors))
 
 
@@ -206,6 +169,15 @@ def main() -> None:
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     group: str = args.group
+    name = f"{group}.tar"
+    expected = next(
+        digest
+        for digest, path in (
+            line.split()
+            for line in (root / "locks/inputs.sha256").read_text().splitlines()
+        )
+        if path == f"{group}/{name}"
+    )
     destination: Path = args.input.resolve() / group
     destination.mkdir(parents=True, exist_ok=True)
     entries = (root / f"locks/{group}-files.tsv").read_text().splitlines()
@@ -219,7 +191,7 @@ def main() -> None:
             fetch_workspace(entries, stage)
         else:
             fetch_files(group, entries, stage)
-        archive = Path(scratch) / f"{group}.tar"
+        archive = Path(scratch) / name
         subprocess.run(
             [
                 "tar",
@@ -239,6 +211,8 @@ def main() -> None:
             check=True,
             env={**os.environ, "LC_ALL": "C"},
         )
+        if sha256_file(archive) != expected:
+            raise ValueError(f"SHA-256 mismatch for reconstructed {group}/{name}")
         archive.replace(destination / archive.name)
 
 

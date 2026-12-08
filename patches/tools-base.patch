@@ -131,3 +131,22 @@ index 46b8866d..8dbfc12f 100644
  
  # IMPORTANT: This list of repos should always be kept up to date with the platforms defined above.
  use_repo(intellij, "intellij")
+
+Preserve ZIP timestamps when relocating service files and native libraries.
+Related upstream relocation issue: https://issuetracker.google.com/issues/357486889
+
+diff --git a/bazel/jarjar/rename_jar_resources.py b/bazel/jarjar/rename_jar_resources.py
+--- a/bazel/jarjar/rename_jar_resources.py
++++ b/bazel/jarjar/rename_jar_resources.py
+@@ -174,3 +174,4 @@
+                     # Write new content to new file name
+-                    dst_archive.writestr(shaded_entry_name, "\n".join(shaded_lines))
++                    dst_archive.writestr(zipfile.ZipInfo(shaded_entry_name, entry.date_time),
++                                         "\n".join(shaded_lines), compress_type=compression)
+                 elif native_library_prefix and entry_name.startswith("META-INF/native/") and not entry.is_dir():
+@@ -188,3 +189,4 @@
+                     # Write existing content to new file name
+-                    dst_archive.writestr(shaded_entry_name, src_archive.read(entry_name))
++                    dst_archive.writestr(zipfile.ZipInfo(shaded_entry_name, entry.date_time),
++                                         src_archive.read(entry_name), compress_type=compression)
+                 else:
