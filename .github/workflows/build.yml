@@ -91,7 +91,7 @@ jobs:
     needs: intellij
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: read
+      contents: write # Required to read the branch draft release.
     with:
       stage: native-host
 
@@ -103,7 +103,7 @@ jobs:
         abi: [x86, x86_64, armeabi-v7a, arm64-v8a]
     uses: ./.github/workflows/build-stage.yml
     permissions:
-      contents: read
+      contents: write # Required to read the branch draft release.
     with:
       stage: native
       abi: ${{ matrix.abi }}
