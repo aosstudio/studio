@@ -168,6 +168,10 @@ bazel() {
         --lockfile_mode=off --java_runtime_version=local_jdk --tool_java_runtime_version=local_jdk
         "--action_env=SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
         --java_language_version=25 --tool_java_language_version=25 "--repo_env=JAVA_HOME=$entry_jdk")
+    if [[ $1 == build ]]; then
+        # Drain multiplex workers before the batch JVM runs shutdown hooks.
+        options+=(--worker_quit_after_build)
+    fi
     local toolchain_home
     local version
     # A hostless file URI can crash Bazel's download progress callback.
