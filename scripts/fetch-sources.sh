@@ -44,17 +44,3 @@ while IFS=$'\t' read -r path commit url epoch archive; do
         verify_archive "$destination"
     fi
 done < "$root/locks/projects.tsv"
-
-jbr_revision=4af5e1194b7f34a396bd56f25eef17624eb60400
-filename="jbr-$jbr_revision.tar.gz"
-destination="$input/source/$filename"
-expect_digest "$filename"
-if [[ ! -f $destination ]]; then
-    curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
-        --proto '=https' --proto-redir '=https' --output "$scratch/$filename" \
-        "https://codeload.github.com/JetBrains/JetBrainsRuntime/tar.gz/$jbr_revision"
-    verify_archive "$scratch/$filename"
-    mv -- "$scratch/$filename" "$destination"
-else
-    verify_archive "$destination"
-fi

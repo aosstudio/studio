@@ -21,26 +21,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
-      - name: Check shell syntax
-        run: for script in scripts/*.sh; do bash -n "$script" || exit; done
+      - uses: ./build-common/actions/setup-python-lint
 
-      - name: Check shell scripts with ShellCheck
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends shellcheck
-          shellcheck scripts/*.sh
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-
-      - name: Check Python sources
-        run: |
-          python -m pip install --only-binary=:all: --require-hashes -r ci/lint-requirements.txt
-          python -m ruff format --check scripts
-          python -m ruff check scripts
-          python -m mypy --strict scripts/*.py
+      - name: Check sources
+        run: make check PYTHON=python
 
   upstream-sources:
     if: github.event_name == 'workflow_dispatch' && inputs.verify_upstream_sources
@@ -50,6 +36,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
 
       - name: Verify the upstream source archives
-        run: bash scripts/fetch-sources.sh
+        env:
+          PYTHONPATH: build-common/python
+        run: python scripts/fetch-inputs.py source

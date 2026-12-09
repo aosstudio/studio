@@ -4,10 +4,10 @@ feed=${1:?Missing SDK repository}
 sdk=${2:?Missing destination}
 stage=$(mktemp -d "$sdk/.install.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-unzip -q "$feed/aosstudio-build-tools-36.0.0-linux-x86_64.zip" -d "$stage"
-unzip -q "$feed/aosstudio-cmdline-tools-24.0-linux-x86_64.zip" -d "$stage"
+unzip -q "$feed/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip" -d "$stage"
+unzip -q "$feed/aosstudio-cmdline-tools-24.0-x86_64-linux-gnu.zip" -d "$stage"
 unzip -q "$feed/aosstudio-sdk-platform-37.0.zip" -d "$stage"
-unzip -q "$feed/aosstudio-platform-tools-37.0.0-linux-x86_64.zip" -d "$stage"
+unzip -q "$feed/aosstudio-platform-tools-37.0.0-x86_64-linux-gnu.zip" -d "$stage"
 mkdir "$sdk"/{build-tools,platforms,cmdline-tools}
 mv -- "$stage/build-tools" "$sdk/build-tools/36.0.0"
 mv -- "$stage/cmdline-tools" "$sdk/cmdline-tools/24.0"

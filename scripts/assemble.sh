@@ -71,7 +71,9 @@ sed '1s/width="128" height="128"/width="16" height="16"/' \
 rsvg-convert --output "$branding/artwork/aosstudio-splash.png" "$root/assets/logo.svg"
 (
     cd -- "$branding"
-    zip -q "$app/lib/resources.jar" "$descriptor" artwork/aosstudio.svg artwork/aosstudio-small.svg artwork/aosstudio-splash.png
+    files=("$descriptor" artwork/aosstudio.svg artwork/aosstudio-small.svg artwork/aosstudio-splash.png)
+    touch -d "@$epoch" -- "${files[@]}"
+    TZ=UTC zip -Xq "$app/lib/resources.jar" "${files[@]}"
 )
 # Rewriting the archive invalidates the IntelliJ index and its offset in the ZIP comment.
 zip -qd "$app/lib/resources.jar" __index__

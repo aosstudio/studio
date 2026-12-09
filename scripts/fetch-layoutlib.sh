@@ -25,27 +25,8 @@ if [[ ! -f $input/layoutlib/$archive ]]; then
         gzip -1n > "$scratch/$archive"
 fi
 
-font_repo=https://android.googlesource.com/platform/external/noto-fonts
-font_revision=ccb4a70ee63245e2f48b15d188e408427bc8616d
-while read -r filename origin; do
-    if [[ ! -f $input/layoutlib/$filename ]]; then
-        curl --fail --silent --show-error --retry 4 --connect-timeout 30 \
-            --proto '=https' "$font_repo/+/$font_revision/$origin?format=TEXT" |
-            base64 -d > "$scratch/$filename"
-    fi
-done <<'EOF'
-emoji-compat.LICENSE_OFL emoji-compat/LICENSE_OFL
-emoji-compat.LICENSE_UNICODE emoji-compat/LICENSE_UNICODE
-notosanshanifirohingya.NOTICE notosanshanifirohingya/NOTICE
-EOF
-
-while read -r digest path; do
-    [[ $path == layoutlib/* ]] || continue
-    filename=${path##*/}
-    if [[ -f $scratch/$filename ]]; then
-        printf '%s  %s\n' "$digest" "$scratch/$filename" | sha256sum --check --strict
-        mv -- "$scratch/$filename" "$input/$path"
-    else
-        printf '%s  %s\n' "$digest" "$input/$path" | sha256sum --check --strict
-    fi
-done < "$root/locks/inputs.sha256"
+if [[ -f $scratch/$archive ]]; then
+    awk -v path="layoutlib/$archive" -v source="$scratch/$archive" '$2 == path { print $1 "  " source }' \
+        "$root/locks/inputs.sha256" | sha256sum --check --strict
+    mv -- "$scratch/$archive" "$input/layoutlib/$archive"
+fi

@@ -1,0 +1,15 @@
+name: Clean Studio build cache
+
+on:
+  delete:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.event.ref_type == 'branch'
+    uses: aosstudio/build-common/.github/workflows/cleanup-build-cache.yml@7bb0e16e12600d77f496a1e4553cd9f9b83416f8
+    with:
+      project: Studio
+      concurrency-group: studio-build-refs/heads/${{ github.event.ref }}

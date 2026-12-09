@@ -9,6 +9,12 @@ on:
       abi:
         default: ''
         type: string
+      disk_swap_gib:
+        type: string
+        default: '24'
+      zram_gib:
+        type: string
+        default: '4'
 
 jobs:
   linux-x86_64:
@@ -16,74 +22,56 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       STAGE: ${{ inputs.stage }}
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
       ANDROID_ABI: ${{ inputs.abi }}
       # The native producer and consumer must agree on execroot paths.
       BUILD_RUN: out/runs/actions
-      CACHE_ARCHIVE: out/dist/studio-${{ inputs.stage }}-linux-x86_64.tar.zst
-      DIST_ARCHIVE: out/dist/aosstudio-linux-x86_64.tar.zst
+      CACHE_ARCHIVE: out/dist/studio-${{ inputs.stage }}-x86_64-linux-gnu.tar.zst
+      DIST_ARCHIVE: out/dist/aosstudio-x86_64-linux-gnu.tar.zst
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
 
       - name: Check the branch draft for this component
         id: cache
         if: inputs.stage == 'jbr' || inputs.stage == 'intellij'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/build-cache.sh lookup "$STAGE"
+        run: python scripts/build-cache.py lookup "$STAGE"
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: inputs.stage != 'jbr' && steps.cache.outputs.hit != 'true'
-        with:
-          python-version: '3.14'
-
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Download this run's locked inputs
         if: steps.cache.outputs.hit != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          version: '1.4.0'
+          pattern: ${{ inputs.stage == 'jbr' && 'studio-inputs-{source,bootstrap}.tar' || 'studio-inputs-*.tar' }}
+          path: out/incoming
+          merge-multiple: true
 
-      - name: Install host build and verification tools
+      - name: Restore the locked inputs
         if: steps.cache.outputs.hit != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            autoconf bison bubblewrap build-essential file jq libasound2-dev libdbus-1-dev \
-            libfontconfig1-dev libfreetype-dev libgl1 librsvg2-bin libwayland-dev libx11-dev \
-            libxext-dev libxi-dev libxkbcommon-dev libxml2-utils libxrandr-dev libxrender-dev \
-            libxt-dev pkg-config ripgrep unzip wayland-protocols x11-utils xvfb zip zstd
-          if ! bwrap --unshare-net --ro-bind / / /bin/true; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          fi
-
-      - name: Restore the locked inputs from GHCR
-        if: steps.cache.outputs.hit != 'true'
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          config="$RUNNER_TEMP/studio-ghcr.json"
-          printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
-            --username "$GITHUB_ACTOR" --password-stdin
-          groups=(source bootstrap)
-          if [[ "$STAGE" != jbr ]]; then
-            groups+=(layoutlib registries maven toolchains workspace overrides)
-          fi
-          for group in "${groups[@]}"; do
-            STUDIO_GHCR_CONFIG="$config" bash scripts/input-cache.sh restore "$group"
+          mkdir -p out/inputs out/dist
+          for archive in out/incoming/studio-inputs-*.tar; do
+            tar -xf "$archive" -C out/inputs
+            rm -- "$archive"
           done
-
-      - name: Prepare the offline workspace
-        if: steps.cache.outputs.hit != 'true'
-        run: |
-          mkdir -p out/dist
           df -h out
-          if [[ "$STAGE" == jbr ]]; then
-            scripts/cold.sh prepare-jbr "$BUILD_RUN"
-          else
-            scripts/cold.sh prepare "$BUILD_RUN"
-          fi
 
-      - name: Restore the cached JBR and IntelliJ SDK prerequisites
+      - name: Configure runner disk swap and zram
+        if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
+        env:
+          DISK_SWAP_GIB: ${{ inputs.disk_swap_gib }}
+          ZRAM_GIB: ${{ inputs.zram_gib }}
+        run: bash ci/configure-swap.sh "$DISK_SWAP_GIB" "$ZRAM_GIB"
+
+      - name: Download the cached JBR and IntelliJ SDK prerequisites
         if: inputs.stage != 'jbr' && steps.cache.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,36 +81,34 @@ jobs:
             groups+=(intellij)
           fi
           for group in "${groups[@]}"; do
-            archive="out/dist/studio-$group-linux-x86_64.tar.zst"
-            bash scripts/build-cache.sh fetch "$group" "$archive"
-            tar --zstd -xf "$archive" -C "$BUILD_RUN"
-            rm -- "$archive"
+            archive="out/dist/studio-$group-x86_64-linux-gnu.tar.zst"
+            python scripts/build-cache.py fetch "$group" "$archive"
           done
+
+      - name: Prepare the offline workspace
+        if: steps.cache.outputs.hit != 'true'
+        run: |
+          bash ci/run-debian.sh bash -ec '
+            if [[ "$1" == jbr ]]; then
+              scripts/cold.sh prepare-jbr "$2"
+            else
+              scripts/cold.sh prepare "$2"
+            fi
+            shopt -s nullglob
+            for archive in out/dist/studio-*-x86_64-linux-gnu.tar.zst; do
+              tar --zstd -xf "$archive" -C "$2"
+              rm -- "$archive"
+            done
+          ' bash "$STAGE" "$BUILD_RUN"
 
       - name: Build JBR
         if: inputs.stage == 'jbr' && steps.cache.outputs.hit != 'true'
         shell: bash
         run: |
-          scripts/cold.sh jbr "$BUILD_RUN"
-          tar -C "$BUILD_RUN" --exclude=jbr/images/jdk/lib/src.zip -cf - jbr/images/jdk |
-            zstd -T2 -o "$CACHE_ARCHIVE"
-
-      - name: Enable disk swap and zram for IntelliJ
-        if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
-        run: |
-          swap_file=$(mktemp "$PWD/out/.platform-swap.XXXXXXXX")
-          fallocate -l 24G "$swap_file"
-          sudo mkswap "$swap_file"
-          sudo swapon --priority 10 "$swap_file"
-
-          if ! sudo modprobe zram; then
-            sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
-            sudo modprobe zram
-          fi
-          zram_device=$(sudo zramctl --find --size 4G)
-          sudo mkswap "$zram_device"
-          sudo swapon --priority 100 "$zram_device"
-          swapon --show
+          bash ci/run-debian.sh bash -ec '
+            scripts/cold.sh jbr "$1"
+            bash scripts/package.sh jbr "$1" "$2"
+          ' bash "$BUILD_RUN" "$CACHE_ARCHIVE"
 
       - name: Build IntelliJ Platform
         if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
@@ -141,22 +127,25 @@ jobs:
           ) &
           diagnostics_pid=$!
           trap 'kill "$diagnostics_pid" 2>/dev/null || true; wait "$diagnostics_pid" 2>/dev/null || true' EXIT
-          scripts/cold.sh intellij "$BUILD_RUN"
-          tar -C "$BUILD_RUN" -cf - checkout/prebuilts/studio/intellij-sdk |
-            zstd -T2 -o "$CACHE_ARCHIVE"
+          bash ci/run-debian.sh bash -ec '
+            scripts/cold.sh intellij "$1"
+            bash scripts/package.sh intellij "$1" "$2"
+          ' bash "$BUILD_RUN" "$CACHE_ARCHIVE"
 
       - name: Save this component in the branch draft
         if: (inputs.stage == 'jbr' || inputs.stage == 'intellij') && steps.cache.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/build-cache.sh store "$STAGE" "$CACHE_ARCHIVE"
+        run: python scripts/build-cache.py store "$STAGE" "$CACHE_ARCHIVE"
 
       - name: Compile shared native generators
         if: inputs.stage == 'native-host'
         shell: bash
         run: |
-          scripts/cold.sh native "$BUILD_RUN" host
-          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o out/dist/studio-native-host.tar.zst
+          bash ci/run-debian.sh bash -eo pipefail -c '
+            scripts/cold.sh native "$1" host
+            tar -C "$1" -cf - native-cache | zstd -T2 -o out/dist/studio-native-host.tar.zst
+          ' bash "$BUILD_RUN"
 
       - name: Upload the shared native generator cache
         if: inputs.stage == 'native-host'
@@ -178,9 +167,11 @@ jobs:
         if: inputs.stage == 'native'
         shell: bash
         run: |
-          tar --zstd -xf out/dist/studio-native-host.tar.zst -C "$BUILD_RUN"
-          scripts/cold.sh native "$BUILD_RUN" "$ANDROID_ABI"
-          tar -C "$BUILD_RUN" -cf - native-cache | zstd -T2 -o "out/dist/studio-android-native-$ANDROID_ABI.tar.zst"
+          bash ci/run-debian.sh bash -eo pipefail -c '
+            tar --zstd -xf out/dist/studio-native-host.tar.zst -C "$1"
+            scripts/cold.sh native "$1" "$2"
+            tar -C "$1" -cf - native-cache | zstd -T2 -o "out/dist/studio-android-native-$2.tar.zst"
+          ' bash "$BUILD_RUN" "$ANDROID_ABI"
 
       - name: Upload the Android native cache
         if: inputs.stage == 'native'
@@ -199,26 +190,17 @@ jobs:
           path: out/dist
           merge-multiple: true
 
-      - name: Restore all four native caches
-        if: inputs.stage == 'studio'
-        run: |
-          for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
-            tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi.tar.zst" -C "$BUILD_RUN"
-          done
-
       - name: Build Android plugins and assemble AOSStudio
         if: inputs.stage == 'studio'
-        shell: bash
         run: |
-          scripts/cold.sh studio "$BUILD_RUN"
-          for directory in sdk ndk emulator system-images avds; do
-            package_path="$BUILD_RUN/AOSStudio/$directory"
-            if [[ -e "$package_path" || -L "$package_path" ]]; then
-              printf 'Unexpected component in the IDE archive: %s\n' "$directory" >&2
-              exit 1
-            fi
-          done
-          tar -C "$BUILD_RUN" -cf - AOSStudio | zstd -T2 -o "$DIST_ARCHIVE"
+          bash ci/run-debian.sh bash -ec '
+            for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
+              tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi.tar.zst" -C "$1"
+              rm -- "out/dist/studio-android-native-$abi.tar.zst"
+            done
+            scripts/cold.sh studio "$1"
+            bash scripts/package.sh studio "$1" "$2"
+          ' bash "$BUILD_RUN" "$DIST_ARCHIVE"
 
       - name: Upload AOSStudio package
         if: inputs.stage == 'studio'
@@ -232,38 +214,19 @@ jobs:
       - name: Verify the extracted package in Xvfb
         if: inputs.stage == 'studio'
         run: |
-          mkdir -p "$BUILD_RUN/acceptance"
-          tar --zstd -xf "$DIST_ARCHIVE" -C "$BUILD_RUN/acceptance"
-          scripts/cold.sh verify "$BUILD_RUN" "$BUILD_RUN/acceptance/AOSStudio"
+          bash ci/run-debian.sh bash -ec '
+            mkdir -p "$1/acceptance"
+            tar --zstd -xf "$2" -C "$1/acceptance"
+            scripts/cold.sh verify "$1" "$1/acceptance/AOSStudio"
+          ' bash "$BUILD_RUN" "$DIST_ARCHIVE"
 
-      - name: Publish nightly release
+      - name: Publish Nightly release
         if: inputs.stage == 'studio' && github.ref == 'refs/heads/main'
-        shell: bash
+        uses: ./build-common/actions/publish-nightly
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          test -s "$DIST_ARCHIVE"
-
-          tag=latest
-          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
-            --jq '.[] | select(.ref == "refs/tags/latest") | .ref')
-          if [[ -n "$ref" ]]; then
-            gh api --silent --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" \
-              -f "sha=$GITHUB_SHA" -F force=true
-          else
-            gh api --silent --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
-          fi
-
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "$DIST_ARCHIVE" --clobber
-            gh release edit "$tag" --draft=false --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          else
-            gh release create "$tag" "$DIST_ARCHIVE" --verify-tag --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          fi
+        with:
+          assets: ${{ env.DIST_ARCHIVE }}
 
       - name: Report final disk usage
         if: always() && steps.cache.outputs.hit != 'true'

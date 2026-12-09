@@ -1,45 +1,38 @@
 # Local Linux x86-64 build
 
-The build uses the public `studio-2026.2.2` manifest and the source revisions in `locks/projects.tsv`. It obtains upstream sources, published AOSStudio components, Ubuntu bootstrap packages, locked Bazel dependencies and qualified Linux Layoutlib and profiler files. Downloaded inputs are stored under `out/inputs/` and checked against `locks/inputs.sha256`.
+Studio builds from the public `studio-2026.2.2` manifest and the revisions in `locks/projects.tsv`. The separately installed SDK and the build-time JDK, R8, and NDK come from the locked AOSStudio releases. The Ubuntu OpenJDK packages in the bootstrap lock supply JDKs required by the source build. Debian supplies the build compiler and system libraries.
 
-Use an ext4 or other disk-backed build directory and a Linux host with Bubblewrap and unprivileged user namespaces. The build expects the host compiler, standard build and X11 development tools, Python, and `rsvg-convert` from Ubuntu's `librsvg2-bin` package. JBR also requires `libdbus-1-dev`, `libwayland-dev`, `libxkbcommon-dev` and `wayland-protocols` on Ubuntu. GUI verification uses the host's Xvfb and `xwininfo`.
-
-Fetch the locked inputs from the repository root. The file-set downloader verifies each file against its list in `locks/` before packing the archive.
+Use Linux x86-64 with Docker and a disk-backed checkout. Initialize the shared build submodule and fetch the verified inputs from the repository root.
 
 ```sh
-for group in sources binaries layoutlib registries; do
-    bash "scripts/fetch-$group.sh" || exit
-done
-for group in maven toolchains workspace overrides; do
-    python3 scripts/fetch-file-set.py "$group" out/inputs || exit
-done
-(cd out/inputs && sha256sum --check --strict ../../locks/inputs.sha256)
+git submodule update --init -- build-common
+make fetch
 ```
 
-Run the following commands from the repository root.
+Local and hosted builds use the same digest-pinned Debian 13 image. The wrapper installs Debian packages inside the container and reports their versions. It mounts the checkout at a fixed path so local and hosted builds use the same workspace layout. Bubblewrap isolates source preparation, compilation and GUI verification from the network.
 
 ```sh
-run="$PWD/out/runs/cold-linux-x86_64"
-scripts/cold.sh prepare "$run"
-scripts/cold.sh preflight "$run"
-scripts/cold.sh build "$run"
-scripts/cold.sh verify "$run"
+bash ci/run-debian.sh bash -ec '
+    run=out/runs/actions
+    archive=out/dist/aosstudio-x86_64-linux-gnu.tar.zst
+    scripts/cold.sh prepare "$run"
+    scripts/cold.sh preflight "$run"
+    scripts/cold.sh build "$run"
+    bash scripts/package.sh studio "$run" "$archive"
+    mkdir -p "$run/acceptance"
+    tar --zstd -xf "$archive" -C "$run/acceptance"
+    scripts/cold.sh verify "$run" "$run/acceptance/AOSStudio"
+'
 ```
 
-The offline builder checks the input archive digests before unpacking. Preflight configures JBR and checks the IntelliJ launcher action graph. After the newly built IntelliJ platform is exported, the builder checks the Android plugin action graph against that export before compiling the plugins.
+Preflight configures JBR and checks the IntelliJ action graph. The builder checks the Android plugin graph against the freshly built IntelliJ export before compiling the plugins. Logs and intermediate outputs remain under the run directory. Independent cold builds can reuse verified download inputs in separate checkouts while using the same relative run path.
 
-The build produces `AOSStudio/bin/aosstudio` inside the run directory. The application directory contains the IDE, its bundled plugins and JBR. Assembly omits JBR's `lib/src.zip` and separate debug files and uses the locked NDK's `llvm-strip` on the packaged ELF executables and shared libraries. The source archive and debug information remain available in the build outputs. SDK packages, the NDK, the host emulator and system images are installed separately as needed. The GUI test uses an empty X11 profile, the separately installed AOSStudio SDK 37, and the local SDK repository. Set `ANDROID_HOME` to an installed SDK and `AOSSTUDIO_SDK_REPOSITORY` to its repository URL when testing the development application outside the build sandbox. The development launcher defaults to an empty local repository.
+The Linux GNU archive contains the IDE, bundled plugins and JBR. JBR's source archive and detached debug files are excluded, and packaged ELF binaries are stripped. The locked IntelliJ source commit time sets the JBR source date, the branding JAR entry timestamps and the tar archive timestamps. JarJar preserves input timestamps when it renames gRPC resource entries. Archive entry order, owners and permissions are normalized. The SDK, NDK, emulator and system images are installed separately.
 
-Build and analysis logs remain in the run directory. Reuse of the prepared download inputs still allows a cold build because the runtime, IntelliJ and Android plugin compilation outputs are generated in the new run.
+GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK repository. To launch the built application outside the sandbox, run `AOSStudio/bin/aosstudio` from the product directory. Set `ANDROID_HOME` to an installed SDK and `AOSSTUDIO_SDK_REPOSITORY` to its repository URL if needed. See [Linux user paths](paths.md) for defaults.
 
-The manual GitHub Build fetches and verifies these same inputs on hosted runners and publishes each input cache group to GHCR. A second runner restores and checks each group. Enable `cache_only` to stop after this verification.
+The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
 
-A full Build runs independent JBR and IntelliJ jobs before building the Android plugins. Each job checks the branch's draft Release for its own archive. On a miss it builds from the locked sources offline and uploads the archive. Cache restores check the release asset's size and SHA-256.
+JBR and IntelliJ each have an independent branch draft Release asset. The shared client checks digests and handles multipart assets. To rebuild one, remove its archive or multipart manifest from the branch draft. A changed JBR requires a fresh IntelliJ export. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
 
-Remove `studio-intellij-linux-x86_64.tar.zst` from the branch draft to rebuild IntelliJ while reusing JBR. If a JBR input changes, remove both archives so IntelliJ is rebuilt with the new runtime. Changes limited to the Android plugins or application assembly can reuse both archives.
-
-The native host job builds the Protobuf code generators. Four Android jobs then run in parallel for `x86`, `x86_64`, `armeabi-v7a` and `arm64-v8a`. Each job builds the native outputs consumed by the Android plugins using the same Bazel configuration transition as the plugin build. The jobs transfer Bazel disk caches as Actions artifacts. The Studio job restores the caches, builds the remaining actions, uploads the assembled application, and verifies it in Xvfb.
-
-After verification passes on `main`, Build updates the `latest` tag and publishes `aosstudio-linux-x86_64.tar.zst` to the `Nightly build` prerelease.
-
-See [Linux user paths](paths.md) for the IDE profile, SDK and emulator defaults and the paths shared with Android Studio.
+Four Android ABI jobs consume the same Protobuf host generators. The final job restores their Bazel caches, compiles the Android plugins, packages Studio and uploads the archive before running the GUI check. A successful Build on `main` publishes `aosstudio-x86_64-linux-gnu.tar.zst` to the `latest` Nightly prerelease.
