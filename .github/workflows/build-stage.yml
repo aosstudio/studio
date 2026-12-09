@@ -10,11 +10,11 @@ on:
         default: ''
         type: string
       disk_swap_gib:
-        type: number
-        default: 24
+        type: string
+        default: '24'
       zram_gib:
-        type: number
-        default: 4
+        type: string
+        default: '4'
 
 jobs:
   linux-x86_64:

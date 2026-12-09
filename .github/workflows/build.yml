@@ -9,12 +9,12 @@ on:
         default: false
       intellij_swap_gib:
         description: IntelliJ runner disk swap in GiB
-        type: number
-        default: 24
+        type: string
+        default: '24'
       intellij_zram_gib:
         description: IntelliJ runner zram swap in GiB
-        type: number
-        default: 4
+        type: string
+        default: '4'
 
 permissions:
   contents: read
