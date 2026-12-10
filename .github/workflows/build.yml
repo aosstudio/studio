@@ -129,10 +129,10 @@ jobs:
         if: ${{ !inputs.cache_only && matrix.group == 'maven' && needs.plan.outputs.host_variants != '[]' }}
         run: |
           members=(
-            distdir/jna-5.17.0.jar
-            distdir/native-3.42.0-jb.1.jar
-            distdir/pty4j-0.13.12.jar
-            distdir/skiko-awt-runtime-all-0.150.1.jar
+            ./distdir/jna-5.17.0.jar
+            ./distdir/native-3.42.0-jb.1.jar
+            ./distdir/pty4j-0.13.12.jar
+            ./distdir/skiko-awt-runtime-all-0.150.1.jar
           )
           mkdir -p out/host-maven
           tar -xf out/inputs/maven/maven.tar -C out/host-maven -- "${members[@]}"
