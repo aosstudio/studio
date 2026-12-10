@@ -10,7 +10,7 @@ esac
 scratch=$(mktemp -d "$input/.layoutlib.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 
-archive=prebuilts-studio-layoutlib.tar.gz
+archive=layoutlib-java-resources.tar.gz
 if [[ ! -f $input/layoutlib/$archive ]]; then
     repo=https://android.googlesource.com/platform/prebuilts/studio/layoutlib
     revision=6903b3c1e61f18a3b89e1782be3fed20d8305196
@@ -18,10 +18,11 @@ if [[ ! -f $input/layoutlib/$archive ]]; then
     git init --bare --quiet "$scratch/git"
     git -C "$scratch/git" -c protocol.allow=never -c protocol.https.allow=always \
         fetch --quiet --depth=1 --no-tags --no-write-fetch-head "$repo" "$revision"
+    # Keep the platform BUILD files for Bazel and exclude the prebuilt host libraries.
     git -C "$scratch/git" archive --format=tar "$revision" -- \
         BUILD build.prop data/BUILD data/fonts data/framework_res.jar data/hyphen-data/BUILD \
-        data/icu data/keyboards data/layoutlib-extensions.jar data/layoutlib.jar data/linux \
-        data/mac/BUILD data/mac-arm/BUILD data/win/BUILD licenses/icu licenses/layoutlib.jar.txt licenses/linux |
+        data/icu data/keyboards data/layoutlib-extensions.jar data/layoutlib.jar data/linux/BUILD \
+        data/mac/BUILD data/mac-arm/BUILD data/win/BUILD licenses/icu licenses/layoutlib.jar.txt |
         gzip -1n > "$scratch/$archive"
 fi
 

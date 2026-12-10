@@ -29,10 +29,20 @@ Preflight configures JBR and checks the IntelliJ action graph. The builder check
 
 The Linux GNU archive contains the IDE, bundled plugins and JBR. JBR's source archive and detached debug files are excluded, and packaged ELF binaries are stripped. The locked IntelliJ source commit time sets the JBR source date, the branding JAR entry timestamps and the tar archive timestamps. JarJar preserves input timestamps when it renames gRPC resource entries. Archive entry order, owners and permissions are normalized. The SDK, NDK, emulator and system images are installed separately.
 
+The locked Layoutlib input provides Java classes and resources. Studio archives omit the prebuilt host JNI pair because it includes Adobe DNG SDK code. XML and Compose design previews require a source-built Layoutlib runtime with matching Java classes and native libraries.
+
 GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK repository. To launch the built application outside the sandbox, run `AOSStudio/bin/aosstudio` from the product directory. Set `ANDROID_HOME` to an installed SDK and `AOSSTUDIO_SDK_REPOSITORY` to its repository URL if needed. See [Linux user paths](paths.md) for defaults.
 
 The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
 
 JBR and IntelliJ each have an independent branch draft Release asset. The shared client checks digests and handles multipart assets. To rebuild one, remove its archive or multipart manifest from the branch draft. A changed JBR requires a fresh IntelliJ export. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
 
-Four Android ABI jobs consume the same Protobuf host generators. The final job restores their Bazel caches, compiles the Android plugins, packages Studio and uploads the archive before running the GUI check. A successful Build on `main` publishes `aosstudio-x86_64-linux-gnu.tar.zst` to the `latest` Nightly prerelease.
+Four Android ABI jobs consume the same Protobuf host generators. The Studio job restores their Bazel caches and compiles the Android plugins. For x86-64 glibc, it packages Studio and uploads the archive before the GUI check. A successful Build of this target on `main` publishes `aosstudio-x86_64-linux-gnu.tar.zst` to the `latest` Nightly prerelease.
+
+## Linux host candidates
+
+The manual Build defaults to `x86_64-linux-gnu`. Select `all` to build every supported Linux target, or select any combination of the four individual targets.
+
+The host matrix uses a shared IDE archive from the same Build run. The handoff omits JBR. The matrix builds JBR and selected host libraries in native Alpine for `x86_64-linux-musl` and `aarch64-linux-musl`, and in native Debian for `aarch64-linux-gnu`. The repack step selects the launcher architecture and installs the target host libraries. The JARs and all four Android device-side ABIs come from the shared build.
+
+The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. Layout preview, profiling, and a device mirroring session require additional runtime coverage before publication.

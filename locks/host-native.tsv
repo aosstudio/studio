@@ -1,0 +1,14 @@
+3649f1edbe887877f665c759351dc29154600afa59fbedb7378d33782b360bba	jna-5.17.0.tar.gz	https://codeload.github.com/java-native-access/jna/tar.gz/695ae749e7bfd92f88324147c5d96b7129efec3e
+faf712000626ee642c7b5bf2011d8af6042f94c988782c18a172d4dd35b9c34f	pty4j-0.13.12.tar.gz	https://codeload.github.com/JetBrains/pty4j/tar.gz/fa41cf03a28185110ed47053375d9d869f437a3a
+14961864899e31b31997fe42b2ffa7a4f4189bd5efb84d0fd7a6aeaecaad51ca	sqlite/NativeDB.c	https://raw.githubusercontent.com/JetBrains/intellij-community/b9796682c031873c7b51de3f9d61147143737df6/platform/sqlite/sqlite/NativeDB.c
+61878c6688e3d5e3608cb043a7fd2bfd167ef1db58518be0152382709ac0ec43	sqlite/NativeDB.h	https://raw.githubusercontent.com/JetBrains/intellij-community/b9796682c031873c7b51de3f9d61147143737df6/platform/sqlite/sqlite/NativeDB.h
+d6fd08f425763673846a6b7f3635c1e73d8d66d575585460c9bf62ea814f1230	sqlite/sqlite3.c	https://raw.githubusercontent.com/JetBrains/intellij-community/b9796682c031873c7b51de3f9d61147143737df6/platform/sqlite/sqlite/sqlite3.c
+1184605a375f9ccabd6efb340a3b82baf5bdd0aa1ba77e7132df35c58839b5d4	sqlite/sqlite3.h	https://raw.githubusercontent.com/JetBrains/intellij-community/b9796682c031873c7b51de3f9d61147143737df6/platform/sqlite/sqlite/sqlite3.h
+9d2fb5486fb01736be44c224703b3200ae9d3657d8aeb75382d7d15ccb25e41f	skiko-0.150.1.tar.gz	https://codeload.github.com/JetBrains/skiko/tar.gz/3956e988e6e93eaf1ee985d725049443e7845807
+9fb639f5ddfb1741ca46a6c4b05472b0c3f67c7f74f1e46a1ceda5224deec1ab	skia-m150.tar.gz	https://codeload.github.com/JetBrains/skia/tar.gz/1f14f1166a847cb0e148f981600bf1e3e6ca6e46
+ca10c422ebd4bf9f2cc469bafec4d5606eed3db0db7cbe21cb5232249ac0fe68	wuffs/wuffs-v0.3.c	https://raw.githubusercontent.com/google/wuffs-mirror-release-c/e3f919ccfe3ef542cfc983a82146070258fb57f8/release/c/wuffs-v0.3.c
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30	wuffs/LICENSE	https://raw.githubusercontent.com/google/wuffs-mirror-release-c/e3f919ccfe3ef542cfc983a82146070258fb57f8/LICENSE
+087975b663fb5e5c0fd0ff9aac7f9fd5a0fada72f8d1f65b6bd8fcfd3a388359	vma/vk_mem_alloc.h	https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/a6bfc237255a6bac1513f7c1ebde6d8aed6b5191/include/vk_mem_alloc.h
+cdb520614db3ec62e667ece01e64e6afa21948fa51e85e748b1494597a7be907	vma/LICENSE	https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/a6bfc237255a6bac1513f7c1ebde6d8aed6b5191/LICENSE.txt
+733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1	ffmpeg-7.1.1.tar.xz	https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+2506ed28e711176edf3b0f69e1c8093a6082b4d3368bac3c35490c3ae0e3bc0f	ffmpeg/log_callback.h	https://raw.githubusercontent.com/bytedeco/javacpp-presets/1.5.12/ffmpeg/src/main/resources/org/bytedeco/ffmpeg/include/log_callback.h
