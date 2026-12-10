@@ -118,6 +118,8 @@ jobs:
       - name: Build IntelliJ Platform
         if: inputs.stage == 'intellij' && steps.cache.outputs.hit != 'true'
         shell: bash
+        env:
+          BUILD_JOBS: '2'
         run: |
           # TODO: Remove periodic diagnostics after identifying the hosted build failure.
           (
