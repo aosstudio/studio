@@ -1,0 +1,62 @@
+Remove the Adobe DNG SDK from Linux Layoutlib.
+
+Skia drops the RAW decoder. Link Expat directly for Skia XML parsing.
+diff --git a/frameworks/base/core/jni/Android.bp b/frameworks/base/core/jni/Android.bp
+index 0ccbfb62f..a922f03e7 100644
+--- a/frameworks/base/core/jni/Android.bp
++++ b/frameworks/base/core/jni/Android.bp
+@@ -518,10 +518,10 @@ cc_library_shared {
+                 "libbase",
+                 "libbinary_parse",
+                 "libcutils",
+-                "libdng_sdk",
+                 "libft2",
+                 "libharfbuzz_ng",
+                 "libhwui",
++                "libexpat",
+                 "libicui18n",
+                 "libicuuc",
+                 "libicuuc_stubdata",
+diff --git a/external/skia/Android.bp b/external/skia/Android.bp
+index ce54d9d..85d92ce 100644
+--- a/external/skia/Android.bp
++++ b/external/skia/Android.bp
+@@ -344,11 +344,6 @@ cc_defaults {
+                 "libcrabbyavif_ffi",
+             ],
+         },
+-        host_linux: {
+-            static_libs: [
+-                "libdng_sdk",
+-            ],
+-        },
+         darwin: {
+             host_ldlibs: [
+                 "-framework AppKit",
+diff --git a/external/skia/Android.gen.bp b/external/skia/Android.gen.bp
+index 199002e..73ca68e 100644
+--- a/external/skia/Android.gen.bp
++++ b/external/skia/Android.gen.bp
+@@ -2224,7 +2224,6 @@ filegroup {
+ filegroup {
+     name: "libskia_linux_srcs",
+     srcs: [
+-        "src/codec/SkRawCodec.cpp",
+           "src/ports/SkLog_stdio.cpp",
+           "src/ports/SkOSFile_posix.cpp",
+     ],
+diff --git a/external/skia/linux/include/config/SkUserConfig.h b/external/skia/linux/include/config/SkUserConfig.h
+index c5b050e..ab8c490 100644
+--- a/external/skia/linux/include/config/SkUserConfig.h
++++ b/external/skia/linux/include/config/SkUserConfig.h
+@@ -35,10 +35,6 @@
+ #define SK_CODEC_DECODES_PNG_WITH_RUST
+ #endif
+
+-#ifndef SK_CODEC_DECODES_RAW
+-#define SK_CODEC_DECODES_RAW
+-#endif
+-
+ #ifndef SK_CODEC_DECODES_WBMP
+ #define SK_CODEC_DECODES_WBMP
+ #endif

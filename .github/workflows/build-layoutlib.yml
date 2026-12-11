@@ -1,0 +1,80 @@
+name: Build Layoutlib
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        required: true
+        type: string
+
+jobs:
+  linux-x86_64:
+    name: Build Layoutlib ${{ inputs.component }}
+    runs-on: ubuntu-26.04
+    env:
+      COMPONENT: ${{ inputs.component }}
+      ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || 'studio-layoutlib-common.tar.zst' }}
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - uses: ./build-common/actions/setup-oras
+        if: inputs.component == 'common'
+
+      - name: Restore the source-built JBR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out/layoutlib/runtime
+          archive=out/layoutlib/studio-jbr-x86_64-linux-gnu.tar.zst
+          python scripts/build-cache.py fetch jbr "$archive"
+          tar --zstd -xf "$archive" -C out/layoutlib/runtime
+          rm -- "$archive"
+
+      - name: Prepare the locked AOSP source and public inputs
+        run: |
+          bash scripts/prepare-layoutlib-source.sh "$COMPONENT" out/layoutlib/source
+          if [[ "$COMPONENT" == common ]]; then
+            python scripts/prepare-layoutlib-java.py out/layoutlib/source out/layoutlib/inputs
+          fi
+          df -h out
+
+      - name: Configure swap for the Java build
+        if: inputs.component == 'common'
+        run: bash ci/configure-swap.sh 24 4
+
+      - name: Compile without network access
+        shell: bash
+        run: |
+          bash ci/run-debian.sh bash -ec '
+            bash scripts/build-layoutlib.sh "$1" out/layoutlib/source \
+              out/layoutlib/build out/layoutlib/runtime/jbr/images/jdk
+            bash scripts/package.sh "layoutlib-$1" out/layoutlib/build "out/layoutlib/$2"
+          ' bash "$COMPONENT" "$ARCHIVE"
+
+      - name: Upload the Layoutlib component
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/layoutlib/${{ env.ARCHIVE }}
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Upload the Layoutlib build logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-layoutlib-${{ inputs.component }}-logs
+          path: |
+            out/layoutlib/build/error.log
+            out/layoutlib/build/soong.log
+            out/layoutlib/build/${{ inputs.component }}-build.log
+          overwrite: true

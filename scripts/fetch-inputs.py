@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from base64 import b64decode
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -93,10 +94,13 @@ def fetch_group(group: str, inputs: Path, locks: dict[str, str]) -> list[str]:
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("group", choices=(*GROUPS, "all"))
+    parser.add_argument("group", choices=(*GROUPS, "host-native", "host-sdk", "all"))
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--host", help="Linux host triplet for the verification SDK")
     args = parser.parse_args()
+    if args.host and args.group != "host-sdk":
+        parser.error("--host is only used with host-sdk")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
     fs_type = subprocess.check_output(
@@ -104,15 +108,39 @@ def main() -> None:
     ).strip()
     if fs_type in {"tmpfs", "ramfs"}:
         raise ValueError(f"Use a disk-backed path for {inputs}")
-    locks = {
-        path: digest
-        for digest, path in (
-            line.split()
-            for line in (ROOT / "locks/inputs.sha256").read_text().splitlines()
-        )
-    }
-    groups = tuple(GROUPS) if args.group == "all" else (args.group,)
-    paths = [path for group in groups for path in fetch_group(group, inputs, locks)]
+    paths = []
+    if args.group == "host-native":
+        for line in (ROOT / "locks/host-native.tsv").read_text().splitlines():
+            digest, path, url = line.split("\t")
+            fetch_verified(inputs / path, url, digest)
+            paths.append(path)
+    elif args.group == "host-sdk":
+        if not args.host or not re.fullmatch(
+            r"(aarch64|x86_64)-linux-(gnu|musl)", args.host
+        ):
+            parser.error("host-sdk requires a Linux --host triplet")
+        for line in (ROOT / "locks/host-sdk.tsv").read_text().splitlines():
+            triplet, name, digest = line.split("\t")
+            if triplet == args.host:
+                path = f"release/{name}"
+                fetch_verified(
+                    inputs / path,
+                    f"https://github.com/aosstudio/sdk/releases/download/latest/{name}",
+                    digest,
+                )
+                paths.append(path)
+        if len(paths) != 1:
+            raise ValueError(f"Expected one SDK release lock for {args.host}")
+    else:
+        locks = {
+            path: digest
+            for digest, path in (
+                line.split()
+                for line in (ROOT / "locks/inputs.sha256").read_text().splitlines()
+            )
+        }
+        groups = tuple(GROUPS) if args.group == "all" else (args.group,)
+        paths = [path for group in groups for path in fetch_group(group, inputs, locks)]
     if args.archive:
         archive = args.archive.resolve()
         archive.parent.mkdir(parents=True, exist_ok=True)

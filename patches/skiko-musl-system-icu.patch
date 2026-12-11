@@ -1,0 +1,19 @@
+Use Alpine's system ICU and the integer null value for XRandR's CRTC ID.
+Upstream: https://github.com/JetBrains/compose-multiplatform/issues/4001
+
+--- a/skiko/src/jvmMain/cpp/common/icu/Unicode.cc
++++ b/skiko/src/jvmMain/cpp/common/icu/Unicode.cc
+@@ -2 +2 @@
+-#include "third_party/externals/icu/source/common/unicode/uchar.h"
++#include <unicode/uchar.h>
+--- a/skiko/src/awtMain/cpp/linux/drawlayer.cc
++++ b/skiko/src/awtMain/cpp/linux/drawlayer.cc
+@@ -131,7 +131,7 @@
+         for (int i = 0; i < res->ncrtc; i++)
+         {
+             XRROutputInfo * output_info = XRRGetOutputInfoDynamic(display, res, res->outputs[i]);
+-            if (output_info->connection || output_info->crtc == NULL) {
++            if (output_info->connection || output_info->crtc == None) {
+                 XRRFreeOutputInfoDynamic(output_info);
+                 continue;
+             }

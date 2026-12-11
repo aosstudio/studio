@@ -23,7 +23,7 @@ fi
 checkout="$run/checkout"
 deps="$run/dependencies"
 host="$deps/ubuntu"
-jdk25="$host/usr/lib/jvm/java-25-openjdk-amd64"
+jdk25="${BOOT_JDK:-$host/usr/lib/jvm/java-25-openjdk-amd64}"
 jbr="$run/jbr/images/jdk"
 jbr_source=source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
 sdk="$checkout/prebuilts/studio/sdk/linux"
@@ -60,14 +60,19 @@ prepare_jbr() {
     local package
     (
         cd -- "$input"
-        awk -v source="$jbr_source" '$2 == source || $2 ~ /^ubuntu\/boot\/openjdk-25-/' \
+        awk -v source="$jbr_source" -v boot="${BOOT_JDK:-}" \
+            '$2 == source || (boot == "" && $2 ~ /^ubuntu\/boot\/openjdk-25-/)' \
             "$root/locks/inputs.sha256" | sha256sum --check --strict --quiet
     )
-    mkdir -p "$run/logs" "$host" "$run/jbr-source"
-    for package in "$input"/ubuntu/boot/openjdk-25-*.deb; do
-        dpkg-deb -x "$package" "$host"
-    done
-    relocate_host_jdks
+    mkdir -p "$run/logs" "$run/jbr-source"
+    if [[ -z ${BOOT_JDK:-} ]]; then
+        mkdir -p "$host"
+        for package in "$input"/ubuntu/boot/openjdk-25-*.deb; do
+            dpkg-deb -x "$package" "$host"
+        done
+        relocate_host_jdks
+    fi
+    "$jdk25/bin/java" -version
     tar -xzf "$input/$jbr_source" --strip-components=1 -C "$run/jbr-source"
 }
 
@@ -101,7 +106,7 @@ prepare() {
         tar -xzf "$deps/distdir/bazel-skylib-1.6.1.tar.gz" -C "$skylib" MODULE.bazel WORKSPACE
         local layoutlib="$checkout/prebuilts/studio/layoutlib"
         mkdir -p "$layoutlib/licenses/fonts"
-        tar -xzf "$input/layoutlib/prebuilts-studio-layoutlib.tar.gz" -C "$layoutlib"
+        tar -xzf "$input/layoutlib/layoutlib-java-resources.tar.gz" -C "$layoutlib"
         install -m 644 -- "$input/layoutlib/"{emoji-compat.LICENSE_OFL,emoji-compat.LICENSE_UNICODE,notosanshanifirohingya.NOTICE} \
             "$layoutlib/licenses/fonts/"
         while IFS=$'\t' read -r path commit url epoch archive; do
@@ -222,12 +227,17 @@ check_graph() {
 }
 
 configure_jbr() {
+    local -a configure_build=()
+    if [[ -n ${BOOT_JDK:-} ]]; then
+        # In containers on WSL, use the native compiler triplet for the Linux userspace.
+        configure_build+=(--build="$(gcc -dumpmachine)")
+    fi
     mkdir -p "$run/jbr"
     (
         cd -- "$run/jbr"
         bash "$run/jbr-source/configure" --with-boot-jdk="$jdk25" --with-debug-level=release \
             --with-version-opt=aosstudio --disable-warnings-as-errors --disable-javac-server \
-            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio
+            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio "${configure_build[@]}"
     ) 2>&1 | tee "$run/logs/jbr-configure.log"
 }
 

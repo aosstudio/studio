@@ -1,0 +1,22 @@
+java_genrule_host {
+    name: "lint-classpath",
+    srcs: [
+        "cmdline-tools/lib/analysis/*.jar",
+        "cmdline-tools/lib/lint/*.jar",
+        "cmdline-tools/lib/shared/*.jar",
+    ],
+    out: ["lint-classpath.jar"],
+    tools: ["merge_zips"],
+    cmd: "$(location merge_zips) -j -ignore-duplicates -stripFile 'META-INF/*.SF' -stripFile 'META-INF/*.DSA' $(out) $(in)",
+}
+
+java_import_host {
+    name: "lint_api",
+    jars: [":lint-classpath"],
+}
+
+java_binary_host {
+    name: "lint",
+    main_class: "com.android.tools.lint.Main",
+    static_libs: ["lint_api"],
+}

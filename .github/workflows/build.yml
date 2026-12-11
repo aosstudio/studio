@@ -3,6 +3,26 @@ name: Build
 on:
   workflow_dispatch:
     inputs:
+      all:
+        description: Build all supported targets
+        type: boolean
+        default: false
+      x86_64-linux-gnu:
+        description: Linux x86-64 with glibc
+        type: boolean
+        default: true
+      x86_64-linux-musl:
+        description: Linux x86-64 with musl
+        type: boolean
+        default: false
+      aarch64-linux-gnu:
+        description: Linux ARM64 with glibc
+        type: boolean
+        default: false
+      aarch64-linux-musl:
+        description: Linux ARM64 with musl
+        type: boolean
+        default: false
       cache_only:
         description: Fetch and verify locked inputs and warm the download cache
         type: boolean
@@ -23,13 +43,50 @@ concurrency:
   group: studio-build-${{ github.ref }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-26.04
+    outputs:
+      build_gnu: ${{ steps.select.outputs.build_gnu }}
+      host_variants: ${{ steps.select.outputs.host_variants }}
+      input_groups: ${{ steps.select.outputs.input_groups }}
+    steps:
+      - name: Select build targets
+        id: select
+        env:
+          DISPATCH_INPUTS: ${{ toJSON(inputs) }}
+          CACHE_ONLY: ${{ inputs.cache_only }}
+        run: |
+          build_gnu=$(jq -r '.all == true or .["x86_64-linux-gnu"] == true' <<< "$DISPATCH_INPUTS")
+          host_variants=$(jq -c --argjson inputs "$DISPATCH_INPUTS" '
+            [to_entries[] | .key as $host
+              | select($inputs.all == true or $inputs[$host] == true)
+              | {host: $host, runner: .value}]
+          ' <<'JSON'
+          {
+            "x86_64-linux-musl": "ubuntu-26.04",
+            "aarch64-linux-gnu": "ubuntu-26.04-arm",
+            "aarch64-linux-musl": "ubuntu-26.04-arm"
+          }
+          JSON
+          )
+          groups=(source bootstrap layoutlib registries maven toolchains workspace overrides)
+          if [[ "$CACHE_ONLY" == true || "$host_variants" != '[]' ]]; then
+            groups+=(host-native)
+          elif [[ "$build_gnu" != true ]]; then
+            printf '%s\n' '::error::Select at least one Studio build target'
+            exit 1
+          fi
+          printf 'build_gnu=%s\nhost_variants=%s\ninput_groups=%s\n' \
+            "$build_gnu" "$host_variants" "$(jq -cn '$ARGS.positional' --args "${groups[@]}")" >> "$GITHUB_OUTPUT"
+
   inputs:
     name: Fetch locked ${{ matrix.group }} inputs
+    needs: plan
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        group: [source, bootstrap, layoutlib, registries, maven, toolchains, workspace, overrides]
+        group: ${{ fromJSON(needs.plan.outputs.input_groups) }}
     permissions:
       contents: read
       packages: write
@@ -68,6 +125,28 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+      - name: Extract the host runtime JARs from the verified Maven inputs
+        if: ${{ !inputs.cache_only && matrix.group == 'maven' && needs.plan.outputs.host_variants != '[]' }}
+        run: |
+          members=(
+            ./distdir/jna-5.17.0.jar
+            ./distdir/native-3.42.0-jb.1.jar
+            ./distdir/pty4j-0.13.12.jar
+            ./distdir/skiko-awt-runtime-all-0.150.1.jar
+          )
+          mkdir -p out/host-maven
+          tar -xf out/inputs/maven/maven.tar -C out/host-maven -- "${members[@]}"
+          tar -cf out/studio-inputs-host-maven.tar -C out/host-maven -- "${members[@]}"
+
+      - name: Upload the host runtime JARs
+        if: ${{ !inputs.cache_only && matrix.group == 'maven' && needs.plan.outputs.host_variants != '[]' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/studio-inputs-host-maven.tar
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
   jbr:
     needs: inputs
     if: github.ref_type == 'branch' && !inputs.cache_only
@@ -86,6 +165,19 @@ jobs:
       stage: intellij
       disk_swap_gib: ${{ inputs.intellij_swap_gib }}
       zram_gib: ${{ inputs.intellij_zram_gib }}
+
+  layoutlib:
+    needs: jbr
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [common, native]
+    uses: ./.github/workflows/build-layoutlib.yml
+    permissions:
+      contents: write # Required to read the branch draft release.
+      packages: write
+    with:
+      component: ${{ matrix.component }}
 
   native-host:
     needs: intellij
@@ -109,9 +201,101 @@ jobs:
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: native
+    needs: [plan, native, layoutlib]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
     with:
       stage: studio
+      package_gnu: ${{ needs.plan.outputs.build_gnu == 'true' }}
+      package_shared: ${{ needs.plan.outputs.host_variants != '[]' }}
+
+  studio-host-variants:
+    name: Assemble Studio candidate for ${{ matrix.host }}
+    needs: [plan, studio]
+    if: needs.plan.outputs.host_variants != '[]'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.host_variants) }}
+    env:
+      HOST_TRIPLET: ${{ matrix.host }}
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Download the shared IDE and host build inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-*.tar}'
+          path: out/incoming
+          merge-multiple: true
+
+      - name: Restore inputs and fetch the target verification SDK
+        run: |
+          mkdir -p out/inputs out/dist out/runs/actions
+          tar -xf out/incoming/studio-inputs-source.tar -C out/inputs -- \
+            source/tools-idea.tar.gz source/tools-adt-idea.tar.gz \
+            source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
+          tar -xf out/incoming/studio-inputs-host-native.tar -C out/inputs
+          tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
+          rm -- out/incoming/studio-inputs-{source,host-native,host-maven}.tar
+          python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
+
+      - name: Compile the native JBR and host libraries
+        run: |
+          bash ci/run-native.sh "$HOST_TRIPLET" out bash -ec '
+            bash ci/build-host-jbr.sh "$1"
+            rm -rf -- out/runs/actions/jbr out/runs/actions/jbr-source
+            bash scripts/build-host-natives.sh "$1" out/inputs out/host-native
+            bash scripts/build-host-ffmpeg.sh "$1" out/inputs out/incoming/studio-shared.tar.zst out/host-native
+          ' bash "$HOST_TRIPLET"
+
+      - name: Repack the shared IDE with the host libraries
+        run: |
+          bash scripts/stage-linux-variant.sh "$HOST_TRIPLET" \
+            out/incoming/studio-shared.tar.zst out/host-native \
+            "out/dist/studio-jbr-$HOST_TRIPLET.tar.zst" out/runs/actions/AOSStudio
+          bash scripts/package.sh studio out/runs/actions "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst"
+          rm -rf -- out/runs/actions/AOSStudio
+
+      - name: Upload the candidate package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/dist/studio-candidate-${{ matrix.host }}.tar.zst
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Verify the candidate welcome window and native runtimes
+        run: |
+          bash ci/run-native.sh "$HOST_TRIPLET" out bash -ec '
+            run=out/runs/actions
+            sdk="$run/checkout/prebuilts/studio/sdk/linux"
+            mkdir -p "$sdk" "$run/dependencies" "$run/acceptance"
+            tar -xzf "out/inputs/release/aosstudio-sdk-37.0-$1.tar.gz" -C "$run/dependencies"
+            bash scripts/install-sdk.sh "$run/dependencies/feed" "$sdk" "$1"
+            tar --zstd -xf "out/dist/studio-candidate-$1.tar.zst" -C "$run/acceptance"
+            bash scripts/verify-linux-variant.sh "$PWD/$run/acceptance/AOSStudio" "$PWD/$run"
+          ' bash "$HOST_TRIPLET"
+
+      - name: Upload candidate build and GUI logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-candidate-${{ matrix.host }}-logs
+          path: |
+            out/runs/actions/logs
+            out/runs/actions/gui.*/studio.log
+            out/runs/actions/gui.*/xvfb.log
+            out/runs/actions/gui.*/windows
+          overwrite: true

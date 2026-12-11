@@ -2,11 +2,11 @@
 set -euo pipefail
 export LC_ALL=C TZ=UTC
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-component=${1:?Expected jbr, intellij or studio}
+component=${1:?Supply the component to package}
 run=${2:?Expected a build run}
 archive=${3:?Expected an output archive}
+layoutlib_native=${4:-}
 epoch=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
-[[ $epoch =~ ^[0-9]+$ ]]
 
 options=()
 case $component in
@@ -15,18 +15,39 @@ case $component in
         options+=(--exclude=jbr/images/jdk/lib/src.zip)
         ;;
     intellij) member=checkout/prebuilts/studio/intellij-sdk ;;
-    studio)
+    layoutlib-common|layoutlib-native)
+        member=${component#layoutlib-}
+        read -r epoch < "$root/locks/layoutlib-source-date-epoch"
+        ;;
+    studio|studio-shared)
         member=AOSStudio
-        for component in sdk ndk emulator system-images avds; do
-            path="$run/$member/$component"
+        for bundled in sdk ndk emulator system-images avds; do
+            path="$run/$member/$bundled"
             if [[ -e $path || -L $path ]]; then
                 printf 'Unexpected component in the IDE archive %s\n' "$path" >&2
                 exit 1
             fi
         done
+        # Old assembled trees can still contain the upstream DNG-linked Layoutlib pair.
+        layoutlib=AOSStudio/plugins/design-tools
+        if [[ $component == studio && -n $layoutlib_native ]]; then
+            for library in layoutlib_jni.so libandroid_runtime.so; do
+                cmp -- "$layoutlib_native/$library" "$run/$layoutlib/resources/layoutlib/data/linux/lib64/$library"
+                cmp -- "$layoutlib_native/$library.txt" "$run/$layoutlib/licenses/$library.txt"
+            done
+        else
+            options+=(
+                --exclude="$layoutlib/resources/layoutlib/data/linux/lib64/"{layoutlib_jni.so,libandroid_runtime.so}
+                --exclude="$layoutlib/licenses/"{layoutlib_jni.so,libandroid_runtime.so}.txt
+            )
+        fi
+        if [[ $component == studio-shared ]]; then
+            options+=(--exclude=AOSStudio/jbr)
+        fi
         ;;
     *) exit 2 ;;
 esac
+[[ $epoch =~ ^[0-9]+$ ]]
 
 mkdir -p -- "$(dirname -- "$archive")"
 temporary=$(mktemp "${archive}.XXXXXXXX")
