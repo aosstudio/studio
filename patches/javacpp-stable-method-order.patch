@@ -1,0 +1,56 @@
+Use a stable signature order when JavaCPP generates JNI bindings.
+
+Reflection does not define the order of declared methods between JVM runs.
+Include the full signature so overloads also have a stable order.
+
+Related upstream changes
+https://github.com/bytedeco/javacpp/pull/727
+https://github.com/bytedeco/javacpp/pull/784
+
+--- a/Generator.java
++++ b/Generator.java
+@@ -41,4 +41,5 @@
+ import java.nio.charset.Charset;
+ import java.util.Arrays;
++import java.util.Comparator;
+ import java.util.Iterator;
+ import java.util.LinkedHashMap;
+@@ -2060,4 +2061,10 @@
+     }
+
++    private static Method[] sortedDeclaredMethods(Class<?> type) {
++        Method[] methods = type.getDeclaredMethods();
++        Arrays.sort(methods, Comparator.comparing(Method::toString));
++        return methods;
++    }
++
+     boolean methods(Class<?> cls) {
+         if (!Loader.checkPlatform(cls, properties)) {
+@@ -2086,5 +2093,5 @@
+         }
+
+-        Method[] methods = cls.getDeclaredMethods();
++        Method[] methods = sortedDeclaredMethods(cls);
+         MethodInformation[] methodInfos = new MethodInformation[methods.length];
+         for (int i = 0; i < methods.length; i++) {
+@@ -2094,5 +2101,5 @@
+         while (c != null && c != Object.class && !Modifier.isAbstract(cls.getModifiers())) {
+             // consider non-duplicate virtual functions from superclasses as well, unless abstract anyway
+-            for (Method m : c.getDeclaredMethods()) {
++            for (Method m : sortedDeclaredMethods(c)) {
+                 if (m.isAnnotationPresent(Virtual.class) && m.getAnnotation(Virtual.class).subclasses()) {
+                     boolean found = false;
+@@ -3711,5 +3718,5 @@
+         boolean noReturnGetter = false;
+         Method pairedMethod = null;
+-        for (Method method2 : info.cls.getDeclaredMethods()) {
++        for (Method method2 : sortedDeclaredMethods(info.cls)) {
+             MethodInformation info2 = annotationCache.get(method2);
+             if (info2 == null) {
+@@ -4386,5 +4393,5 @@
+             prefix = type.getName();
+         } else if (FunctionPointer.class.isAssignableFrom(type)) {
+-            Method[] functionMethods = functionMethods(type, type.getDeclaredMethods(), null);
++            Method[] functionMethods = functionMethods(type, sortedDeclaredMethods(type), null);
+             String[] prefixSuffix = cppFunctionTypeName(functionMethods);
+             if (prefixSuffix != null) {
