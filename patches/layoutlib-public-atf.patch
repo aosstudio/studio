@@ -1,0 +1,55 @@
+Use the public Apache-2.0 Accessibility Test Framework 4.1.1.
+
+Keep the public View-based accessibility hierarchy builder.
+diff --git a/frameworks/layoutlib/Android.bp b/frameworks/layoutlib/Android.bp
+--- a/frameworks/layoutlib/Android.bp
++++ b/frameworks/layoutlib/Android.bp
+@@ -25,12 +25,24 @@
+     default_applicable_licenses: ["Android-Apache-2.0"],
+ }
+
++license {
++    name: "aosstudio_layoutlib_atf_license",
++    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
++    license_text: ["atf-4.1.1.LICENSE"],
++}
++
++java_import_host {
++    name: "aosstudio-layoutlib-atf",
++    jars: ["atf-4.1.1.jar"],
++    licenses: ["aosstudio_layoutlib_atf_license"],
++}
++
+ java_genrule_host {
+     name: "temp_layoutlib",
+     tools: ["layoutlib_create"],
+     out: ["temp_layoutlib.jar"],
+     srcs: [
+-        ":atf-prebuilt-557133692{.jar}", // HOST
++        ":aosstudio-layoutlib-atf{.jar}", // HOST
+         ":icu4j-icudata-jarjar{.jar}", // HOST
+         ":icu4j-icutzdata-jarjar{.jar}", // HOST
+     ],
+diff --git a/frameworks/layoutlib/create/Android.bp b/frameworks/layoutlib/create/Android.bp
+--- a/frameworks/layoutlib/create/Android.bp
++++ b/frameworks/layoutlib/create/Android.bp
+@@ -30,7 +30,7 @@
+         "guava",
+         "layoutlib-common",
+         "layoutlib_create-classpath",
+-        "atf-prebuilt-557133692",
++        "aosstudio-layoutlib-atf",
+         "libprotobuf-java-lite",
+     ],
+ }
+diff --git a/frameworks/layoutlib/validator/src/com/android/tools/idea/validator/ValidatorUtil.java b/frameworks/layoutlib/validator/src/com/android/tools/idea/validator/ValidatorUtil.java
+--- a/frameworks/layoutlib/validator/src/com/android/tools/idea/validator/ValidatorUtil.java
++++ b/frameworks/layoutlib/validator/src/com/android/tools/idea/validator/ValidatorUtil.java
+@@ -128,7 +128,6 @@
+         try {
+             hierarchy.mView = AccessibilityHierarchyAndroid
+                     .newBuilder(view)
+-                    .enableViewOverlay()
+                     .setViewOriginMap(builder.mSrcMap)
+                     .setNodeInfoOriginMap(builder.mNodeInfoMap)
+                     .setObtainCharacterLocations(LayoutValidator.obtainCharacterLocations())

@@ -1,0 +1,81 @@
+dalvik	platform/dalvik	e969119388a10ae863d60a581e1af2505e70b239	Android.bp NOTICE tools/dexdeps
+external/auto	platform/external/auto	da7ce4e130b0451e8ab96c3cae0ce167838519b4
+external/conscrypt	platform/external/conscrypt	5cf7a620f867e90ff22a5f0c0ec93cccc655e30d
+external/cronet	platform/external/cronet	5fc543a84170987d4bfc59ba2f73c8ba3710c527
+external/error_prone	platform/external/error_prone	56b58a26dafb9351ebff533ba3d198026cf1f9d8
+external/escapevelocity	platform/external/escapevelocity	1320ee5b7e93b0f2e3a4dd4ac218d56ecd3ddbf4
+external/gflags	platform/external/gflags	e1b67218895f7e0ea564006984e6a25b73ea655b
+external/google-java-format	platform/external/google-java-format	0951e0acb1362468b64fd85a8761fe6f1c97e630
+external/gson	platform/external/gson	7d8c386b15c44db94195f9bf785e6db9b77c4cd4
+external/guava	platform/external/guava	179f1c7b5b6e7b9f6044b07c390cc063e300614a
+external/hamcrest	platform/external/hamcrest	9580841c6c1546d56fcb22ef41a9f560a5e9ba42
+external/jarjar	platform/external/jarjar	0f9b01941782afc82de07046f1b222a52093070e
+external/java-diff-utils	platform/external/java-diff-utils	bb407656bccf6f550b65ad11161b3c79575e63ac
+external/javapoet	platform/external/javapoet	9289d6a087178ee769252d3ac7d5e775e0c28f62
+external/jsilver	platform/external/jsilver	754d8c4235def553d7d5d0a8a85ffb8dcb234001
+external/jsoup	platform/external/jsoup	c1357a2a3975107c076bc90998daa09ded61348f
+external/jspecify	platform/external/jspecify	b40a77e8ca194944a56cb4f3709f0d073d163b48
+external/jsr305	platform/external/jsr305	f5c95adf77feea5f0971c6956462fd31a31a9af7
+external/jsr330	platform/external/jsr330	5ae9e550d32ca2b60c2561bbe7ca006b8cf0e072
+external/kotlin.metadata	platform/external/kotlin.metadata	d707f76e54bfaa2c04e7fc6fd320e0738ba36eac
+external/kotlinc	platform/external/kotlinc	66278c28890337b60172910e74041c988e39ff3c	:(glob)license/** Android.bp LICENSE
+external/kotlinx.atomicfu	platform/external/kotlinx.atomicfu	2916ca7052a61f686e1938475d8e337ec1d80a3e
+external/kotlinx.coroutines	platform/external/kotlinx.coroutines	e6352717ec1fc163eacb4a17123ef0766979425a
+external/kotlinx.metadata	platform/external/kotlinx.metadata	036e012d39d4e7d8b2c6846c4f08c153aa04c339
+external/libmonet	platform/external/libmonet	baeb1776bf55eafc217c7623b46b175f9a8238ec
+external/libphonenumber	platform/external/libphonenumber	d366710d9672523ed4391e6e8d4ee8f8b1039948
+external/ow2-asm	platform/external/ow2-asm	59543eae39add85387f552ba2025c933ffb2d261
+external/pcollections	platform/external/pcollections	338cfd722fc8f10dc917d4cb12caba0b28ffcd6d
+external/python/six	platform/external/python/six	9ac7354f98463598c3c68ad2e4c1d0babda0018b
+external/rappor	platform/external/rappor	4d7137dc7bf581715892c7ecb0792df29670353b
+external/tagsoup	platform/external/tagsoup	2f796dab146419542a7d44da9035bb3853fd6361
+external/turbine	platform/external/turbine	a776af87a6958e31695319e1274386e37e72fefb
+frameworks/hardware/interfaces	platform/frameworks/hardware/interfaces	f9772f4e8b423336e77f55500bb130640aa7fcdf
+frameworks/libs/service_entitlement	platform/frameworks/libs/service_entitlement	c4b4d24e474276ab126664c0a4d13b723f4faea2
+frameworks/libs/systemui	platform/frameworks/libs/systemui	0299634ef3abacd2110085a93bbd5ae8752c3950
+frameworks/opt/net/voip	platform/frameworks/opt/net/voip	88b67725459e2f688352d86d9076639440727021
+frameworks/opt/telephony	platform/frameworks/opt/telephony	72e656bf564420695ed9cd334f581cb17b0c1cdd
+packages/apps/EyeDropper	platform/packages/apps/EyeDropper	8935309386327a0973b0ae31c5c02a8e862a0b9a
+packages/apps/Launcher3	platform/packages/apps/Launcher3	91b64952f67240db038e90bfeed2c7e297697d9c
+packages/modules/AdServices	platform/packages/modules/AdServices	7a7b46c1568bd9604a7201f39a86f79b8d0dd043
+packages/modules/AppSearch	platform/packages/modules/AppSearch	46e27dcdb2b598abb11a32e34d9413167949a754
+packages/modules/Bluetooth	platform/packages/modules/Bluetooth	7b79fed755a8431b61c86e899833e188a9999aba
+packages/modules/ConfigInfrastructure	platform/packages/modules/ConfigInfrastructure	1e8ea321c04d57cff55385fa507beeeb67e51b66
+packages/modules/Connectivity	platform/packages/modules/Connectivity	0aadd7d299818ab59e0b8e231dd280e5bf214e2e
+packages/modules/CrashRecovery	platform/packages/modules/CrashRecovery	d6dccf9cd9c5bec935aa85ce19c49b855c02619c
+packages/modules/DeviceLock	platform/packages/modules/DeviceLock	7e82504d707064330845df0223b0a9027c6c78c7
+packages/modules/HealthFitness	platform/packages/modules/HealthFitness	1185eb3cc61ee2168d885bdcc28b1dc57780e034
+packages/modules/IPsec	platform/packages/modules/IPsec	931e45a1d714cf3fd95755045746791890d0a092
+packages/modules/Nfc	platform/packages/modules/Nfc	d1ff68e8d96b0dbf6820783416ece5e98d55570e
+packages/modules/NpuManager	platform/packages/modules/NpuManager	743f5819f3fd43f9f37b0f7f831a447e52720ba2
+packages/modules/OnDevicePersonalization	platform/packages/modules/OnDevicePersonalization	04ebc533cef31eeb8549257bd8182ea8df4383f5
+packages/modules/Permission	platform/packages/modules/Permission	9fcbe4397cca9a9c4f70ed61390ccbdbb79e733f
+packages/modules/Profiling	platform/packages/modules/Profiling	e330c3d2f3603cdc59db80a2b0b3aa41afe1332b
+packages/modules/Scheduling	platform/packages/modules/Scheduling	c35f70797fe38550b00b68e022e2e19f8f746b46
+packages/modules/SdkExtensions	platform/packages/modules/SdkExtensions	dab5dd3b4f5f07d802bfa4e37e4f8d6b4a6027a8
+packages/modules/Telephony	platform/packages/modules/Telephony	6cd5c73a2abaa1d246a23e3ed1fcab4c3707b051
+packages/modules/UprobeStats	platform/packages/modules/UprobeStats	f5f7b57e52aa4f3515bc8d33a7c40a15e3ba294f
+packages/modules/Uwb	platform/packages/modules/Uwb	3a857c27a5bac56fed4aba151248dbe6de87b8e4
+packages/modules/Virtualization	platform/packages/modules/Virtualization	52a278e3355aeffb1bd87e355a17a76a75d228a6	NOTICE build android/virtualizationservice/aidl libs/framework-virtualization
+packages/modules/WebApp	platform/packages/modules/WebApp	9eb77fdb6d44fca9ee3e8846e42d1c00fcac0a84
+packages/modules/Wifi	platform/packages/modules/Wifi	ad9e09123cdc332e21b4e66186d2b71d9a097f7c
+packages/providers/MediaProvider	platform/packages/providers/MediaProvider	09e526d23570781660a430bcde6ddabb11c8eb5f
+packages/services/Car	platform/packages/services/Car	d7e0c925749920b8857441b9b0243b45f3b6e10f	cpp/car_binder_lib/largeParcelable/Android.bp cpp/power/client/Android.bp cpp/vhal/client/Android.bp teams/Android.bp
+packages/services/Telecomm	platform/packages/services/Telecomm	87b7676b4938ea47b442d5a9c475fb30f7b0eb72
+prebuilts/bazel/common	platform/prebuilts/bazel/common	e24e8ba7c6deed0e2e9c36ad6f255437acd98e0d	:(glob)**/*.bp LICENSE android_tools/android_tools/all_android_tools_deploy.jar android_tools/android_tools/version.txt
+prebuilts/jdk/jdk8	platform/prebuilts/jdk/jdk8	6cd518be7a7147ed5b1053edfbf66379bf5a45f9	linux-x86/ASSEMBLY_EXCEPTION linux-x86/LICENSE linux-x86/THIRD_PARTY_README linux-x86/jre/lib/jce.jar linux-x86/jre/lib/rt.jar linux-x86/release
+prebuilts/manifest-merger	platform/prebuilts/manifest-merger	93603b6f7483f14666f74f67977794a3a8fc1594	:(glob)**/*.bp com/android/tools/build/manifest-merger/31.9.0-alpha03/manifest-merger-31.9.0-alpha03.jar com/android/tools/common/31.9.0-alpha03/common-31.9.0-alpha03.jar com/android/tools/sdk-common/31.9.0-alpha03/sdk-common-31.9.0-alpha03.jar com/android/tools/sdklib/31.9.0-alpha03/sdklib-31.9.0-alpha03.jar
+prebuilts/metalava	platform/prebuilts/metalava	478e2bddf730f700fa6908cefff919064fe4b384	:(glob)**/*.bp androidx/annotation/annotation-jvm/1.10.0/annotation-jvm-1.10.0.jar androidx/collection/collection-jvm/1.6.0/collection-jvm-1.6.0.jar androidx/tracing/tracing-desktop/2.0.0-alpha08/tracing-desktop-2.0.0-alpha08.jar androidx/tracing/tracing-wire-desktop/2.0.0-alpha08/tracing-wire-desktop-2.0.0-alpha08.jar androidx/tracing/tracing-wire/2.0.0-alpha08/tracing-wire-2.0.0-alpha08.jar androidx/tracing/tracing/2.0.0-alpha08/tracing-2.0.0-alpha08.jar com/android/tools/build/manifest-merger/32.4.0-alpha02/manifest-merger-32.4.0-alpha02.jar com/android/tools/common/32.4.0-alpha02/common-32.4.0-alpha02.jar com/android/tools/external/com-intellij/intellij-core/32.4.0-alpha02/intellij-core-32.4.0-alpha02.jar com/android/tools/external/com-intellij/kotlin-compiler/32.4.0-alpha02/kotlin-compiler-32.4.0-alpha02.jar com/android/tools/external/org-jetbrains/uast/32.4.0-alpha02/uast-32.4.0-alpha02.jar com/android/tools/lint/lint-api/32.4.0-alpha02/lint-api-32.4.0-alpha02.jar com/android/tools/lint/lint-checks/32.4.0-alpha02/lint-checks-32.4.0-alpha02.jar com/android/tools/lint/lint-gradle/32.4.0-alpha02/lint-gradle-32.4.0-alpha02.jar com/android/tools/lint/lint-model/32.4.0-alpha02/lint-model-32.4.0-alpha02.jar com/android/tools/lint/lint-typedef-remover/32.4.0-alpha02/lint-typedef-remover-32.4.0-alpha02.jar com/android/tools/lint/lint/32.4.0-alpha02/lint-32.4.0-alpha02.jar com/android/tools/sdklib/32.4.0-alpha02/sdklib-32.4.0-alpha02.jar com/fasterxml/jackson/core/jackson-annotations/2.15.0/jackson-annotations-2.15.0.jar com/fasterxml/jackson/core/jackson-core/2.15.0/jackson-core-2.15.0.jar com/fasterxml/jackson/core/jackson-databind/2.15.0/jackson-databind-2.15.0.jar com/fasterxml/jackson/dataformat/jackson-dataformat-xml/2.15.0/jackson-dataformat-xml-2.15.0.jar com/fasterxml/jackson/module/jackson-module-kotlin/2.15.0/jackson-module-kotlin-2.15.0.jar com/fasterxml/woodstox/woodstox-core/6.5.1/woodstox-core-6.5.1.jar com/github/ajalt/clikt/clikt-jvm/3.5.3/clikt-jvm-3.5.3.jar com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar com/google/code/gson/gson/2.8.9/gson-2.8.9.jar com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar com/google/turbine/turbine/1.15.0/turbine-1.15.0.jar com/squareup/okio/okio-jvm/3.17.0/okio-jvm-3.17.0.jar com/squareup/okio/okio/3.17.0/okio-3.17.0.jar com/squareup/wire/wire-runtime-jvm/6.0.0/wire-runtime-jvm-6.0.0.jar com/squareup/wire/wire-runtime/6.0.0/wire-runtime-6.0.0.jar org/antlr/ST4/4.3.4/ST4-4.3.4.jar org/antlr/antlr-runtime/3.5.3/antlr-runtime-3.5.3.jar org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.jar org/antlr/antlr4/4.13.1/antlr4-4.13.1.jar org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar org/ow2/asm/asm/9.9/asm-9.9.jar
+prebuilts/misc	platform/prebuilts/misc	9a1a880ec8bd971dd398fe10c7550653a6552483	:(glob)**/*.bp common/androidx-media3/androidx/media3/media3-common/1.11.0/media3-common-1.11.0.aar common/androidx-media3/androidx/media3/media3-container/1.11.0/media3-container-1.11.0.aar common/androidx-media3/androidx/media3/media3-decoder/1.11.0/media3-decoder-1.11.0.aar common/androidx-media3/androidx/media3/media3-extractor/1.11.0/media3-extractor-1.11.0.aar common/commons-cli/Android.bp common/commons-cli/commons-cli-1.2.jar common/kxml2/kxml2-2.3.0.jar common/layoutlib/layoutlib_api common/layoutlib/layoutlib_api/layoutlib_api-prebuilt.jar common/layoutlib/ninepatch common/layoutlib/ninepatch/ninepatch-prebuilt.jar common/layoutlib/sdk-common common/layoutlib/sdk-common/sdk-common.jar :(exclude)common/robolectric-native-prebuilt
+prebuilts/sdk	platform/prebuilts/sdk	a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7	28/public/android.jar 29/public/android.jar 30/public/android.jar 30/public/core-for-system-modules.jar 34/public/android.jar 35/public/core-for-system-modules.jar 35/system/android.jar 9/public/android.jar :(exclude)opt/wear :(glob)**/*.bp :(glob)**/api/*.txt :(glob)**/finalized-flags.txt METADATA NOTICE current/androidx/m2repository/androidx/annotation/annotation-experimental/1.6.0/annotation-experimental-1.6.0.aar current/androidx/m2repository/androidx/annotation/annotation-experimental/1.6.0/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/annotation/annotation-jvm/1.11.0-rc01/annotation-jvm-1.11.0-rc01.jar current/androidx/m2repository/androidx/arch/core/core-common/2.3.0-alpha01/core-common-2.3.0-alpha01.jar current/androidx/m2repository/androidx/arch/core/core-runtime/2.3.0-alpha01/core-runtime-2.3.0-alpha01.aar current/androidx/m2repository/androidx/arch/core/core-runtime/2.3.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/collection/collection-jvm/1.7.0-alpha01/collection-jvm-1.7.0-alpha01.jar current/androidx/m2repository/androidx/concurrent/concurrent-futures/1.4.0-alpha01/concurrent-futures-1.4.0-alpha01.jar current/androidx/m2repository/androidx/core/core-viewtree/1.1.0-alpha01/core-viewtree-1.1.0-alpha01.aar current/androidx/m2repository/androidx/core/core-viewtree/1.1.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/core/core/1.20.0-alpha01/core-1.20.0-alpha01.aar current/androidx/m2repository/androidx/core/core/1.20.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/interpolator/interpolator/1.1.0-alpha01/interpolator-1.1.0-alpha01.aar current/androidx/m2repository/androidx/interpolator/interpolator/1.1.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/lifecycle/lifecycle-common-jvm/2.12.0-alpha03/lifecycle-common-jvm-2.12.0-alpha03.jar current/androidx/m2repository/androidx/lifecycle/lifecycle-runtime-android/2.12.0-alpha03/lifecycle-runtime-android-2.12.0-alpha03.aar current/androidx/m2repository/androidx/lifecycle/lifecycle-runtime-android/2.12.0-alpha03/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/profileinstaller/profileinstaller/1.5.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/profileinstaller/profileinstaller/1.5.0-alpha01/profileinstaller-1.5.0-alpha01.aar current/androidx/m2repository/androidx/startup/startup-runtime/1.2.0-alpha02/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/startup/startup-runtime/1.2.0-alpha02/startup-runtime-1.2.0-alpha02.aar current/androidx/m2repository/androidx/tracing/tracing-android/2.1.0-alpha01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/tracing/tracing-android/2.1.0-alpha01/tracing-android-2.1.0-alpha01.aar current/androidx/m2repository/androidx/versionedparcelable/versionedparcelable/1.2.0-rc01/manifest/AndroidManifest.xml current/androidx/m2repository/androidx/versionedparcelable/versionedparcelable/1.2.0-rc01/versionedparcelable-1.2.0-rc01.aar current/module-lib/framework-bluetooth.jar current/module-lib/framework-connectivity-t.jar current/module-lib/framework-connectivity.jar current/module-lib/framework-tethering.jar current/module-lib/framework-wifi.jar current/public/framework-bluetooth.jar current/system/android.jar current/system/framework-bluetooth.jar extensions/1/public/framework-sdkextensions.jar extensions/1/system/framework-sdkextensions.jar latest tools/core-lambda-stubs.jar :(glob)extensions/*/module-lib/*.jar 9/public/framework.aidl 28/public/framework.aidl 29/public/framework.aidl 30/public/framework.aidl 35/public/framework.aidl 34/public/framework.aidl
+prebuilts/tools	platform/prebuilts/tools	2d3e96a59ba80ab56d99e83ac98998e20a6e92ed	:(glob)**/*.bp Android.bp LICENSE METADATA common/m2/Android.bp common/m2/repository/com/github/ben-manes/caffeine/caffeine/3.2.2/caffeine-3.2.2.jar common/m2/repository/com/google/guava/guava/listenablefuture/1.0/listenablefuture-1.0.jar common/m2/repository/org/checkerframework/dataflow-errorprone/3.39.0/dataflow-errorprone-3.39.0.jar common/m2/repository/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.2.0/kotlin-compiler-embeddable-2.2.0.jar common/m2/robolectric.bp
+sdk	platform/sdk	e2b8a3910d8aeb7b1d4a8f87eb703c39fb68d7b3
+system/apex	platform/system/apex	2e7861eee6cf9b6621b9ed7b87604e234e98aa9e
+system/chre	platform/system/chre	3ac9ac5d1d6530ba8e5238854b110343c8805a57
+system/connectivity/wificond	platform/system/connectivity/wificond	840c5120a2052aaa75511d3fd06fb5ddbaf019f3
+system/gsid	platform/system/gsid	24e8f05e54d78bbc444a3920d7e90373cb1dbddc
+system/security	platform/system/security	6823d078a9fcd51c373209b48dd45247451a5172
+system/update_engine	platform/system/update_engine	84e8caedd50d942d657fcf1a94285a40d0461df6
+system/vold	platform/system/vold	acd816a6c5b84cc0db29a5d86bc4f70d1a7fa208
+tools/lint_checks	platform/tools/lint_checks	f4d9340c565352bf02b3048accd2c97b51bb627b
+tools/strictdeps	platform/tools/strictdeps	646d827f4e8990133410e6c2077594d3b3ead625

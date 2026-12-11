@@ -166,6 +166,19 @@ jobs:
       disk_swap_gib: ${{ inputs.intellij_swap_gib }}
       zram_gib: ${{ inputs.intellij_zram_gib }}
 
+  layoutlib:
+    needs: jbr
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [common, native]
+    uses: ./.github/workflows/build-layoutlib.yml
+    permissions:
+      contents: write # Required to read the branch draft release.
+      packages: write
+    with:
+      component: ${{ matrix.component }}
+
   native-host:
     needs: intellij
     uses: ./.github/workflows/build-stage.yml
@@ -188,7 +201,7 @@ jobs:
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: [plan, native]
+    needs: [plan, native, layoutlib]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write

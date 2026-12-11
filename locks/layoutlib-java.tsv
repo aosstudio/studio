@@ -1,0 +1,6 @@
+atf-4.1.1.aar	f19c550163f277a2aebe7e002a7988c3544c693ee29dd7ac4d4747c2971e2c45	https://dl.google.com/dl/android/maven2/com/google/android/apps/common/testing/accessibility/framework/accessibility-test-framework/4.1.1/accessibility-test-framework-4.1.1.aar
+atf-4.1.1.LICENSE	58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd	https://android.googlesource.com/platform/external/accessibility-test-framework/+/c65cab02b2a845c29c3da100d6adefd345a144e3/LICENSE?format=TEXT
+core-1.8.0.aar	48c64a15ec3eb11bfb33339e5ceb70ec7f821bd2dfa2eb8675ebd5353317e792	https://dl.google.com/dl/android/maven2/androidx/core/core/1.8.0/core-1.8.0.aar
+kotlin-compiler-2.2.0.zip	1adb6f1a5845ba0aa5a59e412e44c8e405236b957de1a9683619f1dca3b16932	https://github.com/JetBrains/kotlin/releases/download/v2.2.0/kotlin-compiler-2.2.0.zip
+trove4j-1.0.20200330.jar	c5fd725bffab51846bf3c77db1383c60aaaebfe1b7fe2f00d23fe1b7df0a439d	https://repo.maven.apache.org/maven2/org/jetbrains/intellij/deps/trove4j/1.0.20200330/trove4j-1.0.20200330.jar
+aosstudio-cmdline-tools-24.0-x86_64-linux-gnu.zip	60e3b50f79f01ecf2cb2ccba1c619889ffeb0ead41ea52cf5b89138214e1afc7	https://github.com/aosstudio/cmdline-tools/releases/download/latest/aosstudio-cmdline-tools-24.0-x86_64-linux-gnu.zip
