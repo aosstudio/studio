@@ -79,7 +79,7 @@ For a local build that reproduces a hosted build, download that run's generated 
 gh run download RUN_ID --repo aosstudio/studio --name studio-splash --dir out/splash
 ```
 
-To render the PNGs locally, use Ubuntu 26.04 with librsvg 2.61.3, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng. The renderer downloads the two verified sources into `out/inputs/splash` and generates `out/splash/splash.png` and `out/splash/splash@2x.png`.
+To render the PNGs locally, use Ubuntu 26.04 with librsvg 2.61.3, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng 2.3.3. The renderer downloads the two verified sources into `out/inputs/splash` and generates `out/splash/splash.png` and `out/splash/splash@2x.png`.
 
 ```sh
 python3.14 -m venv out/splash-renderer

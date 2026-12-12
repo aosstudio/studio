@@ -22,13 +22,12 @@ FONT_SHA256 = "0dc98e8aa59585394880f25ab89e6d915ad5134522e961b046ca51fad3a18255"
 
 
 def render(source: Path, font_file: Path, output: Path) -> None:
-    if (
-        __version__ != "13.0.0"
-        or features.version_module("freetype2") != "2.14.3"
-        or features.version("zlib") != "1.3.1.zlib-ng"
-    ):
+    freetype = features.version_module("freetype2")
+    zlib_ng = features.version_feature("zlib_ng")
+    if (__version__, freetype, zlib_ng) != ("13.0.0", "2.14.3", "2.3.3"):
         raise RuntimeError(
-            "Use the official Pillow 13.0.0 wheel with FreeType and zlib-ng"
+            f"Found Pillow {__version__}, FreeType {freetype}, and zlib-ng {zlib_ng}. "
+            "Use Pillow 13.0.0 with FreeType 2.14.3 and zlib-ng 2.3.3."
         )
 
     with Image.open(source) as original:
