@@ -1,0 +1,9 @@
+The macOS FFmpeg libraries use FFmpeg 7.1.1 and libaom 3.14.1.
+https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+https://storage.googleapis.com/aom-releases/libaom-3.14.1.tar.gz
+
+The JNI bindings use JavaCPP 1.5.12 and its FFmpeg preset.
+https://github.com/bytedeco/javacpp/tree/1.5.12
+https://github.com/bytedeco/javacpp-presets/tree/1.5.12/ffmpeg
+
+The AOSStudio build configuration is in scripts/build-host-ffmpeg.sh.

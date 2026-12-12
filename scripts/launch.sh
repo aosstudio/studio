@@ -12,18 +12,29 @@ if [[ -n ${ANDROID_USER_HOME:-} ]]; then
         mkdir -p -- "$ANDROID_AVD_HOME"
     fi
 fi
-export AS_UPDATE_URL="file://$app"
-mapfile -t vm_options <"$app/bin/studio64.vmoptions"
-mapfile -t launch_arguments <"$app/bin/aosstudio-jvm-args.txt"
-mapfile -t boot_jars <"$app/bin/aosstudio-boot-jars.txt"
+vm_options=()
+launch_arguments=()
+boot_jars=()
+while IFS= read -r line || [[ -n $line ]]; do vm_options+=("$line"); done <"$app/bin/studio64.vmoptions"
+while IFS= read -r line || [[ -n $line ]]; do launch_arguments+=("$line"); done <"$app/bin/aosstudio-jvm-args.txt"
+while IFS= read -r line || [[ -n $line ]]; do boot_jars+=("$line"); done <"$app/bin/aosstudio-boot-jars.txt"
 
+java="$app/jbr/bin/java"
+update_dir="$app"
+if [[ $(uname -s) == Darwin ]]; then
+    java="$app/jbr/Contents/Home/bin/java"
+    update_dir="$app/Resources"
+    launch_arguments+=("-Xdock:name=AOSStudio" "-Xdock:icon=$app/Resources/aosstudio.icns")
+fi
+
+export AS_UPDATE_URL="file://$update_dir"
 boot_paths=()
 for name in "${boot_jars[@]}"; do
     boot_paths+=("$app/lib/$name")
 done
 classpath=$(IFS=:; printf '%s' "${boot_paths[*]}")
 
-exec "$app/jbr/bin/java" "${vm_options[@]}" "${launch_arguments[@]//\$IDE_HOME/$app}" \
+exec "$java" "${vm_options[@]}" "${launch_arguments[@]//\$IDE_HOME/$app}" \
     -Didea.home.path="$app" -Ddisable.android.first.run=true \
     -Dgradle.ide.agp.version.to.use=9.5.2 \
     "-Dsdk.test.base.url=${AOSSTUDIO_SDK_REPOSITORY:-file://$app/feed/}" \

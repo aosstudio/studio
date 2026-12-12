@@ -8,6 +8,8 @@ archive=${3:?Expected an output archive}
 layoutlib_native=${4:-}
 epoch=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
 
+tar=tar
+if [[ $(uname -s) == Darwin ]]; then tar=gtar; fi
 options=()
 case $component in
     jbr)
@@ -18,6 +20,11 @@ case $component in
     layoutlib-common|layoutlib-native)
         member=${component#layoutlib-}
         read -r epoch < "$root/locks/layoutlib-source-date-epoch"
+        ;;
+    studio-macos)
+        member=AOSStudio.app
+        test -x "$run/$member/Contents/MacOS/aosstudio"
+        test -x "$run/$member/Contents/jbr/Contents/Home/bin/java"
         ;;
     studio|studio-shared)
         member=AOSStudio
@@ -52,8 +59,8 @@ esac
 mkdir -p -- "$(dirname -- "$archive")"
 temporary=$(mktemp "${archive}.XXXXXXXX")
 trap 'rm -f -- "$temporary"' EXIT
-tar --format=gnu --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
-    --mode='u+rwX,go=rX' "${options[@]}" -C "$run" -cf - "$member" |
+"$tar" --format=gnu --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
+    --mode='u+rwX,go=rX' "${options[@]+"${options[@]}"}" -C "$run" -cf - "$member" |
     zstd -q -f -T2 -o "$temporary"
-chmod 644 -- "$temporary"
+chmod 644 "$temporary"
 mv -f -- "$temporary" "$archive"
