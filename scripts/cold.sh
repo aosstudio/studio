@@ -242,8 +242,10 @@ configure_jbr() {
     (
         cd -- "$run/jbr"
         bash "$run/jbr-source/configure" --with-boot-jdk="$jdk25" --with-debug-level=release \
-            --with-version-opt=aosstudio --disable-warnings-as-errors --disable-javac-server \
-            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio "${configure_options[@]}"
+            --without-version-pre --with-version-opt=aosstudio \
+            --disable-warnings-as-errors --disable-javac-server \
+            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio \
+            --with-vendor-name="JetBrains s.r.o." "${configure_options[@]}"
     ) 2>&1 | tee "$run/logs/jbr-configure.log"
 }
 

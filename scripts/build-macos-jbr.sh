@@ -39,7 +39,8 @@ output=$(pwd -P)
 bash "$source/configure" --with-boot-jdk="$boot" --with-sysroot="$sysroot" \
     --with-toolchain-path="${clang%/*}" --with-debug-level=release \
     --with-native-debug-symbols=none --without-macosx-codesign --disable-cds-archive \
-    --disable-warnings-as-errors --disable-javac-server --with-version-opt=aosstudio \
+    --disable-warnings-as-errors --disable-javac-server --without-version-pre \
+    --with-version-opt=aosstudio --with-vendor-name="JetBrains s.r.o." \
     --with-source-date="$epoch" --with-build-user=aosstudio \
     "${cross[@]+"${cross[@]}"}" MAKE="$make" \
     METAL="$metal -fmodules-cache-path=$output/metal-cache" METALLIB="$metallib"

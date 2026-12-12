@@ -32,11 +32,17 @@ find "$app" -type f -exec file -N -0 -0 -- {} + |
 mkdir "$app/feed"
 printf '%s\n' '<products/>' >"$app/updates.xml"
 
-jq '
+branding_config="$root/assets/branding.json"
+version=$(jq -er '.version | strings | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' "$branding_config")
+upstream_release=$(jq -er '.upstreamRelease | strings | select(length > 0)' "$branding_config")
+IFS=. read -r version_major version_minor version_micro <<<"$version"
+jq --arg version "$version" --arg upstream_release "$upstream_release" '
     .name = "AOSStudio"
+    | .version = $version
     | .productVendor = "AOSStudio"
     | .dataDirectoryName = "AOSStudio2026.2"
     | .svgIconPath = "bin/aosstudio.svg"
+    | .customProperties += [{key: "source.upstream.release", value: $upstream_release}]
     | .launch |= map(select(.os == "Linux" and .arch == "amd64")
         | .launcherPath = "bin/aosstudio"
         | .additionalJvmArguments |= map(
@@ -57,7 +63,11 @@ build=$(<"$app/build.txt")
 epoch=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
 build_date=$(date -u -d "@$epoch" +%Y%m%d%H%M)
 unzip -p "$app/lib/resources.jar" "$descriptor" |
-    sed -e 's/<company name="Google" url="http:\/\/developer.android.com"\//<company name="AOSStudio"\//' \
+    sed -e "/<version /s/major=\"[^\"]*\"/major=\"$version_major\"/" \
+        -e "/<version /s/minor=\"[^\"]*\"/minor=\"$version_minor\"/" \
+        -e "/<version /s/micro=\"[^\"]*\"/micro=\"$version_micro\"/" \
+        -e "/<version /s/full=\"[^\"]*\"/full=\"$version\"/" \
+        -e 's|<company name="Google" url="http://developer.android.com"/|<company name="AOSStudio" url="https://github.com/aosstudio" copyrightStart="2026"/|' \
         -e 's/<names product="Studio" fullname="Android Studio" script="studio"/<names product="AOSStudio" fullname="AOSStudio" script="aosstudio"/' \
         -e "s/AI-__BUILD__/$build/" -e "s/__BUILD_DATE__/$build_date/" \
         -e 's|/artwork/\(preview/\)\?androidstudio-small\.svg|/artwork/aosstudio-small.svg|g' \
@@ -75,4 +85,8 @@ sed '1s/width="128" height="128"/width="16" height="16"/' \
     TZ=UTC zip -Xq "$app/lib/resources.jar" "${files[@]}"
 )
 bash "$root/scripts/install-splash.sh" "$app/lib/resources.jar"
+install -Dm644 "$root/LICENSE" "$app/license/AOSStudio-LICENSE.txt"
+install -m644 "$checkout/tools/idea/LICENSE.txt" "$app/license/IntelliJ-Platform-LICENSE.txt"
+install -m644 "$checkout/tools/idea/NOTICE.txt" "$app/license/IntelliJ-Platform-NOTICE.txt"
+python3 "$root/scripts/write-about-notices.py" "$app"
 printf '%s\n' "$app/bin/aosstudio"
