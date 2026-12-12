@@ -227,17 +227,23 @@ check_graph() {
 }
 
 configure_jbr() {
-    local -a configure_build=()
+    local host_triplet
+    local -a configure_options=()
+    host_triplet=$(gcc -dumpmachine)
     if [[ -n ${BOOT_JDK:-} ]]; then
         # In containers on WSL, use the native compiler triplet for the Linux userspace.
-        configure_build+=(--build="$(gcc -dumpmachine)")
+        configure_options+=(--build="$host_triplet")
+    fi
+    if [[ $host_triplet == x86_64*-linux-gnu ]]; then
+        # Omit unpublished DWARF before linking so it cannot change the JVM build ID or JMOD debuglink.
+        configure_options+=(--with-native-debug-symbols=none)
     fi
     mkdir -p "$run/jbr"
     (
         cd -- "$run/jbr"
         bash "$run/jbr-source/configure" --with-boot-jdk="$jdk25" --with-debug-level=release \
             --with-version-opt=aosstudio --disable-warnings-as-errors --disable-javac-server \
-            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio "${configure_build[@]}"
+            --with-source-date="$SOURCE_DATE_EPOCH" --with-build-user=aosstudio "${configure_options[@]}"
     ) 2>&1 | tee "$run/logs/jbr-configure.log"
 }
 

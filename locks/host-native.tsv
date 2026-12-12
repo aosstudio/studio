@@ -12,3 +12,4 @@ cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30	wuffs/LICENSE	h
 cdb520614db3ec62e667ece01e64e6afa21948fa51e85e748b1494597a7be907	vma/LICENSE	https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/a6bfc237255a6bac1513f7c1ebde6d8aed6b5191/LICENSE.txt
 733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1	ffmpeg-7.1.1.tar.xz	https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
 2506ed28e711176edf3b0f69e1c8093a6082b4d3368bac3c35490c3ae0e3bc0f	ffmpeg/log_callback.h	https://raw.githubusercontent.com/bytedeco/javacpp-presets/1.5.12/ffmpeg/src/main/resources/org/bytedeco/ffmpeg/include/log_callback.h
+31097d37639cf70f3af9234cb66d1de6c6252f72a00ab0a3869e5eae67a550c1	javacpp/Generator.java	https://raw.githubusercontent.com/bytedeco/javacpp/b72bc6a2f437f8829e58928d72f3cc8516980b86/src/main/java/org/bytedeco/javacpp/tools/Generator.java

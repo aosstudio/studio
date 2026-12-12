@@ -33,8 +33,12 @@ tar --zstd -xf "$base" -C "$work" -- \
     make install DESTDIR="$work"
 )
 
-classes="$work/$plugin/javacpp-1.5.12.jar:$work/$plugin/ffmpeg-7.1.1-1.5.12.jar"
-builder=("$BOOT_JDK/bin/java" "-Djava.io.tmpdir=$work" -cp "$classes"
+javacpp="$work/$plugin/javacpp-1.5.12.jar"
+classes="$javacpp:$work/$plugin/ffmpeg-7.1.1-1.5.12.jar"
+install -m644 "$inputs/javacpp/Generator.java" "$work/Generator.java"
+patch --batch --forward --fuzz=0 -d "$work" -p1 < "$root/patches/javacpp-stable-method-order.patch"
+"$BOOT_JDK/bin/javac" -cp "$javacpp" -d "$work/generator" "$work/Generator.java"
+builder=("$BOOT_JDK/bin/java" "-Djava.io.tmpdir=$work" -cp "$work/generator:$classes"
     org.bytedeco.javacpp.tools.Builder -classpath "$classes" -nocompile)
 "${builder[@]}" \
     -d "$work/jni" org.bytedeco.ffmpeg.global.avutil org.bytedeco.ffmpeg.global.avcodec \
