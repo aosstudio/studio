@@ -51,8 +51,11 @@ if [[ $target == *-macos ]]; then
     configure_flags=(--target-os=darwin --arch="$arch" --cc="clang -arch $arch"
         --cxx="clang++ -arch $arch" --install-name-dir=@rpath --pkg-config-flags=--static
         --extra-ldflags="-Wl,-reproducible,-S")
+    aom_flags=()
     if [[ $arch == x86_64 ]]; then
         configure_flags+=(--enable-cross-compile)
+        nasm=$(command -v nasm)
+        aom_flags+=(-DCMAKE_ASM_NASM_COMPILER:FILEPATH="$nasm")
     fi
     mkdir "$work/aom"
     tar -xf "$inputs/libaom-3.14.1.tar.gz" -C "$work/aom" --strip-components=1
@@ -60,7 +63,8 @@ if [[ $target == *-macos ]]; then
         -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
         -DCMAKE_INSTALL_PREFIX="$work/aom-install" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DAOM_TARGET_CPU="$arch" -DCONFIG_AV1_ENCODER=0 -DENABLE_DOCS=OFF \
-        -DENABLE_EXAMPLES=OFF -DENABLE_TESTS=OFF -DENABLE_TOOLS=OFF
+        -DENABLE_EXAMPLES=OFF -DENABLE_TESTS=OFF -DENABLE_TOOLS=OFF \
+        "${aom_flags[@]+"${aom_flags[@]}"}"
     cmake --build "$work/aom-build" --parallel "${BUILD_JOBS:-4}"
     cmake --install "$work/aom-build"
     export PKG_CONFIG_PATH="$work/aom-install/lib/pkgconfig"
