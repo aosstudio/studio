@@ -105,13 +105,23 @@ jni=(-I"$BOOT_JDK/include" -I"$BOOT_JDK/include/$jni_os" "-ffile-prefix-map=$wor
 object="$work/jni/jnijavacpp.o"
 c++ -O2 -std=c++17 -fPIC "${compiler_flags[@]+"${compiler_flags[@]}"}" \
     "${jni[@]}" -c "$work/jni/jnijavacpp.cpp" -o "$object"
-c++ -O2 -std=c++17 -fPIC "${compiler_flags[@]+"${compiler_flags[@]}"}" \
-    "${link_flags[@]}" "${jni[@]}" "$standalone" -o "$prefix/lib/libjnijavacpp.$suffix"
-for module in avutil avcodec swscale swresample; do
+link_jni_library() {
+    local filename=$1
+    shift
+    local install_name=()
+    if [[ $suffix == dylib ]]; then
+        install_name=(-install_name "@rpath/$filename")
+    fi
     c++ -O2 -std=c++17 -fPIC "${compiler_flags[@]+"${compiler_flags[@]}"}" \
-        "${link_flags[@]}" "${jni[@]}" -I"$prefix/include" "${source_include[@]}" \
+        "${link_flags[@]}" "${install_name[@]+"${install_name[@]}"}" "${jni[@]}" \
+        "$@" -o "$prefix/lib/$filename"
+}
+
+link_jni_library "libjnijavacpp.$suffix" "$standalone"
+for module in avutil avcodec swscale swresample; do
+    link_jni_library "libjni$module.$suffix" -I"$prefix/include" "${source_include[@]}" \
         "$work/jni/jni$module.cpp" "$object" -L"$prefix/lib" "-l$module" -lavutil \
-        "${module_flags[@]}" -o "$prefix/lib/libjni$module.$suffix"
+        "${module_flags[@]}"
 done
 
 epoch=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
