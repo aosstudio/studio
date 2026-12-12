@@ -181,6 +181,7 @@ jobs:
       contents: write
     with:
       stage: intellij
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
       disk_swap_gib: ${{ inputs.intellij_swap_gib }}
       zram_gib: ${{ inputs.intellij_zram_gib }}
 
@@ -196,17 +197,19 @@ jobs:
       packages: write
     with:
       component: ${{ matrix.component }}
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
 
   native-host:
-    needs: intellij
+    needs: [jbr, intellij]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write # Required to read the branch draft release.
     with:
       stage: native-host
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
 
   native:
-    needs: native-host
+    needs: [jbr, native-host]
     strategy:
       fail-fast: false
       matrix:
@@ -216,15 +219,17 @@ jobs:
       contents: write # Required to read the branch draft release.
     with:
       stage: native
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: [plan, native, layoutlib]
+    needs: [plan, jbr, native, layoutlib]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
     with:
       stage: studio
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
       package_gnu: ${{ needs.plan.outputs.build_gnu == 'true' }}
       package_shared: ${{ needs.plan.outputs.host_variants != '[]' }}
 

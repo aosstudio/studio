@@ -19,13 +19,22 @@ on:
         type: boolean
       package_shared:
         type: boolean
+      main_cache:
+        type: string
+        default: '{}'
+    outputs:
+      main_cache:
+        value: ${{ jobs.linux-x86_64.outputs.main_cache }}
 
 jobs:
   linux-x86_64:
     name: Build ${{ inputs.abi || inputs.stage }} on Linux x86-64
     runs-on: ubuntu-26.04
+    outputs:
+      main_cache: ${{ steps.cache.outputs.main_cache }}
     env:
       STAGE: ${{ inputs.stage }}
+      STUDIO_MAIN_CACHE: ${{ inputs.main_cache }}
       PYTHONPATH: build-common/python
       PYTHONDONTWRITEBYTECODE: '1'
       ANDROID_ABI: ${{ inputs.abi }}
@@ -39,12 +48,13 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+          fetch-depth: ${{ inputs.stage == 'jbr' && github.ref_name != 'main' && '0' || '1' }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
 
-      - name: Check the branch draft for this component
+      - name: Check the draft build cache
         id: cache
         if: inputs.stage == 'jbr' || inputs.stage == 'intellij'
         env:
