@@ -78,7 +78,7 @@ prepare_jbr() {
 
 prepare() {
     local tool
-    for tool in gcc g++ make autoconf bison file pkg-config zip unzip patch dpkg-deb jq python3 rg xmllint xwininfo rsvg-convert; do
+    for tool in gcc g++ make autoconf bison file pkg-config zip unzip patch dpkg-deb jq python3 rg xmllint xwininfo; do
         if ! command -v "$tool" >/dev/null; then
             printf 'Missing host tool: %s\n' "$tool" >&2
             return 1

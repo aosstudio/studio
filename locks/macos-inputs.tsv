@@ -1,0 +1,5 @@
+4295ee8739b401b7213e00acd54a2dfd2c7cb2ba09ba53a47c94c9d91ec0039c	studio-shared.tar.zst	artifact:16483303911
+811d1e945136247a3123328ba3042c1a5203364a913d496a66e1b2b034afd12d	studio-inputs-source.tar	artifact:16478646137
+02d05e6c12864a37de71cb544738f6147f747545955bedd518784d862c2693fa	studio-inputs-host-maven.tar	artifact:16478479601
+248353ea41be39d5d2c1c67c7ce0ae4d1668966aacd0c5308464bc1be42f677b	OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5.1_2.tar.gz	https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5.1_2.tar.gz
+44bf90dbd23e734d50e70a8c41c285193922938bd0d3bc2ee56764d181d55ef5	libaom-3.14.1.tar.gz	https://storage.googleapis.com/aom-releases/libaom-3.14.1.tar.gz

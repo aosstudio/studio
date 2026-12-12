@@ -25,6 +25,11 @@ jobs:
 
       - uses: ./build-common/actions/setup-python-lint
 
+      - name: Install Pillow for type checking the splash renderer
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r /dev/stdin \
+            <<< 'Pillow==13.0.0 --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d'
+
       - name: Check sources
         run: make check PYTHON=python
 

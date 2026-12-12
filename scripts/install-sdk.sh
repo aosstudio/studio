@@ -3,7 +3,7 @@ set -euo pipefail
 feed=${1:?Missing SDK repository}
 sdk=${2:?Missing destination}
 target=${3:-x86_64-linux-gnu}
-[[ $target =~ ^(x86_64|aarch64)-linux-(gnu|musl)$ ]]
+[[ $target =~ ^(x86_64|aarch64)-(linux-(gnu|musl)|macos)$ ]]
 stage=$(mktemp -d "$sdk/.install.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 unzip -q "$feed/aosstudio-build-tools-36.0.0-$target.zip" -d "$stage"

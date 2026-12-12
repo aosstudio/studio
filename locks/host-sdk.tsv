@@ -1,3 +1,5 @@
 aarch64-linux-gnu	aosstudio-sdk-37.0-aarch64-linux-gnu.tar.gz	5e663e41aa5b4f8eaf6030eae95555d612fbbe9dbd7aa49e97dbba33d7dbdab9
 aarch64-linux-musl	aosstudio-sdk-37.0-aarch64-linux-musl.tar.gz	afa92a7a5cd638cc7f9abb278bbfbd82b4931f20e621503b594ed04dc93465e7
 x86_64-linux-musl	aosstudio-sdk-37.0-x86_64-linux-musl.tar.gz	115ff7765fd0ac3adf09bd79f6b29a6e1f86944d5c1d6f1514952220b8fab0f0
+aarch64-macos	aosstudio-sdk-37.0-aarch64-macos.tar.gz	347716a26adf5c6c0dd3127c5a09a1af42be27cc04e8f14b9050e60f849a583f
+x86_64-macos	aosstudio-sdk-37.0-x86_64-macos.tar.gz	5fc56b3966092559508764b218187ff0aa0e3d8d44bd5e7275794257e0fead40

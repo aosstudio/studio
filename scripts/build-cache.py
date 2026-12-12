@@ -1,10 +1,73 @@
 """Use a branch draft to cache the Studio host build outputs."""
 
 from argparse import ArgumentParser
+import json
 import os
 from pathlib import Path
+import subprocess
 
-from build_common.release_cache import ReleaseCache
+from build_common.release_cache import Receipt, ReleaseCache
+
+JBR_INPUTS = (
+    "ci/run-debian.sh",
+    "ci/setup-debian.sh",
+    "locks/inputs.sha256",
+    "locks/projects.tsv",
+    "locks/ubuntu-downloads.tsv",
+    "scripts/cold.sh",
+    "scripts/package.sh",
+)
+INTELLIJ_INPUTS = (
+    "assets/intellij-sdk.BUILD.bazel",
+    "assets/overrides",
+    "locks/releases.tsv",
+    ":(glob)locks/studio-*.xml",
+    ":(glob)patches/tools-*.patch",
+    "scripts/check-graph.sh",
+    "scripts/export-platform.sh",
+    "scripts/install-sdk.sh",
+    "scripts/link-workspace.py",
+)
+
+
+def matches_main(paths: tuple[str, ...]) -> bool:
+    result = subprocess.run(
+        ["git", "diff", "--quiet", "refs/remotes/origin/main", "HEAD", "--", *paths],
+        check=False,
+    )
+    if result.returncode == 1:
+        return False
+    result.check_returncode()
+    return True
+
+
+def main_receipts(
+    repo: str, branch: str, branch_jbr: Receipt | None
+) -> dict[str, Receipt]:
+    if branch == "main" or not matches_main(JBR_INPUTS):
+        return {}
+    cache = ReleaseCache(repo, "main", project="Studio")
+    release = cache.find()
+    if release is None:
+        return {}
+    assets = cache.assets(release)
+    jbr = cache.lookup(release, "studio-jbr-x86_64-linux-gnu.tar.zst", assets=assets)
+    if jbr is None:
+        return {}
+    # The IntelliJ export used the main JBR. Compare archive parts, since the
+    # manifest digest also depends on the asset IDs in its own release.
+    if branch_jbr is not None and [part["digest"] for part in branch_jbr["parts"]] != [
+        part["digest"] for part in jbr["parts"]
+    ]:
+        return {}
+    receipts = {"jbr": jbr}
+    if matches_main(INTELLIJ_INPUTS) and (
+        intellij := cache.lookup(
+            release, "studio-intellij-x86_64-linux-gnu.tar.zst", assets=assets
+        )
+    ):
+        receipts["intellij"] = intellij
+    return receipts
 
 
 def main() -> None:
@@ -18,7 +81,8 @@ def main() -> None:
     if not ref.startswith("refs/heads/"):
         raise ValueError(f"Expected a branch ref: {ref}")
     branch = ref.removeprefix("refs/heads/")
-    cache = ReleaseCache(os.environ["GITHUB_REPOSITORY"], branch, project="Studio")
+    repo = os.environ["GITHUB_REPOSITORY"]
+    cache = ReleaseCache(repo, branch, project="Studio")
     name = f"studio-{args.component}-x86_64-linux-gnu.tar.zst"
     archive: Path | None = args.archive
     if args.action != "lookup" and archive is None:
@@ -38,10 +102,27 @@ def main() -> None:
 
     release = cache.find()
     receipt = cache.lookup(release, name) if release is not None else None
+    select_main = args.action == "lookup" and args.component == "jbr"
+    fallback: dict[str, Receipt] = (
+        main_receipts(repo, branch, receipt)
+        if select_main
+        else json.loads(os.environ.get("STUDIO_MAIN_CACHE") or "{}")
+    )
+    draft = cache.tag
+    if receipt is None and (receipt := fallback.get(args.component)):
+        draft = "main"
     if args.action == "lookup":
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
             print(f"hit={'true' if receipt else 'false'}", file=output)
-        print(f"{'Reuse' if receipt else 'Build'} {name} for draft {cache.tag}")
+            if select_main:
+                print(
+                    f"main_cache={json.dumps(fallback, separators=(',', ':'))}",
+                    file=output,
+                )
+        if receipt:
+            print(f"Reuse {name} from draft {draft}")
+        else:
+            print(f"Build {name} for draft {draft}")
     elif receipt is None:
         raise ValueError(f"Missing cache asset {name}")
     else:

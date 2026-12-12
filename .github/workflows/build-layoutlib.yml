@@ -6,6 +6,9 @@ on:
       component:
         required: true
         type: string
+      main_cache:
+        required: true
+        type: string
 
 jobs:
   linux-x86_64:
@@ -13,6 +16,7 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       COMPONENT: ${{ inputs.component }}
+      STUDIO_MAIN_CACHE: ${{ inputs.main_cache }}
       ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || 'studio-layoutlib-common.tar.zst' }}
       PYTHONPATH: build-common/python
       PYTHONDONTWRITEBYTECODE: '1'
