@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from build_common.fetch import fetch_verified, sha256_file
 
@@ -92,33 +93,82 @@ def fetch_group(group: str, inputs: Path, locks: dict[str, str]) -> list[str]:
     return paths
 
 
+def fetch_host_native_inputs(
+    inputs: Path, prefixes: tuple[str, ...] = ("",)
+) -> list[str]:
+    paths: list[str] = []
+    for line in (ROOT / "locks/host-native.tsv").read_text().splitlines():
+        digest, path, url = line.split("\t")
+        if path.startswith(prefixes):
+            fetch_verified(inputs / path, url, digest)
+            paths.append(path)
+    return paths
+
+
+def fetch_macos_inputs(inputs: Path) -> list[str]:
+    paths: list[str] = []
+    for line in (ROOT / "locks/macos-inputs.tsv").read_text().splitlines():
+        digest, path, origin = line.split("\t")
+        target = inputs / path
+        if origin.startswith("artifact:"):
+            if not (target.is_file() and sha256_file(target) == digest):
+                artifact = origin.removeprefix("artifact:")
+                if not artifact.isdecimal():
+                    raise ValueError(f"Invalid Studio artifact ID: {artifact}")
+                with TemporaryDirectory(
+                    prefix=".studio-artifact-", dir=inputs
+                ) as directory:
+                    temporary = Path(directory) / target.name
+                    with temporary.open("wb") as payload:
+                        subprocess.run(
+                            [
+                                "gh",
+                                "api",
+                                f"repos/aosstudio/studio/actions/artifacts/{artifact}/zip",
+                                "--allow-escape-sequences",
+                            ],
+                            stdout=payload,
+                            check=True,
+                        )
+                    if sha256_file(temporary) != digest:
+                        raise ValueError(f"SHA-256 mismatch for {path}")
+                    temporary.replace(target)
+        else:
+            fetch_verified(target, origin, digest)
+        paths.append(path)
+    paths.extend(fetch_host_native_inputs(inputs, ("ffmpeg-", "ffmpeg/", "javacpp/")))
+    return paths
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("group", choices=(*GROUPS, "host-native", "host-sdk", "all"))
+    parser.add_argument(
+        "group", choices=(*GROUPS, "host-native", "host-sdk", "macos", "all")
+    )
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
-    parser.add_argument("--host", help="Linux host triplet for the verification SDK")
+    parser.add_argument("--host", help="Host triplet for the verification SDK")
     args = parser.parse_args()
     if args.host and args.group != "host-sdk":
         parser.error("--host is only used with host-sdk")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
-    fs_type = subprocess.check_output(
-        ["findmnt", "-no", "FSTYPE", "-T", inputs], text=True
-    ).strip()
-    if fs_type in {"tmpfs", "ramfs"}:
-        raise ValueError(f"Use a disk-backed path for {inputs}")
+    if sys.platform != "darwin":
+        fs_type = subprocess.check_output(
+            ["findmnt", "-no", "FSTYPE", "-T", inputs], text=True
+        ).strip()
+        if fs_type in {"tmpfs", "ramfs"}:
+            raise ValueError(f"Use a disk-backed path for {inputs}")
     paths = []
     if args.group == "host-native":
-        for line in (ROOT / "locks/host-native.tsv").read_text().splitlines():
-            digest, path, url = line.split("\t")
-            fetch_verified(inputs / path, url, digest)
-            paths.append(path)
+        paths = fetch_host_native_inputs(inputs)
+    elif args.group == "macos":
+        paths = fetch_macos_inputs(inputs)
     elif args.group == "host-sdk":
         if not args.host or not re.fullmatch(
-            r"(aarch64|x86_64)-linux-(gnu|musl)", args.host
+            r"(aarch64|x86_64)-(linux-(gnu|musl)|macos)", args.host
         ):
-            parser.error("host-sdk requires a Linux --host triplet")
+            parser.error("host-sdk requires a supported --host triplet")
         for line in (ROOT / "locks/host-sdk.tsv").read_text().splitlines():
             triplet, name, digest = line.split("\t")
             if triplet == args.host:

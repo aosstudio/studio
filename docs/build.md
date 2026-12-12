@@ -47,6 +47,39 @@ The host matrix uses a shared IDE archive from the same Build run. The handoff o
 
 The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. The Linux x86-64 glibc candidate also verifies XML layout rendering and an accessibility finding with the source-built Layoutlib. Other candidates share the Java and resource build and still need their own Layoutlib JNI libraries. Profiling and device mirroring require additional runtime coverage before publication.
 
+## macOS host candidates
+
+Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. It reuses the IDE JARs, Android plugins, Android device binaries and the common Layoutlib Java and resources. The Darwin Layoutlib JNI libraries are still required for XML layout preview. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
+
+Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
+
+Use a disk-backed checkout and GNU Make, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets and separate build directories.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+bash scripts/build-macos.sh aarch64-macos out/inputs out/macos-arm64 \
+    out/dist/studio-candidate-aarch64-macos.tar.zst
+bash scripts/build-macos.sh x86_64-macos out/inputs out/macos-x86_64 \
+    out/dist/studio-candidate-x86_64-macos.tar.zst
+```
+
+The candidate archive contains `AOSStudio.app`. CI uploads the archive before checking the bundle, native architecture and deployment targets. ARM64 acceptance also launches the IDE with an isolated profile and checks Skiko, FFmpeg and AAPT2. The Intel runtime checks require an Intel host or Rosetta.
+
+## Regenerate the splash artwork
+
+The source artwork is the stable Rabbit 2 Retina splash from the locked Android Studio checkout. The replacement title pairs the AOSStudio logo with Inter SemiBold 4.1. The font license is supplied with the checked-in font, and the artwork credit and license are included in the application. Both platform builds consume the same rendered PNGs.
+
+Extract the source PNG from the verified `tools-adt-idea` archive. Use librsvg 2.63.4, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng. The renderer verifies the original image and font checksums.
+
+```sh
+tar -xOf out/inputs/source/tools-adt-idea.tar.gz studio/stable/studio_splash@2x.png > out/rabbit-2-original.png
+python3.14 -m venv out/splash-renderer
+out/splash-renderer/bin/python -m pip install --only-binary=:all: Pillow==13.0.0
+out/splash-renderer/bin/python scripts/render-splash.py out/rabbit-2-original.png assets
+```
+
+The 640 × 400 and 1280 × 800 PNGs are stored in `assets/splash.png` and `assets/splash@2x.png`. The macOS Dock icon is rendered independently from the product logo.
+
 ## Local Layoutlib build
 
 The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. It exports the locked revisions directly from AOSP. Soong resolves the host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.

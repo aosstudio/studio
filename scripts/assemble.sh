@@ -68,14 +68,11 @@ sed '1s/width="[^"]*" height="[^"]*"/width="128" height="128"/' \
     "$root/assets/logo.svg" >"$branding/artwork/aosstudio.svg"
 sed '1s/width="128" height="128"/width="16" height="16"/' \
     "$branding/artwork/aosstudio.svg" >"$branding/artwork/aosstudio-small.svg"
-rsvg-convert --output "$branding/artwork/aosstudio-splash.png" "$root/assets/logo.svg"
 (
     cd -- "$branding"
-    files=("$descriptor" artwork/aosstudio.svg artwork/aosstudio-small.svg artwork/aosstudio-splash.png)
+    files=("$descriptor" artwork/aosstudio.svg artwork/aosstudio-small.svg)
     touch -d "@$epoch" -- "${files[@]}"
     TZ=UTC zip -Xq "$app/lib/resources.jar" "${files[@]}"
 )
-# Rewriting the archive invalidates the IntelliJ index and its offset in the ZIP comment.
-zip -qd "$app/lib/resources.jar" __index__
-zip -qz "$app/lib/resources.jar" <<< .
+bash "$root/scripts/install-splash.sh" "$app/lib/resources.jar"
 printf '%s\n' "$app/bin/aosstudio"

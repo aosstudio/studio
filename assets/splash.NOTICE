@@ -1,0 +1,17 @@
+AOSStudio splash artwork
+Copyright (C) The Android Open Source Project
+Licensed under the Apache License, Version 2.0.
+
+Source: studio/stable/studio_splash@2x.png in platform/tools/adt/idea at
+20c7e9335f817f368be3e519d29805ffe00e6dcc.
+https://android.googlesource.com/platform/tools/adt/idea/+/20c7e9335f817f368be3e519d29805ffe00e6dcc/studio/stable/studio_splash%402x.png
+Original PNG SHA-256: 6ba97e210222bb8bdb51042322af58c2aa3a5d11db312a002c66be65b30365f4
+
+AOSStudio replaced the upper branding with its own logo and name and kept
+the illustration and IntelliJ Platform credit. The Apache 2.0 license accompanies
+the shipped artwork.
+
+The replacement lettering uses Inter SemiBold 4.1.
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+SIL Open Font License, Version 1.1. See fonts/Inter-OFL.txt in the source repository.
+https://github.com/rsms/inter/releases/tag/v4.1
