@@ -9,6 +9,8 @@ git submodule update --init -- build-common
 make fetch
 ```
 
+Before assembly, populate `out/splash` as described in [Startup artwork](#startup-artwork).
+
 Local and hosted builds use the same digest-pinned Debian 13 image. The wrapper installs Debian packages inside the container and reports their versions. It mounts the checkout at a fixed path so local and hosted builds use the same workspace layout. Bubblewrap isolates source preparation, compilation and GUI verification from the network.
 
 ```sh
@@ -55,7 +57,7 @@ Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86
 
 Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. The Intel libaom build selects NASM explicitly. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
 
-Use a disk-backed checkout and GNU Make, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets and separate build directories.
+Use a disk-backed checkout and GNU Make, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets, separate build directories, and the [generated splash PNGs](#startup-artwork) in `out/splash`.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
@@ -67,20 +69,25 @@ bash scripts/build-macos.sh x86_64-macos out/inputs out/macos-x86_64 \
 
 The candidate archive contains `AOSStudio.app`. CI uploads the archive before checking the bundle, native architecture and deployment targets. ARM64 acceptance also launches the IDE with an isolated profile and checks Skiko, FFmpeg and AAPT2. The Intel runtime checks require an Intel host or Rosetta.
 
-## Regenerate the splash artwork
+## Startup artwork
 
-The source artwork is the stable Rabbit 2 Retina splash from the locked Android Studio checkout. The replacement title pairs the AOSStudio logo with Inter SemiBold 4.1. The font license is supplied with the checked-in font, and the artwork credit and license are included in the application. Both platform builds consume the same rendered PNGs.
+The Build workflow renders the splash once on Linux. Linux and macOS assembly both consume the `studio-splash` artifact from the same run. The renderer verifies the original Rabbit 2 Retina artwork and the Inter SemiBold 4.0 font from the locked IntelliJ sources. The application includes the artwork credit and license.
 
-Extract the source PNG from the verified `tools-adt-idea` archive. Use librsvg 2.63.4, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng. The renderer verifies the original image and font checksums.
+For a local build that reproduces a hosted build, download that run's generated PNGs before assembly.
 
 ```sh
-tar -xOf out/inputs/source/tools-adt-idea.tar.gz studio/stable/studio_splash@2x.png > out/rabbit-2-original.png
-python3.14 -m venv out/splash-renderer
-out/splash-renderer/bin/python -m pip install --only-binary=:all: Pillow==13.0.0
-out/splash-renderer/bin/python scripts/render-splash.py out/rabbit-2-original.png assets
+gh run download RUN_ID --repo aosstudio/studio --name studio-splash --dir out/splash
 ```
 
-The 640 × 400 and 1280 × 800 PNGs are stored in `assets/splash.png` and `assets/splash@2x.png`. The macOS Dock icon is rendered independently from the product logo.
+To render the PNGs locally, use Ubuntu 26.04 with librsvg 2.61.3, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng. The renderer downloads the two verified sources into `out/inputs/splash` and generates `out/splash/splash.png` and `out/splash/splash@2x.png`.
+
+```sh
+python3.14 -m venv out/splash-renderer
+out/splash-renderer/bin/python -m pip install --only-binary=:all: Pillow==13.0.0
+PYTHONPATH=build-common/python out/splash-renderer/bin/python scripts/render-splash.py out/inputs/splash out/splash
+```
+
+The macOS Dock icon is rendered independently from the product logo.
 
 ## Local Layoutlib build
 

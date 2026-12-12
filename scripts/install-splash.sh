@@ -16,8 +16,8 @@ fi
 
 cp -p -- "$jar" "$work/resources.jar"
 install -d "$work/artwork"
-install -m 644 "$root/assets/splash.png" "$work/artwork/aosstudio-splash.png"
-install -m 644 "$root/assets/splash@2x.png" "$work/artwork/aosstudio-splash@2x.png"
+install -m 644 "$root/out/splash/splash.png" "$work/artwork/aosstudio-splash.png"
+install -m 644 "$root/out/splash/splash@2x.png" "$work/artwork/aosstudio-splash@2x.png"
 install -m 644 "$root/assets/splash.NOTICE" "$work/artwork/aosstudio-splash.NOTICE"
 install -m 644 "$root/LICENSE" "$work/artwork/aosstudio-splash.LICENSE"
 (

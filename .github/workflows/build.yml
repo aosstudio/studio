@@ -165,6 +165,45 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  splash:
+    name: Render the startup artwork
+    needs: plan
+    if: ${{ !inputs.cache_only }}
+    runs-on: ubuntu-26.04
+    env:
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install the rendering tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends librsvg2-bin
+          rsvg-convert --version | grep -Fx 'rsvg-convert version 2.61.3'
+          python -m pip install --only-binary=:all: --require-hashes -r /dev/stdin \
+            <<< 'Pillow==13.0.0 --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d'
+
+      - name: Render the verified splash inputs
+        run: python scripts/render-splash.py out/inputs/splash out/splash
+
+      - name: Upload the generated splash PNGs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-splash
+          path: |
+            out/splash/splash.png
+            out/splash/splash@2x.png
+          if-no-files-found: error
+          overwrite: true
+
   jbr:
     needs: inputs
     if: github.ref_type == 'branch' && !inputs.cache_only
@@ -223,7 +262,7 @@ jobs:
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: [plan, jbr, native, layoutlib]
+    needs: [plan, jbr, native, layoutlib, splash]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
@@ -325,7 +364,7 @@ jobs:
 
   studio-macos:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: plan
+    needs: [plan, splash]
     if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
     runs-on: xcode-27
     permissions:
@@ -350,6 +389,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
+
+      - name: Download the generated splash PNGs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-splash
+          path: out/splash
 
       - name: Prepare native build tools
         run: |

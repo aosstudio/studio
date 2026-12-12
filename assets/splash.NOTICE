@@ -11,7 +11,8 @@ AOSStudio replaced the upper branding with its own logo and name and kept
 the illustration and IntelliJ Platform credit. The Apache 2.0 license accompanies
 the shipped artwork.
 
-The replacement lettering uses Inter SemiBold 4.1.
-Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
-SIL Open Font License, Version 1.1. See fonts/Inter-OFL.txt in the source repository.
-https://github.com/rsms/inter/releases/tag/v4.1
+The replacement lettering uses Inter SemiBold 4.0 from the locked IntelliJ sources.
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+SIL Open Font License, Version 1.1.
+https://openfontlicense.org/open-font-license-official-text/
+https://android.googlesource.com/platform/tools/idea/+/51601cde8d8b67db9da5098d7ad4f699df5a6205/platform/jewel/int-ui/int-ui-standalone/src/main/resources/fonts/inter/Inter-SemiBold.ttf

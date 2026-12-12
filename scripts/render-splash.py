@@ -6,24 +6,22 @@
 """Render AOSStudio's splash from the pinned Rabbit 2 stable Retina artwork."""
 
 from argparse import ArgumentParser
-from hashlib import sha256
+from base64 import b64decode
 from io import BytesIO
 from pathlib import Path
 from subprocess import run
+from urllib.parse import quote
 
+from build_common.fetch import fetch_verified
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin, __version__, features
 
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "assets"
 SOURCE_SHA256 = "6ba97e210222bb8bdb51042322af58c2aa3a5d11db312a002c66be65b30365f4"
-FONT_SHA256 = "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3"
-ASSETS = Path(__file__).resolve().parents[1] / "assets"
-FONT = ASSETS / "fonts/Inter-SemiBold.ttf"
+FONT_SHA256 = "0dc98e8aa59585394880f25ab89e6d915ad5134522e961b046ca51fad3a18255"
 
 
-def render(source: Path, output: Path) -> None:
-    if sha256(source.read_bytes()).hexdigest() != SOURCE_SHA256:
-        raise ValueError("Expected the locked Rabbit 2 stable Retina artwork")
-    if sha256(FONT.read_bytes()).hexdigest() != FONT_SHA256:
-        raise ValueError("Expected Inter SemiBold 4.1")
+def render(source: Path, font_file: Path, output: Path) -> None:
     if (
         __version__ != "13.0.0"
         or features.version_module("freetype2") != "2.14.3"
@@ -43,7 +41,9 @@ def render(source: Path, output: Path) -> None:
     # Both patches lie entirely inside the original white title area.
     image.paste("white", (820, 34, 901, 117))
     image.paste("white", (904, 41, 1250, 150))
-    font = ImageFont.truetype(str(FONT), size=54, layout_engine=ImageFont.Layout.BASIC)
+    font = ImageFont.truetype(
+        str(font_file), size=54, layout_engine=ImageFont.Layout.BASIC
+    )
     draw = ImageDraw.Draw(image)
     title_position = (1242, 57)
     title = "AOSStudio"
@@ -65,7 +65,7 @@ def render(source: Path, output: Path) -> None:
     metadata.add_text(
         "Comment",
         "Modified by AOSStudio: replaced the upper branding. Apache License 2.0. "
-        "Replacement lettering uses Inter 4.1 under the SIL Open Font License 1.1.",
+        "Replacement lettering uses Inter 4.0 under the SIL Open Font License 1.1.",
     )
 
     output.mkdir(parents=True, exist_ok=True)
@@ -82,10 +82,34 @@ def render(source: Path, output: Path) -> None:
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Locked stable/studio_splash@2x.png")
+    parser.add_argument("inputs", type=Path, help="Directory for the verified sources")
     parser.add_argument("output", type=Path, help="Output directory")
     args = parser.parse_args()
-    render(args.source, args.output)
+
+    projects = {
+        project: (revision, origin)
+        for project, revision, origin, _, _ in (
+            row.split("\t")
+            for row in (ROOT / "locks/projects.tsv").read_text().splitlines()
+        )
+    }
+    source = args.inputs / "studio_splash@2x.png"
+    font = args.inputs / "Inter-SemiBold.ttf"
+    jewel_fonts = (
+        "platform/jewel/int-ui/int-ui-standalone/src/main/resources/fonts/inter"
+    )
+    for target, project, member, digest in (
+        (source, "tools/adt/idea", f"studio/stable/{source.name}", SOURCE_SHA256),
+        (font, "tools/idea", f"{jewel_fonts}/{font.name}", FONT_SHA256),
+    ):
+        revision, origin = projects[project]
+        fetch_verified(
+            target,
+            f"{origin}/+/{revision}/{quote(member)}?format=TEXT",
+            digest,
+            transform=b64decode,
+        )
+    render(source, font, args.output)
 
 
 if __name__ == "__main__":
