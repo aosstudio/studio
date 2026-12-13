@@ -28,7 +28,7 @@ mapfile -d '' sources < <(find "$probe/bridge-client" -name '*.java' -type f -pr
 "$app/jbr/bin/javac" --release 21 -cp "$classpath" -d "$probe/compiled" \
     "${sources[@]}" "$root/tests/LayoutlibXmlProbe.java"
 mapfile -t modules < <(jq -r '.launch[0].additionalJvmArguments[] | select(test("^--add-(opens|exports)="))' "$app/product-info.json")
-LD_LIBRARY_PATH="$native" "$app/jbr/bin/java" "${modules[@]}" --enable-native-access=ALL-UNNAMED \
+env -u LD_LIBRARY_PATH "$app/jbr/bin/java" "${modules[@]}" --enable-native-access=ALL-UNNAMED \
     -Djava.awt.headless=true -Duser.home="$probe/home" -Dprobe.project="$probe" \
     -Dbase.dir="$probe/framework" -Dbuild.prop.dir="$probe" \
     -Dfont.dir="$data/fonts" -Dkeyboard.dir="$data/keyboards" \

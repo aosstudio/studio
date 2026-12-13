@@ -3,12 +3,13 @@ set -euo pipefail
 umask 022
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-component=${1:?Supply native or common}
+component=${1:?Supply the Layoutlib component}
 destination=$(realpath -m -- "${2:?Supply a new AOSP source directory}")
 reference=${3:-}
 locks=("$root/locks/layoutlib-native-x86_64-linux-gnu.tsv")
 case "$component" in
-    native|windows-arm64) ;;
+    native|windows-arm64|aarch64-linux-gnu) ;;
+    x86_64-linux-musl|aarch64-linux-musl) locks+=("$root/locks/layoutlib-native-musl.tsv") ;;
     common) locks+=("$root/locks/layoutlib-common-source.tsv") ;;
     *) exit 2 ;;
 esac
@@ -52,6 +53,36 @@ done < "$work/projects.tsv"
     test ! -e external/dng_sdk
     patch --batch --forward --fuzz=0 -p1 < "$root/patches/layoutlib-linux-without-dng.patch"
 )
+if [[ $component == *-linux-* ]]; then
+    patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-linux-variants.patch"
+fi
+if [[ $component == *-linux-musl ]]; then
+    patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-linux-musl.patch"
+fi
+if [[ $component == aarch64-linux-gnu ]]; then
+    sysroot="$work/source/prebuilts/layoutlib-arm64-gnu"
+    mkdir -p -- "$sysroot"
+    while IFS=$'\t' read -r digest url; do
+        archive="$(dirname -- "$destination")/${url##*/}"
+        "${PYTHON:-python3}" -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+            "$archive" "$url" "$digest"
+        dpkg-deb -x "$archive" "$sysroot"
+    done < "$root/locks/layoutlib-arm64-glibc-sysroot.tsv"
+    ln -s ../aarch64-linux-gnu/include "$sysroot/usr/include/aarch64-linux-gnu"
+    # Use the Binder protocol definitions from the same AOSP revision as libbinder.
+    install -m644 "$work/source/bionic/libc/kernel/uapi/linux/android/binder.h" \
+        "$sysroot/usr/aarch64-linux-gnu/include/linux/android/binder.h"
+    clang="$work/source/prebuilts/clang/host/linux-x86/clang-r596125"
+    triple=aarch64-unknown-linux-gnu
+    mkdir -p "$clang/include/$triple/c++" "$clang/lib/$triple"
+    cp -a -- "$sysroot/usr/lib/llvm-19/include/c++/v1" "$clang/include/$triple/c++/"
+    cp -a -- "$sysroot/usr/lib/llvm-19/lib/"lib{c++,c++abi,unwind}.a "$clang/lib/$triple/"
+    compiler_rt="$sysroot/usr/lib/llvm-19/lib/clang/19/lib/linux"
+    clang_resources="$clang/lib/clang/22/lib"
+    cp -a -- "$compiler_rt/"clang_rt.crt{begin,end}-aarch64.o "$clang_resources/linux/"
+    install -Dm644 "$compiler_rt/libclang_rt.ubsan_minimal-aarch64.a" "$clang_resources/$triple/libclang_rt.ubsan_minimal.a"
+    patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-linux-arm64-glibc.patch"
+fi
 if [[ $component == windows-arm64 ]]; then
     read -r digest url < <(awk -F '\t' '$1 == "layoutlib-windows-arm64" { print $2, $3 }' "$root/locks/windows-llvm.tsv")
     archive="$(dirname -- "$destination")/${url##*/}"

@@ -1,0 +1,18 @@
+Resolve Layoutlib's musl symbols from the Alpine process's existing libc.
+
+--- a/external/musl/Android.bp
++++ b/external/musl/Android.bp
+@@ -242,5 +242,13 @@
+         "-nostdlib",
+     ],
++    arch: {
++        x86_64: {
++            ldflags: ["-Wl,-soname,libc.musl-x86_64.so.1"],
++        },
++        arm64: {
++            ldflags: ["-Wl,-soname,libc.musl-aarch64.so.1"],
++        },
++    },
+     dynamic_list: "dynamic.list",
+     export_header_lib_headers: [
+         "libc_musl_arch_headers",

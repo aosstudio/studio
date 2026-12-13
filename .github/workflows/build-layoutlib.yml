@@ -17,7 +17,7 @@ jobs:
     env:
       COMPONENT: ${{ inputs.component }}
       STUDIO_MAIN_CACHE: ${{ inputs.main_cache }}
-      ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || format('studio-layoutlib-{0}.tar.zst', inputs.component) }}
+      ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || (contains(inputs.component, '-linux-') && format('studio-layoutlib-native-{0}.tar.zst', inputs.component)) || format('studio-layoutlib-{0}.tar.zst', inputs.component) }}
       PYTHONPATH: build-common/python
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -60,7 +60,9 @@ jobs:
           bash ci/run-debian.sh bash -ec '
             bash scripts/build-layoutlib.sh "$1" out/layoutlib/source \
               out/layoutlib/build out/layoutlib/runtime/jbr/images/jdk
-            bash scripts/package.sh "layoutlib-$1" out/layoutlib/build "out/layoutlib/$2"
+            component=$1
+            [[ $component != *-linux-* ]] || component=native
+            bash scripts/package.sh "layoutlib-$component" out/layoutlib/build "out/layoutlib/$2"
           ' bash "$COMPONENT" "$ARCHIVE"
 
       - name: Upload the Layoutlib component
