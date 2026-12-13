@@ -61,6 +61,9 @@ if [[ $component == windows-arm64 ]]; then
     mkdir -p "$llvm"
     tar -xf "$archive" --strip-components=1 -C "$llvm"
     sysroot="$llvm/aarch64-w64-mingw32"
+    # Layoutlib uses the existing AOSP input-event constants on Windows too.
+    install -D -m644 "$work/source/bionic/libc/kernel/uapi/linux/input-event-codes.h" \
+        "$sysroot/include/linux/input-event-codes.h"
     clang="$work/source/prebuilts/clang/host/linux-x86/clang-r596125"
     triple=aarch64-w64-windows-gnu
     mkdir -p "$clang/include/$triple" "$clang/lib/$triple"
