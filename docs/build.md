@@ -37,7 +37,7 @@ The locked Studio Layoutlib input supplies the Bazel compile classpath and the p
 
 GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK repository. To launch the built application outside the sandbox, run `AOSStudio/bin/aosstudio` from the product directory. Set `ANDROID_HOME` to an installed SDK and `AOSSTUDIO_SDK_REPOSITORY` to its repository URL if needed. See [Linux user paths](paths.md) for defaults.
 
-The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
+The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. If fetching toolchains fails, CI can restore the toolchain archive from a recent `main` build after checking its locked SHA-256. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
 
 JBR and IntelliJ each have an independent branch draft Release asset. The build checks the current branch first and uses the corresponding `main` asset when the branch asset is missing. The JBR job shares the selected `main` assets with all Linux build stages. The shared client checks digests and handles multipart assets.
 

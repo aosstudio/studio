@@ -131,6 +131,7 @@ jobs:
       matrix:
         group: ${{ fromJSON(needs.plan.outputs.input_groups) }}
     permissions:
+      actions: read
       contents: read
       packages: write
     env:
@@ -152,11 +153,30 @@ jobs:
       - name: Fetch and verify the locked inputs
         env:
           CACHE_ONLY: ${{ inputs.cache_only }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           archive=()
           if [[ "$CACHE_ONLY" != true ]]; then
             archive=(--archive "out/studio-inputs-$INPUT_GROUP.tar")
           fi
+          if python scripts/fetch-inputs.py "$INPUT_GROUP" "${archive[@]}"; then
+            exit 0
+          fi
+          [[ $INPUT_GROUP == toolchains ]]
+
+          # Release downloads can return an expired redirect.
+          # https://github.com/orgs/community/discussions/214425
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=studio-inputs-toolchains.tar&per_page=30" \
+            --jq '.artifacts | map(select(.workflow_run.head_branch == "main" and (.expired | not))) | max_by(.id) | .id // empty')
+          test -n "$artifact"
+          cached=$(mktemp -d out/.toolchains-cache.XXXXXXXX)
+          trap 'rm -rf -- "$cached"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$cached/artifact.tar"
+          tar -xOf "$cached/artifact.tar" -- toolchains/toolchains.tar > "$cached/toolchains.tar"
+          digest=$(awk '$2 == "toolchains/toolchains.tar" { print $1 }' locks/inputs.sha256)
+          printf '%s  %s\n' "$digest" "$cached/toolchains.tar" | sha256sum --check --strict
+          mkdir -p out/inputs/toolchains
+          mv -- "$cached/toolchains.tar" out/inputs/toolchains/toolchains.tar
           python scripts/fetch-inputs.py "$INPUT_GROUP" "${archive[@]}"
 
       - name: Upload the locked inputs for this run
