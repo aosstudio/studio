@@ -1842,3 +1842,21 @@ https://issuetracker.google.com/issues/340885449
  		if hasDarwinClangPrebuilt(ctx) {
  			p.Target.Darwin.Srcs = []string{":libc++abi_static_darwin"}
  		}
+--- a/build/soong/cc/builder.go
++++ b/build/soong/cc/builder.go
+@@ -1081,13 +1081,9 @@
+
+ 	ldFlags := flags.globalLdFlags.Append(flags.localLdFlags)
+
+-	// On Windows, we always generate a PDB file
+-	// --strip-debug is needed to also keep COFF symbols which are needed when
+-	// we patch binaries with symbol_inject.
++	// Layoutlib ships without debug symbols. Keep the COFF symbols used by symbol_inject.
+ 	if ctx.Windows() {
+-		pdb := outputFile.ReplaceExtension(ctx, "pdb")
+-		ldFlags = ldFlags.AppendNoDeps(" -Wl,--strip-debug -Wl,--pdb=" + pdb.String() + " ")
+-		implicitOutputs = append(slices.Clone(implicitOutputs), pdb)
++		ldFlags = ldFlags.AppendNoDeps(" -Wl,--strip-debug -Wl,--build-id=none ")
+ 	}
+
+ 	args := map[string]string{
