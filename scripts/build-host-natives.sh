@@ -78,7 +78,15 @@ if [[ $target == *-windows ]]; then
         cd -- "$launcher"
         CARGO_HOME=$(cygpath -m "${CARGO_HOME:-$out/cargo-cache}")
         CARGO_TARGET_DIR=$(cygpath -m "$out/launcher")
-        export CARGO_HOME CARGO_TARGET_DIR "$linker_env=$lld"
+        # Rust diagnostics embedded in the executable must refer to stable paths.
+        rust_flags=(
+            "--remap-path-prefix=$CARGO_HOME=/aosstudio/cargo"
+            "--remap-path-prefix=$(cygpath -w "$CARGO_HOME")=/aosstudio/cargo"
+            "--remap-path-prefix=$(cygpath -m "$launcher")=/aosstudio/launcher"
+            "--remap-path-prefix=$(cygpath -w "$launcher")=/aosstudio/launcher"
+        )
+        CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; printf '%s' "${rust_flags[*]}")
+        export CARGO_HOME CARGO_TARGET_DIR CARGO_ENCODED_RUSTFLAGS "$linker_env=$lld"
         cargo.exe metadata --locked --filter-platform "$rust_target" --format-version=1 \
             > "$scratch/launcher-metadata.json"
         "${PYTHON:-python3}" "$(cygpath -m "$root/scripts/install-windows-launcher-notices.py")" \
