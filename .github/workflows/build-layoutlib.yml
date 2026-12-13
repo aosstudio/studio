@@ -31,7 +31,6 @@ jobs:
           python-version: '3.14'
 
       - uses: ./build-common/actions/setup-oras
-        if: inputs.component == 'common'
 
       - name: Restore the source-built JBR
         env:

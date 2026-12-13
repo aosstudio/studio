@@ -2,6 +2,7 @@
 set -euo pipefail
 umask 022
 
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 target=${1:?Missing host triplet}
 base=${2:?Missing common Studio archive}
 native=${3:?Missing native component directory}
@@ -66,4 +67,5 @@ jq --arg arch "$jna_arch" '
 ' "$tree/product-info.json" > "$tree/bin/product-info.json"
 cp -- "$tree/bin/product-info.json" "$tree/product-info.json"
 jq -er '.launch[0].additionalJvmArguments[]' "$tree/product-info.json" > "$tree/bin/aosstudio-jvm-args.txt"
+python3 "$root/scripts/write-about-notices.py" "$tree"
 mv -- "$tree" "$app"

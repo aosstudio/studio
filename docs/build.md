@@ -2,6 +2,8 @@
 
 Studio builds from the public `studio-2026.2.2` manifest and the revisions in `locks/projects.tsv`. The separately installed SDK and the build-time JDK, R8, and NDK come from the locked AOSStudio releases. The Ubuntu OpenJDK packages in the bootstrap lock supply JDKs required by the source build. Debian supplies the build compiler and system libraries.
 
+When updating the upstream sources, set `version` and `upstreamRelease` in `assets/branding.json`. About and the welcome screen show the configured version. About also credits the configured upstream release.
+
 Use Linux x86-64 with Docker and a disk-backed checkout. Initialize the shared build submodule and fetch the verified inputs from the repository root.
 
 ```sh
@@ -37,9 +39,9 @@ GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK rep
 
 The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
 
-JBR and IntelliJ each have an independent branch draft Release asset. The build checks the current branch first. If an asset is missing, it can reuse the corresponding asset from `main` when the locked inputs and build scripts match. An IntelliJ export from `main` also requires the same JBR bytes. The workflow selects the eligible `main` assets in the JBR job and shares that selection with the Linux build stages. The shared client checks digests and handles multipart assets.
+JBR and IntelliJ each have an independent branch draft Release asset. The build checks the current branch first and uses the corresponding `main` asset when the branch asset is missing. The JBR job shares the selected `main` assets with all Linux build stages. The shared client checks digests and handles multipart assets.
 
-To invalidate a branch cache, remove its archive or multipart manifest from that branch's draft. A build can still reuse an eligible `main` asset. A changed JBR requires a fresh IntelliJ export. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
+To force a fresh build, remove the component archive or multipart manifest from both the current branch and `main` drafts. To rebuild the IntelliJ export after changing JBR, invalidate its asset too. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
 
 Four Android ABI jobs consume the same Protobuf host generators. The Studio job restores their Bazel caches and compiles the Android plugins. For x86-64 glibc, it packages Studio and uploads the archive before the GUI check. A successful Build of this target on `main` publishes `aosstudio-x86_64-linux-gnu.tar.zst` to the `latest` Nightly prerelease.
 
@@ -91,7 +93,7 @@ The macOS Dock icon is rendered independently from the product logo.
 
 ## Local Layoutlib build
 
-The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. It exports the locked revisions directly from AOSP. Soong resolves the host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.
+The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. Source preparation uses shallow Git fetches and retries individual transfers. On GitHub runners, native and common jobs share Git object packs in the repository's GHCR download cache when the URL, commit and path selection match. GitHub origins are fetched directly. The exporter rebuilds pack indexes and uses the locked commit to recreate the source tree on a cache hit. Soong resolves host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.
 
 When updating the AOSP revision, regenerate the reference with the full manifest, the same DNG-removal patch, `aosp_arm64` / `aosp_current` / `userdebug`, and `SOONG_PARTIAL_ANALYSIS=layoutlib_jni`. Set `ALLOW_MISSING_DEPENDENCIES=false` for this reference. Hash the sorted, unique `ninja -t inputs` paths for the two installed host libraries after removing the output directories and source-root prefix. Check that the sparse build produces the same list before updating the digest lock.
 

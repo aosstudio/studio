@@ -35,3 +35,4 @@ install -m644 "$common/notices/"{layoutlib-conscrypt,layoutlib-cronet,layoutlib-
 install -d "$data/linux/lib64"
 install -m755 "$native/"{layoutlib_jni.so,libandroid_runtime.so} "$data/linux/lib64/"
 install -m644 "$native/"{layoutlib_jni.so.txt,libandroid_runtime.so.txt} "$design/licenses/"
+python3 "$root/scripts/write-about-notices.py" "$app"

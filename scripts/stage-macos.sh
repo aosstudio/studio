@@ -39,7 +39,9 @@ rm -- "$tree/bin/fsnotifier" "$tree/lib/jna/amd64/libjnidispatch.so" \
 cp -aX "$native/." "$tree/"
 install -m 755 "$root/scripts/launch.sh" "$tree/bin/aosstudio"
 install -m 644 "$root/assets/macos/Info.plist" "$tree/Info.plist"
+version=$(jq -er '.version' "$root/assets/branding.json")
 build=$(jq -er '.buildNumber' "$tree/product-info.json")
+plutil -replace CFBundleShortVersionString -string "$version" "$tree/Info.plist"
 plutil -replace CFBundleVersion -string "${build%.SNAPSHOT}" "$tree/Info.plist"
 
 mkdir "$stage/aosstudio.iconset"
@@ -74,6 +76,7 @@ jq --arg arch "$arch" '
 rm -- "$tree/product-info.json" "$tree/bin/product-info.json"
 find "$tree" -maxdepth 1 -type f ! -name Info.plist -exec mv {} "$tree/Resources/" \;
 jq -er '.launch[0].additionalJvmArguments[]' "$tree/Resources/product-info.json" > "$tree/bin/aosstudio-jvm-args.txt"
+"${PYTHON:-python3}" "$root/scripts/write-about-notices.py" "$tree"
 plutil -lint "$tree/Info.plist"
 codesign --force --sign - --timestamp=none "$bundle"
 codesign --verify --strict "$bundle"

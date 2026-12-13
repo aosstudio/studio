@@ -1061,3 +1061,93 @@ index 204b7593e8..1bbe1b6994 100644
 -        <module name="intellij.toml.grazie"/>
      </content>
  </idea-plugin>
+diff --git a/platform/platform-api/resources/messages/IdeBundle.properties b/platform/platform-api/resources/messages/IdeBundle.properties
+--- a/platform/platform-api/resources/messages/IdeBundle.properties
++++ b/platform/platform-api/resources/messages/IdeBundle.properties
+@@ -307,7 +307,8 @@
+ # suppress inspection "GrazieInspection"
+-about.box.build.date=, built on {0}
++about.box.intellij.source.date=, IntelliJ source dated {0}
+ # suppress inspection "GrazieInspection"
+-about.box.build.date.time=, built on {0} at {1}
++about.box.intellij.source.date.time=, IntelliJ source dated {0} at {1}
+ about.box.build.from.branch=Built from the branch: {0}
+ about.box.build.revision=Source revision: {0}
++about.box.aosstudio.upstream=Based on {0} sources
+ # suppress inspection "GrazieInspection"
+diff --git a/platform/platform-impl/src/com/intellij/ide/actions/AboutDialog.java b/platform/platform-impl/src/com/intellij/ide/actions/AboutDialog.java
+--- a/platform/platform-impl/src/com/intellij/ide/actions/AboutDialog.java
++++ b/platform/platform-impl/src/com/intellij/ide/actions/AboutDialog.java
+@@ -32,2 +32,3 @@
+ import com.intellij.openapi.util.registry.RegistryValue;
++import com.intellij.openapi.util.text.StringUtil;
+ import com.intellij.openapi.vfs.DiskQueryRelay;
+@@ -185,4 +186,5 @@
+
++    var customProperties = IdeProductInfo.getInstance().getCurrentProductInfo().getCustomProperties();
+     var revision = ContainerUtil.find(
+-      IdeProductInfo.getInstance().getCurrentProductInfo().getCustomProperties(),
++      customProperties,
+       o -> CustomPropertyNames.GIT_REVISION.equals(o.getKey())
+@@ -195,2 +197,7 @@
+     }
++    var upstreamRelease = ContainerUtil.find(customProperties, o -> "source.upstream.release".equals(o.getKey()));
++    if (upstreamRelease != null) {
++      lines.add(IdeBundle.message("about.box.aosstudio.upstream", StringUtil.escapeXmlEntities(upstreamRelease.getValue())));
++      myInfo.add("Based on " + upstreamRelease.getValue() + " sources");
++    }
+     lines.add("");
+@@ -282,8 +289,8 @@
+       var buildTime = new SimpleDateFormat("HH:mm").format(buildDate);
+-      buildInfo += IdeBundle.message("about.box.build.date.time", NlsMessages.formatDateLong(buildDate), buildTime);
+-      buildInfoNonLocalized += MessageFormat.format(", built on {0} at {1}", formattedBuildDate, buildTime);
++      buildInfo += IdeBundle.message("about.box.intellij.source.date.time", NlsMessages.formatDateLong(buildDate), buildTime);
++      buildInfoNonLocalized += MessageFormat.format(", IntelliJ source dated {0} at {1}", formattedBuildDate, buildTime);
+     }
+     else {
+-      buildInfo += IdeBundle.message("about.box.build.date", NlsMessages.formatDateLong(buildDate));
+-      buildInfoNonLocalized += MessageFormat.format(", built on {0}", formattedBuildDate);
++      buildInfo += IdeBundle.message("about.box.intellij.source.date", NlsMessages.formatDateLong(buildDate));
++      buildInfoNonLocalized += MessageFormat.format(", IntelliJ source dated {0}", formattedBuildDate);
+     }
+diff --git a/platform/platform-impl/src/com/intellij/ide/actions/WhatsNewAction.java b/platform/platform-impl/src/com/intellij/ide/actions/WhatsNewAction.java
+--- a/platform/platform-impl/src/com/intellij/ide/actions/WhatsNewAction.java
++++ b/platform/platform-impl/src/com/intellij/ide/actions/WhatsNewAction.java
+@@ -14,3 +14,2 @@
+ import com.intellij.openapi.application.ApplicationNamesInfo;
+-import com.intellij.openapi.application.IdeUrlTrackingParametersProvider;
+ import com.intellij.openapi.fileEditor.impl.HTMLEditorProvider;
+@@ -30,2 +29,4 @@
+ public final class WhatsNewAction extends AnAction implements DumbAware {
++  private static final String UPSTREAM_PRODUCT_NAME = "upstream Android Studio";
++
+   @Override
+@@ -35,4 +36,4 @@
+     if (available) {
+-      e.getPresentation().setText(IdeBundle.messagePointer("whats.new.action.custom.text", ApplicationNamesInfo.getInstance().getFullProductName()));
+-      e.getPresentation().setDescription(IdeBundle.messagePointer("whats.new.action.custom.description", ApplicationNamesInfo.getInstance().getFullProductName()));
++      e.getPresentation().setText(IdeBundle.messagePointer("whats.new.action.custom.text", UPSTREAM_PRODUCT_NAME));
++      e.getPresentation().setDescription(IdeBundle.messagePointer("whats.new.action.custom.description", UPSTREAM_PRODUCT_NAME));
+     }
+@@ -52,3 +53,3 @@
+     if (ApplicationManager.getApplication().isInternal() && (e.getModifiers() & ActionEvent.SHIFT_MASK) != 0) {
+-      var title = IdeBundle.message("whats.new.action.custom.text", ApplicationNamesInfo.getInstance().getFullProductName());
++      var title = IdeBundle.message("whats.new.action.custom.text", UPSTREAM_PRODUCT_NAME);
+       var prompt = IdeBundle.message("browser.url.popup");
+@@ -63,3 +64,3 @@
+
+-    BrowserUtil.browse(IdeUrlTrackingParametersProvider.getInstance().augmentUrl(url));
++    BrowserUtil.browse(url);
+   }
+diff --git a/platform/platform-impl/src/com/intellij/ide/actions/JetBrainsTvAction.java b/platform/platform-impl/src/com/intellij/ide/actions/JetBrainsTvAction.java
+--- a/platform/platform-impl/src/com/intellij/ide/actions/JetBrainsTvAction.java
++++ b/platform/platform-impl/src/com/intellij/ide/actions/JetBrainsTvAction.java
+@@ -9,3 +9,2 @@
+ import com.intellij.openapi.actionSystem.remoting.ActionRemoteBehaviorSpecification;
+-import com.intellij.openapi.application.ApplicationNamesInfo;
+ import com.intellij.openapi.project.DumbAware;
+@@ -19,3 +18,3 @@
+   public JetBrainsTvAction() {
+-    getTemplatePresentation().setText(() -> ActionsBundle.message("action.Help.JetBrainsTV.templateText", ApplicationNamesInfo.getInstance().getFullProductName()));
++    getTemplatePresentation().setText(() -> ActionsBundle.message("action.Help.JetBrainsTV.templateText", "Android Developers"));
+   }

@@ -2497,3 +2497,51 @@ diff --git a/wizard/testSrc/com/android/tools/idea/wizard/ui/WizardUtilsTest.jav
    }
  
    @Test
+diff --git a/android/src/com/android/tools/idea/AndroidStudioResourceUrls.kt b/android/src/com/android/tools/idea/AndroidStudioResourceUrls.kt
+--- a/android/src/com/android/tools/idea/AndroidStudioResourceUrls.kt
++++ b/android/src/com/android/tools/idea/AndroidStudioResourceUrls.kt
+@@ -82,7 +82,9 @@
+
++  // Open the destination pages directly to avoid the Studio UI redirects' UTM parameters.
++  // https://issuetracker.google.com/issues/72233223
+   override val gettingStartedPageUrl: Url
+-    get() = Urls.newFromEncoded("http://developer.android.com/r/studio-ui/menu-start.html")
++    get() = Urls.newFromEncoded("https://developer.android.com/get-started/overview")
+
+   override val whatIsNewPageUrl: Url
+-    get() = Urls.newFromEncoded("https://developer.android.com/r/studio-ui/menu-whats-new.html")
++    get() = Urls.newFromEncoded("https://developer.android.com/studio/releases")
+
+diff --git a/android/src/com/android/tools/idea/actions/MeetAndroidStudioHelpAction.java b/android/src/com/android/tools/idea/actions/MeetAndroidStudioHelpAction.java
+--- a/android/src/com/android/tools/idea/actions/MeetAndroidStudioHelpAction.java
++++ b/android/src/com/android/tools/idea/actions/MeetAndroidStudioHelpAction.java
+@@ -43,3 +43,3 @@
+   public void actionPerformed(@NotNull AnActionEvent e) {
+-    BrowserUtil.browse("http://developer.android.com/r/studio-ui/menu-help.html");
++    BrowserUtil.browse("https://developer.android.com/studio/intro");
+   }
+diff --git a/android/resources/META-INF/android-plugin-androidstudio.xml b/android/resources/META-INF/android-plugin-androidstudio.xml
+--- a/android/resources/META-INF/android-plugin-androidstudio.xml
++++ b/android/resources/META-INF/android-plugin-androidstudio.xml
+@@ -85,3 +85,3 @@
+     <action id="HelpTopics" class="com.android.tools.idea.actions.MeetAndroidStudioHelpAction" overrides="true"
+-            icon="AllIcons.Actions.Help" text="Android Studio Help" description="Help"/>
++            icon="AllIcons.Actions.Help" text="Google's Android Studio Help" description="Help"/>
+     <reference ref="AndroidToolsGroup">
+@@ -215,6 +215,2 @@
+     <postStartupActivity implementation="com.android.tools.idea.diagnostics.commit.GitCommitTrackerActivity"/>
+-    <applicationService serviceInterface="com.intellij.ide.browsers.BrowserLauncher"
+-                        serviceImplementation="com.android.tools.idea.browser.AndroidStudioBrowserLauncher"
+-                        overrides="true"
+-    />
+   </extensions>
+diff --git a/android/testSrc/com/android/tools/idea/AndroidStudioResourceUrlsTest.kt b/android/testSrc/com/android/tools/idea/AndroidStudioResourceUrlsTest.kt
+--- a/android/testSrc/com/android/tools/idea/AndroidStudioResourceUrlsTest.kt
++++ b/android/testSrc/com/android/tools/idea/AndroidStudioResourceUrlsTest.kt
+@@ -54,4 +54,4 @@
+     assertThat(urls.youTubeChannelUrl.toString()).isEqualTo("https://www.youtube.com/c/AndroidDevelopers")
+-    assertThat(urls.whatIsNewPageUrl.toString()).isEqualTo("https://developer.android.com/r/studio-ui/menu-whats-new.html")
+-    assertThat(urls.gettingStartedPageUrl.toString()).isEqualTo("http://developer.android.com/r/studio-ui/menu-start.html")
++    assertThat(urls.whatIsNewPageUrl.toString()).isEqualTo("https://developer.android.com/studio/releases")
++    assertThat(urls.gettingStartedPageUrl.toString()).isEqualTo("https://developer.android.com/get-started/overview")
+     assertThat(urls.helpPageUrl!!("project.scopes").toString())
