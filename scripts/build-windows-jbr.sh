@@ -76,6 +76,20 @@ if [[ ! -f spec.gmk ]]; then
     if [[ $arch == x86_64 ]]; then
         sdk_dir=$(cygpath -u "$(printenv 'ProgramFiles(x86)')")
         configure_args+=("--with-ucrt-dll-dir=$sdk_dir/Windows Kits/10/Redist/10.0.26100.0/ucrt/DLLs/x64")
+    else
+        # The runner's installed ARM64 import libraries use different GDI32 and Shell32 hints.
+        sdk_package=microsoft.windows.sdk.cpp.arm64
+        sdk_version=10.0.26100.9457
+        sdk_file="$sdk_package.$sdk_version.nupkg"
+        sdk_sha=a53006db28d7beb3125228b7bdb00b33fbaf11475b1f6be7c4923ed693c33998
+        sdk_url="https://api.nuget.org/v3-flatcontainer/$sdk_package/$sdk_version/$sdk_file"
+        # Fetch the licensed SDK directly from Microsoft's package registry.
+        GITHUB_REPOSITORY='' PYTHONPATH="$(cygpath -m "$root/build-common/python")" \
+            "${PYTHON:-python}" -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+            "$work/$sdk_file" "$sdk_url" "$sdk_sha"
+        unzip -oq "$work/$sdk_file" 'c/ucrt/arm64/*' 'c/um/arm64/*' -d "$work/sdk"
+        sdk_lib_dir=$(cygpath -u "$(cygpath -d "$work/sdk/c")")
+        configure_args+=("--with-extra-ldflags=-libpath:$sdk_lib_dir/ucrt/arm64 -libpath:$sdk_lib_dir/um/arm64")
     fi
     bash "$work/source/configure" --build="$arch-pc-mingw32" --openjdk-target="$arch-pc-mingw32" \
         --with-boot-jdk="$work/boot" --with-toolchain-version=2026 \
