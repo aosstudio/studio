@@ -595,3 +595,66 @@ jobs:
             out/macos/gui.*/studio.log
             out/macos/gui.*/log/idea.log
             out/macos/gui.*/windows
+
+  publish:
+    needs: [plan, studio, studio-host-variants, studio-windows, studio-macos]
+    if: >-
+      !cancelled() && !failure() && github.ref == 'refs/heads/main' &&
+      !inputs.cache_only && needs.plan.result == 'success'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Download the verified Studio packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{aosstudio-x86_64-linux-gnu.tar.zst,studio-candidate-*.tar.zst}'
+          path: out/dist
+          merge-multiple: true
+
+      - name: Prepare Nightly assets
+        id: nightly
+        env:
+          BUILD_GNU: ${{ needs.plan.outputs.build_gnu }}
+          LINUX_HOSTS: ${{ needs.plan.outputs.host_variants }}
+          WINDOWS_HOSTS: ${{ needs.plan.outputs.windows_hosts }}
+          MACOS_HOSTS: ${{ needs.plan.outputs.macos_hosts }}
+        run: |
+          targets=$(jq -nr '
+            (if env.BUILD_GNU == "true" then "x86_64-linux-gnu" else empty end),
+            (env.LINUX_HOSTS | fromjson | .[].host),
+            (env.WINDOWS_HOSTS | fromjson | .[].host),
+            (env.MACOS_HOSTS | fromjson | .[])
+          ')
+          test -n "$targets"
+          assets=()
+          while IFS= read -r host; do
+            asset="out/dist/aosstudio-$host.tar.zst"
+            archive="out/dist/studio-candidate-$host.tar.zst"
+            if [[ $host == x86_64-linux-gnu ]]; then
+              archive=$asset
+            fi
+            if [[ ! -s "$archive" ]]; then
+              printf 'Expected a nonempty Studio archive for %s.\n' "$host" >&2
+              exit 1
+            fi
+            if [[ $archive != "$asset" ]]; then
+              mv -- "$archive" "$asset"
+            fi
+            assets+=("$asset")
+          done <<< "$targets"
+          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
+
+      - name: Publish Nightly release
+        uses: ./build-common/actions/publish-nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          assets: ${{ steps.nightly.outputs.assets }}

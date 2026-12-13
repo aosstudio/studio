@@ -276,14 +276,6 @@ jobs:
               "$1/checkout/prebuilts/studio/sdk/linux" "$1/checkout/prebuilts/studio/layoutlib/build.prop"
           ' bash "$BUILD_RUN" "$DIST_ARCHIVE"
 
-      - name: Publish Nightly release
-        if: inputs.stage == 'studio' && inputs.package_gnu && github.ref == 'refs/heads/main'
-        uses: ./build-common/actions/publish-nightly
-        env:
-          GH_TOKEN: ${{ github.token }}
-        with:
-          assets: ${{ env.DIST_ARCHIVE }}
-
       - name: Report final disk usage
         if: always() && steps.cache.outputs.hit != 'true'
         run: df -h .

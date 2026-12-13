@@ -33,7 +33,7 @@ Preflight configures JBR and checks the IntelliJ action graph. The builder check
 
 The Linux GNU archive contains the IDE, bundled plugins and JBR. JBR's source archive and detached debug files are excluded, and packaged ELF binaries are stripped. The x86-64 glibc JBR build disables native debug symbols at configure time so DWARF differences cannot change the JVM build ID or the JVM copy in `java.base.jmod`. The locked IntelliJ source commit time sets the JBR source date, the branding JAR entry timestamps and the tar archive timestamps. JarJar preserves input timestamps when it renames gRPC resource entries. Archive entry order, owners and permissions are normalized. The SDK, NDK, emulator and system images are installed separately.
 
-The locked Studio Layoutlib input supplies the Bazel compile classpath and the preview support data. The Linux x86-64 glibc package replaces the Java runtime, framework resources and JNI libraries with the matching AOSP source build. The other Linux candidate packages share the Java runtime and resources. Preview also needs the corresponding host JNI libraries for each candidate.
+The locked Studio Layoutlib input supplies the Bazel compile classpath and the preview support data. The Linux packages share the Java runtime and framework resources built from AOSP. Each package includes the matching Layoutlib JNI libraries for its host ABI.
 
 GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK repository. To launch the built application outside the sandbox, run `AOSStudio/bin/aosstudio` from the product directory. Set `ANDROID_HOME` to an installed SDK and `AOSSTUDIO_SDK_REPOSITORY` to its repository URL if needed. See [Linux user paths](paths.md) for defaults.
 
@@ -43,15 +43,17 @@ JBR and IntelliJ each have an independent branch draft Release asset. The build 
 
 To force a fresh build, remove the component archive or multipart manifest from both the current branch and `main` drafts. To rebuild the IntelliJ export after changing JBR, invalidate its asset too. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
 
-Four Android ABI jobs consume the same Protobuf host generators. The Studio job restores their Bazel caches and compiles the Android plugins. For x86-64 glibc, it packages Studio and uploads the archive before the GUI check. A successful Build of this target on `main` publishes `aosstudio-x86_64-linux-gnu.tar.zst` to the `latest` Nightly prerelease.
+Four Android ABI jobs consume the same Protobuf host generators. The Studio job restores their Bazel caches and compiles the Android plugins. For x86-64 glibc, it packages Studio and uploads the archive before the GUI check.
+
+After the selected targets pass verification, a Build on `main` updates their `aosstudio-<triplet>.tar.zst` assets in the `latest` Nightly prerelease. Select any subset of targets to refresh those assets.
 
 ## Linux host candidates
 
-The manual Build defaults to `x86_64-linux-gnu`. Select `all` to build every supported Linux target, or select any combination of the four individual targets.
+The manual Build defaults to `x86_64-linux-gnu`. Select the four Linux targets individually as needed. The `all` option includes every supported platform.
 
 The host matrix uses a shared IDE archive from the same Build run. The handoff omits JBR. The matrix builds JBR and selected host libraries in native Alpine for `x86_64-linux-musl` and `aarch64-linux-musl`, and in native Debian for `aarch64-linux-gnu`. The repack step selects the launcher architecture and installs the target host libraries. The JARs and all four Android device-side ABIs come from the shared build.
 
-The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. The Linux x86-64 glibc candidate also verifies XML layout rendering and an accessibility finding with the source-built Layoutlib. Other candidates share the Java and resource build and still need their own Layoutlib JNI libraries. Profiling and device mirroring require additional runtime coverage before publication.
+The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Linux host matrix and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. Each Linux package also verifies XML layout rendering and an accessibility finding with its source-built Layoutlib. Profiling and device mirroring require separate runtime testing.
 
 ## macOS host candidates
 
