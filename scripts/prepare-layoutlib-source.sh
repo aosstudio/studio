@@ -60,10 +60,16 @@ if [[ $component == windows-arm64 ]]; then
     llvm="$work/source/prebuilts/llvm-mingw"
     mkdir -p "$llvm"
     tar -xf "$archive" --strip-components=1 -C "$llvm"
+    sysroot="$llvm/aarch64-w64-mingw32"
+    clang="$work/source/prebuilts/clang/host/linux-x86/clang-r596125"
+    triple=aarch64-w64-windows-gnu
+    mkdir -p "$clang/include/$triple" "$clang/lib/$triple"
+    cp -a -- "$sysroot/include/c++" "$clang/include/$triple/"
+    cp -a -- "$sysroot/lib/"{libc++,libc++abi,libunwind}.a "$clang/lib/$triple/"
     mingw="$work/source/prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8"
-    install -D -m644 "$llvm/aarch64-w64-mingw32/lib/libwinpthread.a" \
+    install -D -m644 "$sysroot/lib/libwinpthread.a" \
         "$mingw/aarch64-w64-mingw32/lib/libwinpthread.a"
-    install -D -m644 "$llvm/aarch64-w64-mingw32/share/mingw32/COPYING.winpthreads.txt" \
+    install -D -m644 "$sysroot/share/mingw32/COPYING.winpthreads.txt" \
         "$mingw/licenses/llvm-mingw-20261202/COPYING.winpthreads.txt"
     patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-windows-arm64.patch"
 fi

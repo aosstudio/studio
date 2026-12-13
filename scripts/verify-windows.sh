@@ -35,6 +35,13 @@ jvm=(--enable-native-access=ALL-UNNAMED "-Duser.home=$profile_win" \
     -cp "$(cygpath -m "$app/lib")/*" "$root/tests/SkikoRaster.java"
 "$java" "${jvm[@]}" -cp "${classpath%;}" "$root/tests/FFmpegDecoders.java"
 
+properties="$profile/idea.properties"
+printf '%s\n' "idea.config.path=$profile_win/config" "idea.system.path=$profile_win/system" \
+    "idea.plugins.path=$profile_win/plugins" "idea.log.path=$profile_win/log" > "$properties"
+AOSSTUDIO_PROPERTIES=$(cygpath -m "$properties")
+export AOSSTUDIO_PROPERTIES
 export LOCALAPPDATA="$profile_win/local" APPDATA="$profile_win/roaming"
+export ANDROID_USER_HOME="$profile_win/android" ANDROID_EMULATOR_HOME="$profile_win/android"
+export ANDROID_AVD_HOME="$profile_win/android/avd"
 "$app/bin/aosstudio.exe" listBundledPlugins "$profile_win/bundled-plugins.json"
 test -s "$profile/bundled-plugins.json"

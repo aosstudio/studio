@@ -58,7 +58,7 @@ if ($LASTEXITCODE -or !($clangCl -match "Target: $arch-pc-windows-msvc")) {
 }
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$vs = & $vswhere -latest -version '[18.0,19.0)' -property installationPath
+$vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationPath
 if (!$vs) { throw 'Visual Studio 2026 is required' }
 $developer = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
 $command = 'call "{0}" -no_logo -arch={1} -host_arch={1} -winsdk=10.0.26100.0 >nul && set' -f $developer, $sdkArch

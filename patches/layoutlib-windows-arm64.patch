@@ -1813,3 +1813,32 @@ https://issuetracker.google.com/issues/340885449
      },
      stl: "none",
      licenses: ["winpthreads_license"],
+--- a/prebuilts/clang/host/linux-x86/soong/clangprebuilts.go
++++ b/prebuilts/clang/host/linux-x86/soong/clangprebuilts.go
+@@ -183,6 +183,7 @@
+ 	Darwin              archInnerProps
+ 	Windows_x86         archInnerProps
+ 	Windows_x86_64      archInnerProps
++	Windows_arm64       archInnerProps
+ }
+
+ func invokeOnAndroidTargets(p *archProps, fn func(ap *archInnerProps, arch string)) {
+@@ -312,6 +313,10 @@
+ 		setHostProps(&p.Target.Linux_musl_x86_64, "x86_64-unknown-linux-musl")
+ 		setHostProps(&p.Target.Windows_x86, "i686-w64-windows-gnu")
+ 		setHostProps(&p.Target.Windows_x86_64, "x86_64-w64-windows-gnu")
++		setHostProps(&p.Target.Windows_arm64, "aarch64-w64-windows-gnu")
++		p.Target.Windows_arm64.Export_include_dirs = []string{
++			path.Join(clangDir, "include", "aarch64-w64-windows-gnu", "c++", "v1"),
++		}
+ 		if hasDarwinClangPrebuilt(ctx) {
+ 			p.Target.Darwin.Srcs = []string{":libc++_static_darwin"}
+ 			// TODO: At the moment, the Darwin __config_site header is the same as the
+@@ -345,6 +350,7 @@
+ 		p.Target.Glibc_x86_64.Srcs = []string{path.Join(clangDir, "lib", "x86_64-unknown-linux-gnu", name)}
+ 		p.Target.Windows_x86.Srcs = []string{path.Join(clangDir, "lib", "i686-w64-windows-gnu", name)}
+ 		p.Target.Windows_x86_64.Srcs = []string{path.Join(clangDir, "lib", "x86_64-w64-windows-gnu", name)}
++		p.Target.Windows_arm64.Srcs = []string{path.Join(clangDir, "lib", "aarch64-w64-windows-gnu", name)}
+ 		if hasDarwinClangPrebuilt(ctx) {
+ 			p.Target.Darwin.Srcs = []string{":libc++abi_static_darwin"}
+ 		}
