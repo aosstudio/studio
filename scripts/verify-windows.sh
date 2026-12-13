@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+target=${1:?Missing Windows host triplet}
+app=$(realpath -e -- "${2:?Missing extracted Studio package}")
+run=$(realpath -e -- "${3:?Missing verification directory}")
+case $target in
+    aarch64-windows) java_arch=aarch64; media_arch=arm64; machine=ARM64 ;;
+    x86_64-windows) java_arch=amd64; media_arch=x86_64; machine=AMD64 ;;
+    *) exit 2 ;;
+esac
+
+design="$app/plugins/design-tools/resources/layoutlib/data/win/lib64"
+java="$app/jbr/bin/java.exe"
+for binary in "$java" "$app/bin/aosstudio.exe" "$app/bin/fsnotifier.exe" \
+    "$design/layoutlib_jni.dll" "$design/libandroid_runtime.dll"; do
+    llvm-readobj --file-headers "$binary" | grep -F "Machine: IMAGE_FILE_MACHINE_$machine"
+done
+"$java" -XshowSettings:properties -version 2>&1 | grep -F "os.arch = $java_arch"
+lib="$app/plugins/android/lib"
+jars=("$lib/ffmpeg-7.1.1-1.5.12.jar" "$lib/ffmpeg-7.1.1-1.5.12-windows-$media_arch.jar"
+    "$lib/javacpp-1.5.12.jar" "$lib/javacpp-1.5.12-windows-$media_arch.jar")
+classpath=
+for jar in "${jars[@]}"; do
+    classpath+="$(cygpath -m "$jar");"
+done
+profile=$(mktemp -d "$run/runtimes.XXXXXXXX")
+profile_win=$(cygpath -m "$profile")
+jvm=(--enable-native-access=ALL-UNNAMED "-Duser.home=$profile_win" \
+    "-Dorg.bytedeco.javacpp.cachedir=$profile_win/javacpp" "-XX:ErrorFile=$profile_win/hs_err_pid%p.log" \
+    -XX:-CreateCoredumpOnCrash)
+"$java" "${jvm[@]}" -Djava.awt.headless=true \
+    "-Dskiko.library.path=$(cygpath -m "$app/lib/skiko-awt-runtime-all")" \
+    -cp "$(cygpath -m "$app/lib")/*" "$root/tests/SkikoRaster.java"
+"$java" "${jvm[@]}" -cp "${classpath%;}" "$root/tests/FFmpegDecoders.java"
+
+export LOCALAPPDATA="$profile_win/local" APPDATA="$profile_win/roaming"
+"$app/bin/aosstudio.exe" listBundledPlugins "$profile_win/bundled-plugins.json"
+test -s "$profile/bundled-plugins.json"

@@ -33,32 +33,30 @@ def install_layoutlib(inputs: Path, app: Path, arm64: bool) -> None:
     data = design / "resources/layoutlib/data"
     native = data / "win/lib64"
     native.mkdir(parents=True, exist_ok=True)
-    source_directory = "layoutlib-windows-arm64" if arm64 else "layoutlib-windows"
-    java = "layoutlib.jar" if arm64 else "layoutlib-17.0.4.jar"
     destinations = {
-        java: design / "lib/layoutlib.jar",
         "layoutlib_jni.dll": native / "layoutlib_jni.dll",
         "libandroid_runtime.dll": native / "libandroid_runtime.dll",
         "layoutlib_jni.dll.txt": design / "licenses/layoutlib_jni.dll.txt",
         "libandroid_runtime.dll.txt": design / "licenses/libandroid_runtime.dll.txt",
     }
     if arm64:
-        destinations["framework_res.jar"] = data / "framework_res.jar"
+        for name, output in destinations.items():
+            shutil.copy2(inputs / "layoutlib-windows-arm64" / name, output)
+        return
+    destinations["layoutlib-17.0.4.jar"] = design / "lib/layoutlib.jar"
     lock = Path(__file__).resolve().parents[1] / "locks/inputs.sha256"
     digests = {
         path: digest
         for digest, path in (line.split() for line in lock.read_text().splitlines())
     }
     for name, output in destinations.items():
-        relative = f"{source_directory}/{name}"
+        relative = f"layoutlib-windows/{name}"
         source = inputs / relative
         with source.open("rb") as stream:
             actual = file_digest(stream, "sha256").hexdigest()
         if actual != digests[relative]:
             raise ValueError(f"SHA-256 mismatch for {source}")
         shutil.copy2(source, output)
-    if arm64:
-        return
     (app / "GainMap-NOTICE.txt").write_bytes(
         b"This product includes Gain Map technology under license by Adobe.\n\n"
         b"Adobe Gain Map Specification Patent License:\n"
@@ -170,9 +168,14 @@ def stage(
         f"ffmpeg-7.1.1-1.5.12-windows-{media_arch}.jar",
         f"javacpp-1.5.12-windows-{media_arch}.jar",
     ):
-        shutil.copy2(inputs / name, android / "lib" / name)
-    for name in ("studio-ffmpeg-7.1.1-LICENSE.md", "studio-javacpp-1.5.12-LICENSE.txt"):
-        shutil.copy2(inputs / name, android / "licenses" / name)
+        shutil.copy2(native / "jars" / name, android / "lib" / name)
+    for name in (
+        "ffmpeg-LICENSE.LGPLv3",
+        "javacpp-LICENSE.txt",
+        "libaom-LICENSE",
+        "libaom-PATENTS",
+    ):
+        shutil.copy2(native / "notices" / name, android / "licenses" / name)
     licenses = app / "lib/licenses"
     licenses.mkdir(parents=True, exist_ok=True)
     shutil.copy2(native / "libunwind-LICENSE.txt", licenses / "libunwind-LICENSE.txt")
@@ -216,7 +219,7 @@ def main() -> None:
     parser.add_argument("shared", type=Path)
     parser.add_argument("native", type=Path)
     parser.add_argument("maven", type=Path, help="Directory of locked Maven JARs")
-    parser.add_argument("inputs", type=Path, help="Windows media and Layoutlib inputs")
+    parser.add_argument("inputs", type=Path, help="Windows Layoutlib inputs")
     parser.add_argument("jbr", type=Path)
     parser.add_argument("app", type=Path)
     args = parser.parse_args()
