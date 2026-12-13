@@ -32,8 +32,14 @@ if [[ ! -f $work/source/configure ]]; then
     grep -Fq '_RC) -c1252' "$resource_rules"
     # The generated classlist otherwise depends on the host console encoding and JIT.
     # https://bugs.openjdk.org/browse/JDK-8378371
+    classlist_rules="$work/source/make/GenerateLinkOptData.gmk"
     sed -i '/-Duser.language=en -Duser.country=US/s//& -Xint -Dstdin.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8/' \
-        "$work/source/make/GenerateLinkOptData.gmk"
+        "$classlist_rules"
+    # jlink consumes the trace signatures. The resolution result can vary between builds.
+    sed -i -f - "$classlist_rules" <<'SED'
+/^\t$(GREP) -v HelloClasslist \$@\.raw\.2/i\
+\t$(SED) -i -E 's/^(\\[(LF|SPECIES)_RESOLVE\\] .*) \\((success|fail)\\)(\\r?)$$/\\1\\4/' $(JLI_TRACE_FILE)
+SED
     # The JVM also reads the ANSI code page for native file names.
     # Apply UTF-8 to the build-only launcher used to generate the classlist.
     # https://bugs.openjdk.org/browse/JDK-8209381
