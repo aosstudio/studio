@@ -401,8 +401,11 @@ jobs:
   studio-windows:
     name: Assemble Studio candidate for ${{ matrix.host }}
     needs: [plan, studio, layoutlib-windows]
-    if: ${{ !cancelled() && needs.studio.result == 'success' && (needs.layoutlib-windows.result == 'success' || needs.layoutlib-windows.result == 'skipped') && needs.plan.outputs.windows_hosts != '[]' }}
+    if: ${{ !cancelled() && needs.studio.result == 'success' && needs.plan.outputs.windows_hosts != '[]' }}
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:

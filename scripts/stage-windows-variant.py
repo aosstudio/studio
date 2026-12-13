@@ -44,7 +44,7 @@ def install_layoutlib(inputs: Path, app: Path, arm64: bool) -> None:
             shutil.copy2(inputs / "layoutlib-windows-arm64" / name, output)
         return
     destinations["layoutlib-17.0.4.jar"] = design / "lib/layoutlib.jar"
-    lock = Path(__file__).resolve().parents[1] / "locks/inputs.sha256"
+    lock = Path(__file__).resolve().parents[1] / "locks/windows-layoutlib.sha256"
     digests = {
         path: digest
         for digest, path in (line.split() for line in lock.read_text().splitlines())
