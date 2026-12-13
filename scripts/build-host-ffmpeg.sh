@@ -98,7 +98,7 @@ elif [[ $target == *-windows ]]; then
         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
         "-DCMAKE_C_FLAGS=-ffile-prefix-map=$(cygpath -m "$work")=/aosstudio/ffmpeg" \
         -DCMAKE_INSTALL_PREFIX="$work/aom-install" -DAOM_TARGET_CPU="$aom_arch" \
-        -DCONFIG_AV1_ENCODER=0 -DENABLE_DOCS=OFF -DENABLE_EXAMPLES=OFF \
+        -DENABLE_NASM=ON -DCONFIG_AV1_ENCODER=0 -DENABLE_DOCS=OFF -DENABLE_EXAMPLES=OFF \
         -DENABLE_TESTS=OFF -DENABLE_TOOLS=OFF
     cmake --build "$work/aom-build" --parallel "${BUILD_JOBS:-4}"
     cmake --install "$work/aom-build"

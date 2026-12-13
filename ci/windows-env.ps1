@@ -31,6 +31,7 @@ foreach ($lock in 'windows-llvm', 'windows-boot-jdk') {
     }
 }
 
+$toolPaths = @()
 foreach ($row in Get-Content -LiteralPath 'locks/windows-tools.tsv') {
     $target, $tool, $hash, $url, $bin = $row -split "`t"
     if ($target -ne $env:HOST_TRIPLET) { continue }
@@ -39,7 +40,7 @@ foreach ($row in Get-Content -LiteralPath 'locks/windows-tools.tsv') {
     New-Item -ItemType Directory -Path $directory | Out-Null
     & "$env:WINDIR\System32\tar.exe" -xf $archive -C $directory
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    Join-Path $env:RUNNER_TEMP $bin >> $env:GITHUB_PATH
+    $toolPaths += Join-Path $env:RUNNER_TEMP $bin
 }
 
 if ((& "$llvm\clang.exe" -dumpmachine) -ne "$arch-w64-windows-gnu") {
@@ -113,6 +114,7 @@ foreach ($line in $variables) {
 }
 "$llvm" >> $env:GITHUB_PATH
 'C:\msys64\usr\bin' >> $env:GITHUB_PATH
+$toolPaths >> $env:GITHUB_PATH
 $toolchain = "1.95.0-$arch-pc-windows-msvc"
 & rustup toolchain install $toolchain --profile minimal
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
