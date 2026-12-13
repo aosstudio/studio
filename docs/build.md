@@ -93,7 +93,7 @@ The macOS Dock icon is rendered independently from the product logo.
 
 ## Local Layoutlib build
 
-The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. It exports the locked revisions directly from AOSP. Soong resolves the host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.
+The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. Source preparation uses shallow Git fetches and retries individual transfers. On GitHub runners, native and common jobs share Git object packs in the repository's GHCR download cache when the URL, commit and path selection match. GitHub origins are fetched directly. The exporter rebuilds pack indexes and uses the locked commit to recreate the source tree on a cache hit. Soong resolves host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.
 
 When updating the AOSP revision, regenerate the reference with the full manifest, the same DNG-removal patch, `aosp_arm64` / `aosp_current` / `userdebug`, and `SOONG_PARTIAL_ANALYSIS=layoutlib_jni`. Set `ALLOW_MISSING_DEPENDENCIES=false` for this reference. Hash the sorted, unique `ninja -t inputs` paths for the two installed host libraries after removing the output directories and source-root prefix. Check that the sparse build produces the same list before updating the digest lock.
 
