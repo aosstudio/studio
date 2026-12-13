@@ -4,69 +4,25 @@ from argparse import ArgumentParser
 import json
 import os
 from pathlib import Path
-import subprocess
 
 from build_common.release_cache import Receipt, ReleaseCache
 
-JBR_INPUTS = (
-    "ci/run-debian.sh",
-    "ci/setup-debian.sh",
-    "locks/inputs.sha256",
-    "locks/projects.tsv",
-    "locks/ubuntu-downloads.tsv",
-    "scripts/cold.sh",
-    "scripts/package.sh",
-)
-INTELLIJ_INPUTS = (
-    "assets/intellij-sdk.BUILD.bazel",
-    "assets/overrides",
-    "locks/releases.tsv",
-    ":(glob)locks/studio-*.xml",
-    ":(glob)patches/tools-*.patch",
-    "scripts/check-graph.sh",
-    "scripts/export-platform.sh",
-    "scripts/install-sdk.sh",
-    "scripts/link-workspace.py",
-)
 
-
-def matches_main(paths: tuple[str, ...]) -> bool:
-    result = subprocess.run(
-        ["git", "diff", "--quiet", "refs/remotes/origin/main", "HEAD", "--", *paths],
-        check=False,
-    )
-    if result.returncode == 1:
-        return False
-    result.check_returncode()
-    return True
-
-
-def main_receipts(
-    repo: str, branch: str, branch_jbr: Receipt | None
-) -> dict[str, Receipt]:
-    if branch == "main" or not matches_main(JBR_INPUTS):
+def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
+    if branch == "main":
         return {}
     cache = ReleaseCache(repo, "main", project="Studio")
     release = cache.find()
     if release is None:
         return {}
     assets = cache.assets(release)
-    jbr = cache.lookup(release, "studio-jbr-x86_64-linux-gnu.tar.zst", assets=assets)
-    if jbr is None:
-        return {}
-    # The IntelliJ export used the main JBR. Compare archive parts, since the
-    # manifest digest also depends on the asset IDs in its own release.
-    if branch_jbr is not None and [part["digest"] for part in branch_jbr["parts"]] != [
-        part["digest"] for part in jbr["parts"]
-    ]:
-        return {}
-    receipts = {"jbr": jbr}
-    if matches_main(INTELLIJ_INPUTS) and (
-        intellij := cache.lookup(
-            release, "studio-intellij-x86_64-linux-gnu.tar.zst", assets=assets
+    receipts: dict[str, Receipt] = {}
+    for component in ("jbr", "intellij"):
+        receipt = cache.lookup(
+            release, f"studio-{component}-x86_64-linux-gnu.tar.zst", assets=assets
         )
-    ):
-        receipts["intellij"] = intellij
+        if receipt is not None:
+            receipts[component] = receipt
     return receipts
 
 
@@ -104,7 +60,7 @@ def main() -> None:
     receipt = cache.lookup(release, name) if release is not None else None
     select_main = args.action == "lookup" and args.component == "jbr"
     fallback: dict[str, Receipt] = (
-        main_receipts(repo, branch, receipt)
+        main_receipts(repo, branch)
         if select_main
         else json.loads(os.environ.get("STUDIO_MAIN_CACHE") or "{}")
     )
