@@ -1,0 +1,78 @@
+Use the AOSStudio SDK, update and Android user directories in the Windows launcher.
+
+--- a/src/default.rs
++++ b/src/default.rs
+@@ -73,6 +73,16 @@
+                 .replace(IDE_CACHE_DIR_MACRO, &ide_caches_path);
+         }
+
++        #[cfg(target_os = "windows")]
++        {
++            let repository = env::var("AOSSTUDIO_SDK_REPOSITORY").ok().filter(|url| !url.is_empty());
++            let repository = match repository {
++                Some(url) => url,
++                None => self.aosstudio_file_url("/feed/")?,
++            };
++            vm_options.push(jvm_property!("sdk.test.base.url", repository));
++        }
++
+         vm_options.push(jvm_property!("ide.native.launcher", "true"));
+
+         Ok(vm_options)
+@@ -100,12 +110,56 @@
+     }
+
+     fn prepare_for_launch(&self, _: bool) -> Result<(PathBuf, &str, Option<PathBuf>)> {
++        #[cfg(target_os = "windows")]
++        self.prepare_aosstudio_environment()?;
+         let jre_home = self.locate_runtime()?.strip_ns_prefix()?;
+         Ok((jre_home, &self.launch_info.mainClass, None))
+     }
+ }
+
+ impl DefaultLaunchConfiguration {
++    #[cfg(target_os = "windows")]
++    fn aosstudio_file_url(&self, suffix: &str) -> Result<String> {
++        let path = self.ide_home.to_string_checked()?.replace('\\', "/");
++        let (prefix, path) = match path.strip_prefix("//") {
++            Some(unc_path) => ("file://", unc_path),
++            None => ("file:///", path.as_str()),
++        };
++        let mut url = String::from(prefix);
++        for byte in path.bytes() {
++            if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b':' | b'-' | b'.' | b'_' | b'~') {
++                url.push(char::from(byte));
++            } else {
++                url.push_str(&format!("%{byte:02X}"));
++            }
++        }
++        url.push_str(suffix);
++        Ok(url)
++    }
++
++    #[cfg(target_os = "windows")]
++    fn prepare_aosstudio_environment(&self) -> Result<()> {
++        let is_unset = |name| env::var_os(name).is_none_or(|value| value.is_empty());
++        if ["ANDROID_USER_HOME", "ANDROID_PREFS_ROOT", "ANDROID_SDK_HOME"].into_iter().all(is_unset) {
++            // This runs before the JVM starts.
++            unsafe { env::set_var("ANDROID_USER_HOME", get_user_home()?.join(".aosp")); }
++        }
++        if let Some(user_dir) = env::var_os("ANDROID_USER_HOME").filter(|path| !path.is_empty()) {
++            if is_unset("ANDROID_EMULATOR_HOME") {
++                unsafe { env::set_var("ANDROID_EMULATOR_HOME", &user_dir); }
++            }
++            if is_unset("ANDROID_AVD_HOME") {
++                let avd = PathBuf::from(user_dir).join("avd");
++                std::fs::create_dir_all(&avd)?;
++                unsafe { env::set_var("ANDROID_AVD_HOME", avd); }
++            }
++        }
++        if is_unset("AS_UPDATE_URL") {
++            unsafe { env::set_var("AS_UPDATE_URL", self.aosstudio_file_url("")?); }
++        }
++        Ok(())
++    }
++
+     pub fn new(exe_path: &Path, args: Vec<String>) -> Result<Self> {
+         let (ide_home, product_info_file) = find_ide_home(exe_path)
+             .with_context(|| format!("Cannot find a directory with a product descriptor near '{}'", exe_path.display()))?;
