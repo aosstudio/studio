@@ -13,3 +13,8 @@ cdb520614db3ec62e667ece01e64e6afa21948fa51e85e748b1494597a7be907	vma/LICENSE	htt
 733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1	ffmpeg-7.1.1.tar.xz	https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
 2506ed28e711176edf3b0f69e1c8093a6082b4d3368bac3c35490c3ae0e3bc0f	ffmpeg/log_callback.h	https://raw.githubusercontent.com/bytedeco/javacpp-presets/1.5.12/ffmpeg/src/main/resources/org/bytedeco/ffmpeg/include/log_callback.h
 31097d37639cf70f3af9234cb66d1de6c6252f72a00ab0a3869e5eae67a550c1	javacpp/Generator.java	https://raw.githubusercontent.com/bytedeco/javacpp/b72bc6a2f437f8829e58928d72f3cc8516980b86/src/main/java/org/bytedeco/javacpp/tools/Generator.java
+12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04	windows/libaom-3.15.3.tar.gz	https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+bd5f6b1276fd448f016115dcd4a39ee6f5e3ce32441a0cccdb9e6370e9df5434	windows/javacpp-LICENSE.txt	https://raw.githubusercontent.com/bytedeco/javacpp/1.5.12/LICENSE.txt
+8e460535795b057d1f72ca7969704dbc36d635b74a5fa7ce1d241a6a97cd2664	windows/windows-arm64.properties	https://raw.githubusercontent.com/bytedeco/javacpp/ec9efbf8a87eebf8f2a1501092182056bcad78fe/src/main/resources/org/bytedeco/javacpp/properties/windows-arm64.properties
+cebd81e1e03877dc9194320beee43b99b5a44d26ba66b14d532afb2eb3951347	windows/layoutlib-runtime-17.0.4-win.jar	https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-runtime/17.0.4/layoutlib-runtime-17.0.4-win.jar
+ea661abe6ce643f5b6c7cb467675821cfc5deefad6f2885e6893909d7434d5aa	layoutlib-windows/layoutlib-17.0.4.jar	https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib/17.0.4/layoutlib-17.0.4.jar

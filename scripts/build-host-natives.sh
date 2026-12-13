@@ -6,7 +6,12 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 target=${1:?Missing host triplet}
 input=$(realpath -e -- "${2:?Missing input directory}")
 out=$(realpath -m -- "${3:?Missing native output directory}")
-[[ $target == "$(uname -m)"-linux-* ]]
+case "$target:$(uname -s):$(uname -m)" in
+    x86_64-windows:MSYS*:* | x86_64-windows:MINGW*:* | x86_64-windows:UCRT*:* | \
+    aarch64-windows:MSYS*:* | aarch64-windows:MINGW*:* | aarch64-windows:UCRT*:*) ;;
+    x86_64-linux-*:Linux:x86_64 | aarch64-linux-*:Linux:aarch64) ;;
+    *) printf 'Host environment does not match %s\n' "$target" >&2; exit 2 ;;
+esac
 mkdir -p -- "$out"
 scratch=$(mktemp -d "$out/.native.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
@@ -23,11 +28,83 @@ fsnotifier=native/fsNotifier/linux
 heap=android/native/diagnostics/heap
 streaming=streaming/native
 mkdir -- "$scratch/$idea" "$scratch/$adt"
-tar -xzf "$input/source/$idea.tar.gz" -C "$scratch/$idea" "$fsnotifier/"
+idea_sources=("$fsnotifier/")
+if [[ $target == *-windows ]]; then
+    idea_sources=(native/WinFsNotifier/ native/XPlatLauncher/)
+fi
+tar -xzf "$input/source/$idea.tar.gz" -C "$scratch/$idea" "${idea_sources[@]}"
 tar -xzf "$input/source/$adt.tar.gz" -C "$scratch/$adt" \
     "$heap/jniObjectTagger.cpp" "$heap/jniObjectTagger.h" "$streaming/ImageConverter.c"
 
 epoch=$(awk -F '\t' '$1 == "tools/idea" { print $4 }' "$root/locks/projects.tsv")
+if [[ $target == *-windows ]]; then
+    export SOURCE_DATE_EPOCH="$epoch" BUILD_NUMBER=0 LC_ALL=C TZ=UTC
+    clang=$(cygpath -m "$(command -v clang-cl.exe)")
+    lld=$(cygpath -m "$(command -v lld-link.exe)")
+    boot=$(cygpath -u "$BOOT_JDK")
+    rust_target="${target%-windows}-pc-windows-msvc"
+    linker_env="CARGO_TARGET_${rust_target^^}_LINKER"
+    linker_env=${linker_env//-/_}
+    jni=("/I$(cygpath -m "$boot/include")" "/I$(cygpath -m "$boot/include/win32")")
+    image_flags=()
+    if [[ $target == x86_64-windows ]]; then image_flags=(/clang:-mmovbe); fi
+    (
+        cd -- "$out"
+        export MSYS2_ARG_CONV_EXCL='*'
+        "$clang" --target="$rust_target" /nologo /O2 /MD /LD /DNDEBUG \
+            "${image_flags[@]+"${image_flags[@]}"}" "${jni[@]}" \
+            "$(cygpath -m "$scratch/$adt/$streaming/ImageConverter.c")" \
+            /Fe:image_converter.dll /link /Brepro
+        "$clang" --target="$rust_target" /nologo /std:c++17 /O2 /MD /LD /EHsc "${jni[@]}" \
+            "$(cygpath -m "$scratch/$adt/$heap/jniObjectTagger.cpp")" \
+            /Fe:jni_object_tagger.dll /link /Brepro
+    )
+    watcher="$scratch/$idea/native/WinFsNotifier"
+    if [[ $target == aarch64-windows ]]; then
+        sed -i 's/\r$//' "$watcher/fileWatcher3.c"
+        patch --batch --forward --fuzz=0 -p1 -d "$watcher" < "$root/patches/windows-arm64-fsnotifier-iocp.patch"
+    fi
+    cmake -S "$watcher" -B "$scratch/fsnotifier" -GNinja \
+        "-DCMAKE_C_COMPILER=$clang" "-DCMAKE_CXX_COMPILER=$clang" \
+        "-DCMAKE_C_COMPILER_TARGET=$rust_target" "-DCMAKE_CXX_COMPILER_TARGET=$rust_target" \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.10
+    cmake --build "$scratch/fsnotifier" --parallel "${BUILD_JOBS:-4}"
+    install -D -m755 "$scratch/fsnotifier/fsnotifier.exe" "$out/fsnotifier-msvc/fsnotifier.exe"
+
+    launcher="$scratch/$idea/native/XPlatLauncher"
+    sed -i 's/\r$//' "$launcher/src/default.rs"
+    patch --batch --forward --fuzz=0 -p1 -d "$launcher" < "$root/patches/windows-launcher-aosstudio-paths.patch"
+    (
+        cd -- "$launcher"
+        CARGO_HOME=$(cygpath -m "${CARGO_HOME:-$out/cargo-cache}")
+        CARGO_TARGET_DIR=$(cygpath -m "$out/launcher")
+        # Rust diagnostics embedded in the executable must refer to stable paths.
+        rust_flags=(
+            "--remap-path-prefix=$CARGO_HOME=/aosstudio/cargo"
+            "--remap-path-prefix=$(cygpath -w "$CARGO_HOME")=/aosstudio/cargo"
+            "--remap-path-prefix=$(cygpath -m "$launcher")=/aosstudio/launcher"
+            "--remap-path-prefix=$(cygpath -w "$launcher")=/aosstudio/launcher"
+            # The shipped launcher has no PDB. Omit the linker's path-dependent GUID.
+            -C link-arg=/DEBUG:NONE -C link-arg=/build-id:no
+        )
+        # Cargo joins the target flags with the upstream MSVC flags from .cargo/config.toml.
+        rust_flags_json=$("${PYTHON:-python3}" -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "${rust_flags[@]}")
+        export CARGO_HOME CARGO_TARGET_DIR "$linker_env=$lld"
+        cargo.exe metadata --locked --filter-platform "$rust_target" --format-version=1 \
+            > "$scratch/launcher-metadata.json"
+        "${PYTHON:-python3}" "$(cygpath -m "$root/scripts/install-windows-launcher-notices.py")" \
+            "$(cygpath -m "$scratch/launcher-metadata.json")" "$(cygpath -m "$out/launcher-notices")"
+        cargo.exe --config "target.$rust_target.rustflags=$rust_flags_json" \
+            build --locked --offline --release --target "$rust_target" \
+            --bin xplat-launcher --jobs "${BUILD_JOBS:-4}"
+    )
+    install -m755 "$out/launcher/$rust_target/release/xplat-launcher.exe" "$out/aosstudio.exe"
+    compiler_dir=$(cygpath -u "$(dirname "$clang")")
+    install -m755 "$compiler_dir/libunwind.dll" "$out/libunwind.dll"
+    install -m644 "$compiler_dir/../LICENSE.TXT" "$out/libunwind-LICENSE.txt"
+    exit
+fi
+
 (
     cd -- "$scratch/$idea/$fsnotifier"
     CC=cc bash make.sh "$(date -u -d "@$epoch" +%Y%m%d.%H%M)"

@@ -17,6 +17,12 @@ case "$component" in
         targets=(layoutlib_jni)
         read -r inputs_digest < "$root/locks/layoutlib-native-x86_64-linux-gnu.inputs.sha256"
         ;;
+    windows-arm64)
+        analysis=(--setenv SOONG_PARTIAL_ANALYSIS layoutlib_jni --unsetenv SOONG_SPLIT_ALL_VARIANTS
+            --setenv HOST_CROSS_OS windows --setenv HOST_CROSS_ARCH arm64)
+        targets=(layoutlib_jni)
+        inputs_digest=
+        ;;
     common)
         targets=(layoutlib layoutlib-res)
         # Activate the runtime variants needed during dependency analysis. The
@@ -66,6 +72,10 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
         graph=out/combined-aosp_arm64.ninja
         libraries=(out/host/linux-x86/lib64/{layoutlib_jni,libandroid_runtime}.so)
         if [[ $component == native ]]; then targets=("${libraries[@]}"); fi
+        if [[ $component == windows-arm64 ]]; then
+            libraries=(out/host/windows-arm64/lib64/{layoutlib_jni,libandroid_runtime}.dll)
+            targets=("${libraries[@]}")
+        fi
         input_targets=("${targets[@]}")
         if [[ $component == common ]]; then
             # Include the source API checks that the Layoutlib phony targets
@@ -79,14 +89,20 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
                 print
             }'\'' | LC_ALL=C sort -u > "out/$component-source-inputs.txt"
         # The partial graph can omit unrelated modules. Check the expected input set.
-        printf "%s  %s\n" "$inputs_digest" "out/$component-source-inputs.txt" | sha256sum --check --strict
+        if [[ -n $inputs_digest ]]; then
+            printf "%s  %s\n" "$inputs_digest" "out/$component-source-inputs.txt" | sha256sum --check --strict
+        fi
         "$ninja" -f "$graph" -t commands "${targets[@]}" > "out/$component-commands.txt"
         if grep -E "external/dng_sdk|libdng_sdk|SkRawCodec[.]cpp|prebuilts/cmdline-tools/tools|atf_classes_557133692[.]jar|module .* missing dependencies" "out/$component-commands.txt"; then
             exit 1
         fi
         "$ninja" -f "$graph" -d keepdepfile -n -j"$jobs" "${targets[@]}" > "out/$component-dry-run.log"
         "$ninja" -f "$graph" -d keepdepfile -j"$jobs" "${targets[@]}" 2>&1 | tee "out/$component-build.log"
-        mkdir -p "out/$component"
+        if [[ $component == windows-arm64 ]]; then
+            mkdir -p out/layoutlib-windows-arm64
+        else
+            mkdir -p "out/$component"
+        fi
         notice=out/host/linux-x86/bin/textnotice
         metadata=out/soong/.intermediates/frameworks
         if [[ $component == native ]]; then
@@ -103,6 +119,19 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
                 fi
                 install -m755 "$library" out/native/
                 "$llvm_strip" --strip-unneeded --remove-section=.gnu_debuglink "out/native/${library##*/}"
+            done
+        elif [[ $component == windows-arm64 ]]; then
+            layoutlib_lic="$metadata/layoutlib/layoutlib_jni/windows_arm64_shared/meta_lic"
+            android_lic="$metadata/base/core/jni/libandroid_runtime/windows_arm64_shared/meta_lic"
+            "$ninja" -f "$graph" -j"$jobs" "$notice" "$layoutlib_lic" "$android_lic"
+            destination=out/layoutlib-windows-arm64
+            "$notice" -strip_prefix out/host/windows-arm64/ -o "$destination/layoutlib_jni.dll.txt" "$layoutlib_lic"
+            "$notice" -strip_prefix out/host/windows-arm64/ -o "$destination/libandroid_runtime.dll.txt" "$android_lic"
+            for library in "${libraries[@]}"; do
+                install -m755 "$library" "$destination/"
+                prebuilts/llvm-mingw/bin/llvm-strip --strip-debug "$destination/${library##*/}"
+                prebuilts/llvm-mingw/bin/llvm-readobj --file-headers "$destination/${library##*/}" |
+                    grep -F "Machine: IMAGE_FILE_MACHINE_ARM64"
             done
         else
             install -m644 out/host/linux-x86/framework/layoutlib.jar out/common/

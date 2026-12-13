@@ -1,0 +1,185 @@
+Use I/O completion notifications for the native Windows ARM64 file watcher.
+
+--- a/fileWatcher3.c
++++ b/fileWatcher3.c
+@@ -12,6 +12,8 @@
+     char rootPath[4];
+     HANDLE hThread;
+     HANDLE hStopEvent;
++    HANDLE directory;
++    HANDLE completionPort;
+     bool bInitialized;
+     bool bUsed;
+     bool bFailed;
+@@ -209,71 +211,65 @@
+ #endif
+     WatchDrive *drive = (WatchDrive *)param;
+
+-    OVERLAPPED overlapped;
+-    memset(&overlapped, 0, sizeof(overlapped));
+-    overlapped.hEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+-
+     const char *rootPath = drive->rootPath;
+-    HANDLE hRootDir = CreateFileA(rootPath, GENERIC_READ, CREATE_SHARE, NULL, OPEN_EXISTING, CREATE_FLAGS, NULL);
+-
+-    char buffer[EVENT_BUFFER_SIZE];
+-    HANDLE handles[2] = {drive->hStopEvent, overlapped.hEvent};
++    DWORD buffer[EVENT_BUFFER_SIZE / sizeof(DWORD)];
+     while (true) {
+-        int rcDir = ReadDirectoryChangesW(hRootDir, buffer, sizeof(buffer), TRUE, EVENT_MASK, NULL, &overlapped, NULL);
+-        if (rcDir == 0) {
++        OVERLAPPED overlapped = {0};
++        if (!ReadDirectoryChangesW(drive->directory, buffer, sizeof(buffer), TRUE, EVENT_MASK, NULL,
++                                   &overlapped, NULL)) {
+             drive->bFailed = true;
+             break;
+         }
+
+-        DWORD rc = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+-        if (rc == WAIT_OBJECT_0) {
++        DWORD dwBytesReturned;
++        ULONG_PTR key;
++        OVERLAPPED *completed;
++        BOOL success =
++            GetQueuedCompletionStatus(drive->completionPort, &dwBytesReturned, &key, &completed, INFINITE);
++        if (success && !completed) {
++            CancelIoEx(drive->directory, &overlapped);
++            do {
++                GetQueuedCompletionStatus(drive->completionPort, &dwBytesReturned, &key, &completed, INFINITE);
++            } while (completed != &overlapped);
+             break;
+         }
+-        if (rc == WAIT_OBJECT_0 + 1) {
+-#ifdef __PRINT_STATS
+-            QueryPerformanceCounter(&t1);
+-#endif
+-            DWORD dwBytesReturned;
+-            if (!GetOverlappedResult(hRootDir, &overlapped, &dwBytesReturned, FALSE)) {
+-                drive->bFailed = true;
++        if (!success) {
++            drive->bFailed = true;
++            break;
++        }
++
++#ifdef __PRINT_STATS
++        QueryPerformanceCounter(&t1);
++        t2 = t1;
++#endif
++        if (dwBytesReturned == 0) {
++            // A buffer overflow requires a scan of the root.
++            if (WaitForSingleObject(drive->hStopEvent, 500) == WAIT_OBJECT_0) {
+                 break;
+             }
+-
+-#ifdef __PRINT_STATS
+-            QueryPerformanceCounter(&t2);
+-#endif
+-            if (dwBytesReturned == 0) {
+-                // don't send dirty too much, everything is changed anyway
+-                if (WaitForSingleObject(drive->hStopEvent, 500) == WAIT_OBJECT_0)
+-                    break;
+-
+-                // Got a buffer overflow => current changes lost => send RECDIRTY on root
+-                PrintEverythingChangedUnderRoot(rootPath);
+-            } else {
+-                FILE_NOTIFY_INFORMATION *info = (FILE_NOTIFY_INFORMATION *)buffer;
+-                bool hasNext = false;
+-                do {
+-                    PrintChangeInfo(rootPath, info);
+-                    hasNext = (info->NextEntryOffset != 0);
+-                    info = (FILE_NOTIFY_INFORMATION *)((char *)info + info->NextEntryOffset);
+-#ifdef __PRINT_STATS
+-                    nEvents++;
+-#endif
+-                } while (hasNext);
+-            }
+-
+-#ifdef __PRINT_STATS
+-            QueryPerformanceCounter(&t3);
+-            _post_ += t2.QuadPart - t1.QuadPart;
+-            _total_ += t3.QuadPart - t1.QuadPart;
+-            _calls_++;
+-            _max_events_ = max(_max_events_, nEvents);
+-#endif
+-        }
+-    }
+-
+-    CloseHandle(overlapped.hEvent);
+-    CloseHandle(hRootDir);
++            PrintEverythingChangedUnderRoot(rootPath);
++        } else {
++            FILE_NOTIFY_INFORMATION *info = (FILE_NOTIFY_INFORMATION *)buffer;
++            bool hasNext;
++            do {
++                PrintChangeInfo(rootPath, info);
++                hasNext = info->NextEntryOffset != 0;
++                info = (FILE_NOTIFY_INFORMATION *)((char *)info + info->NextEntryOffset);
++#ifdef __PRINT_STATS
++                nEvents++;
++#endif
++            } while (hasNext);
++        }
++
++#ifdef __PRINT_STATS
++        QueryPerformanceCounter(&t3);
++        _post_ += t2.QuadPart - t1.QuadPart;
++        _total_ += t3.QuadPart - t1.QuadPart;
++        _calls_++;
++        _max_events_ = max(_max_events_, nEvents);
++#endif
++    }
++
+     return 0;
+ }
+
+@@ -286,17 +282,38 @@
+ }
+
+ static void StartRoot(WatchDrive *drive) {
++    drive->directory = CreateFileA(drive->rootPath, FILE_LIST_DIRECTORY, CREATE_SHARE, NULL, OPEN_EXISTING,
++                                   CREATE_FLAGS, NULL);
++    if (drive->directory == INVALID_HANDLE_VALUE) {
++        return;
++    }
++    drive->completionPort = CreateIoCompletionPort(drive->directory, NULL, 1, 1);
++    if (!drive->completionPort) {
++        CloseHandle(drive->directory);
++        return;
++    }
+     drive->hStopEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+-    drive->hThread = CreateThread(NULL, 0, &WatcherThread, drive, 0, NULL);
++    drive->hThread = drive->hStopEvent ? CreateThread(NULL, 0, &WatcherThread, drive, 0, NULL) : NULL;
++    if (!drive->hThread) {
++        if (drive->hStopEvent) {
++            CloseHandle(drive->hStopEvent);
++        }
++        CloseHandle(drive->completionPort);
++        CloseHandle(drive->directory);
++        return;
++    }
+     SetThreadPriority(drive->hThread, THREAD_PRIORITY_ABOVE_NORMAL);
+     drive->bInitialized = true;
+ }
+
+ static void StopRoot(WatchDrive *drive) {
+     SetEvent(drive->hStopEvent);
++    PostQueuedCompletionStatus(drive->completionPort, 0, 0, NULL);
+     WaitForSingleObject(drive->hThread, INFINITE);
+     CloseHandle(drive->hThread);
+     CloseHandle(drive->hStopEvent);
++    CloseHandle(drive->completionPort);
++    CloseHandle(drive->directory);
+     drive->bInitialized = false;
+ }
+
+@@ -315,6 +332,10 @@
+             }
+             if (!watchDrive[i].bInitialized) {
+                 StartRoot(&watchDrive[i]);
++                if (!watchDrive[i].bInitialized) {
++                    unwatchable |= (1 << i);
++                    watchDrive[i].bUsed = false;
++                }
+             }
+         }
+     }

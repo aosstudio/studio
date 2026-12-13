@@ -143,7 +143,7 @@ def fetch_macos_inputs(inputs: Path) -> list[str]:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
-        "group", choices=(*GROUPS, "host-native", "host-sdk", "macos", "all")
+        "group", choices=(*GROUPS, "host-native", "host-sdk", "macos", "windows", "all")
     )
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
@@ -153,7 +153,7 @@ def main() -> None:
         parser.error("--host is only used with host-sdk")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
-    if sys.platform != "darwin":
+    if sys.platform.startswith("linux"):
         fs_type = subprocess.check_output(
             ["findmnt", "-no", "FSTYPE", "-T", inputs], text=True
         ).strip()
@@ -161,7 +161,24 @@ def main() -> None:
             raise ValueError(f"Use a disk-backed path for {inputs}")
     paths = []
     if args.group == "host-native":
-        paths = fetch_host_native_inputs(inputs)
+        paths = fetch_host_native_inputs(
+            inputs,
+            (
+                "jna-",
+                "pty4j-",
+                "sqlite/",
+                "skiko-",
+                "skia-",
+                "wuffs/",
+                "vma/",
+                "ffmpeg",
+                "javacpp/",
+            ),
+        )
+    elif args.group == "windows":
+        paths = fetch_host_native_inputs(
+            inputs, ("ffmpeg-", "ffmpeg/", "javacpp/", "windows/", "layoutlib-windows/")
+        )
     elif args.group == "macos":
         paths = fetch_macos_inputs(inputs)
     elif args.group == "host-sdk":
