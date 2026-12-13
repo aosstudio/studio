@@ -32,8 +32,27 @@ if [[ ! -f $work/source/configure ]]; then
     grep -Fq '_RC) -c1252' "$resource_rules"
     # The generated classlist otherwise depends on the host console encoding and JIT.
     # https://bugs.openjdk.org/browse/JDK-8378371
-    sed -i '/-Duser.language=en -Duser.country=US/s//& -Xint -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8/' \
+    sed -i '/-Duser.language=en -Duser.country=US/s//& -Xint -Dstdin.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8/' \
         "$work/source/make/GenerateLinkOptData.gmk"
+    # The JVM also reads the ANSI code page for native file names.
+    # Apply UTF-8 to the build-only launcher used to generate the classlist.
+    # https://bugs.openjdk.org/browse/JDK-8209381
+    cat > "$work/source/make/data/interim-java-codepage.manifest" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>
+XML
+    sed -i -f - "$work/source/make/InterimImage.gmk" <<'SED'
+s|^    DEPS := |    DEPS := $(TOPDIR)/make/data/interim-java-codepage.manifest |
+/^    PRE_COMMAND :=/a\
+    POST_COMMAND := $(MT) -nologo -updateresource:"$(INTERIM_IMAGE_DIR)/bin/java.exe" \\\
+        -manifest "$(TOPDIR)/make/data/interim-java-codepage.manifest", \\
+SED
 fi
 if [[ ! -f $work/boot/bin/javac.exe ]]; then
     unpacked=$(mktemp -d "$work/.boot.XXXXXXXX")
