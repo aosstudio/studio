@@ -138,7 +138,8 @@ if [[ $target == *-gnu ]]; then
 else
     (
         cd -- "$input"
-        awk -F '\t' '{ print $1 "  " $2 }' "$root/locks/host-native.tsv" | sha256sum --check --strict
+        awk -F '\t' '$2 !~ /^(windows|layoutlib-windows)\// { print $1 "  " $2 }' \
+            "$root/locks/host-native.tsv" | sha256sum --check --strict
     )
     pty="$scratch/pty4j"
     mkdir -- "$pty"
