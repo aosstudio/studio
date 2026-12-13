@@ -8,8 +8,9 @@ target=${1:?Missing Windows host triplet}
 source_archive=$(realpath -e -- "${2:?Missing locked JBR source archive}")
 boot_archive=$(realpath -e -- "${3:?Missing locked Boot JDK archive}")
 work=$(realpath -m -- "${4:?Missing JBR work directory}")
-case "$target:${PROCESSOR_ARCHITEW6432:-${PROCESSOR_ARCHITECTURE:-}}" in
-    x86_64-windows:AMD64 | aarch64-windows:ARM64) ;;
+case "$target:$(uname -s)" in
+    x86_64-windows:MSYS* | x86_64-windows:MINGW* | x86_64-windows:UCRT* | \
+    aarch64-windows:MSYS* | aarch64-windows:MINGW* | aarch64-windows:UCRT*) ;;
     *) printf 'Host environment does not match %s\n' "$target" >&2; exit 2 ;;
 esac
 arch=${target%-windows}

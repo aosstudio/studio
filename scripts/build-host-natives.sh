@@ -7,12 +7,8 @@ target=${1:?Missing host triplet}
 input=$(realpath -e -- "${2:?Missing input directory}")
 out=$(realpath -m -- "${3:?Missing native output directory}")
 case "$target:$(uname -s):$(uname -m)" in
-    *-windows:MSYS*:* | *-windows:MINGW*:* | *-windows:UCRT*:*)
-        case "$target:${PROCESSOR_ARCHITEW6432:-${PROCESSOR_ARCHITECTURE:-}}" in
-            x86_64-windows:AMD64 | aarch64-windows:ARM64) ;;
-            *) printf 'Host environment does not match %s\n' "$target" >&2; exit 2 ;;
-        esac
-        ;;
+    x86_64-windows:MSYS*:* | x86_64-windows:MINGW*:* | x86_64-windows:UCRT*:* | \
+    aarch64-windows:MSYS*:* | aarch64-windows:MINGW*:* | aarch64-windows:UCRT*:*) ;;
     x86_64-linux-*:Linux:x86_64 | aarch64-linux-*:Linux:aarch64) ;;
     *) printf 'Host environment does not match %s\n' "$target" >&2; exit 2 ;;
 esac
