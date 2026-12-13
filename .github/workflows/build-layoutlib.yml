@@ -17,7 +17,7 @@ jobs:
     env:
       COMPONENT: ${{ inputs.component }}
       STUDIO_MAIN_CACHE: ${{ inputs.main_cache }}
-      ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || 'studio-layoutlib-common.tar.zst' }}
+      ARCHIVE: ${{ inputs.component == 'native' && 'studio-layoutlib-native-x86_64-linux-gnu.tar.zst' || format('studio-layoutlib-{0}.tar.zst', inputs.component) }}
       PYTHONPATH: build-common/python
       PYTHONDONTWRITEBYTECODE: '1'
     steps:

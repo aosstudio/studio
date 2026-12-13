@@ -8,7 +8,7 @@ destination=$(realpath -m -- "${2:?Supply a new AOSP source directory}")
 reference=${3:-}
 locks=("$root/locks/layoutlib-native-x86_64-linux-gnu.tsv")
 case "$component" in
-    native) ;;
+    native|windows-arm64) ;;
     common) locks+=("$root/locks/layoutlib-common-source.tsv") ;;
     *) exit 2 ;;
 esac
@@ -52,4 +52,19 @@ done < "$work/projects.tsv"
     test ! -e external/dng_sdk
     patch --batch --forward --fuzz=0 -p1 < "$root/patches/layoutlib-linux-without-dng.patch"
 )
+if [[ $component == windows-arm64 ]]; then
+    read -r digest url < <(awk -F '\t' '$1 == "layoutlib-windows-arm64" { print $2, $3 }' "$root/locks/windows-llvm.tsv")
+    archive="$(dirname -- "$destination")/${url##*/}"
+    "${PYTHON:-python3}" -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+        "$archive" "$url" "$digest"
+    llvm="$work/source/prebuilts/llvm-mingw"
+    mkdir -p "$llvm"
+    tar -xf "$archive" --strip-components=1 -C "$llvm"
+    mingw="$work/source/prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8"
+    install -D -m644 "$llvm/aarch64-w64-mingw32/lib/libwinpthread.a" \
+        "$mingw/aarch64-w64-mingw32/lib/libwinpthread.a"
+    install -D -m644 "$llvm/aarch64-w64-mingw32/share/mingw32/COPYING.winpthreads.txt" \
+        "$mingw/licenses/llvm-mingw-20261202/COPYING.winpthreads.txt"
+    patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-windows-arm64.patch"
+fi
 mv -T -- "$work/source" "$destination"

@@ -21,6 +21,10 @@ case $component in
         member=${component#layoutlib-}
         read -r epoch < "$root/locks/layoutlib-source-date-epoch"
         ;;
+    layoutlib-windows-arm64)
+        member=$component
+        read -r epoch < "$root/locks/layoutlib-source-date-epoch"
+        ;;
     studio-macos)
         member=AOSStudio.app
         test -x "$run/$member/Contents/MacOS/aosstudio"

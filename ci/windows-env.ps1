@@ -5,7 +5,7 @@ $sdkArch = if ($arch -eq 'aarch64') { 'arm64' } else { 'x64' }
 $msys = 'C:\msys64\usr\bin\bash.exe'
 & $msys -lc 'pacman -Syu --noconfirm'
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-& $msys -lc 'pacman -Syu --needed --noconfirm autoconf diffutils make nasm patch pkgconf tar unzip zip zstd'
+& $msys -lc 'pacman -Syu --needed --noconfirm autoconf diffutils make patch tar unzip zip zstd'
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 foreach ($lock in 'windows-llvm', 'windows-boot-jdk') {
@@ -25,14 +25,31 @@ foreach ($lock in 'windows-llvm', 'windows-boot-jdk') {
     }
 }
 
+foreach ($row in Get-Content -LiteralPath 'locks/windows-tools.tsv') {
+    $target, $tool, $hash, $url, $bin = $row -split "`t"
+    if ($target -ne $env:HOST_TRIPLET) { continue }
+    $archive = Join-Path $env:RUNNER_TEMP ($url.Split('/')[-1])
+    & python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' $archive $url $hash
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $directory = Join-Path $env:RUNNER_TEMP $tool
+    New-Item -ItemType Directory -Path $directory | Out-Null
+    & "$env:WINDIR\System32\tar.exe" -xf $archive -C $directory
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    Join-Path $env:RUNNER_TEMP $bin >> $env:GITHUB_PATH
+}
+
 if ((& "$llvm\clang.exe" -dumpmachine) -ne "$arch-w64-windows-gnu") {
     throw "Invalid LLVM-MinGW toolchain for $arch"
 }
 $driver = Get-ChildItem -LiteralPath $llvm -Filter 'clang-*.exe' |
     Where-Object { $_.Name -match '^clang-\d+\.exe$' }
 if (@($driver).Count -ne 1) { throw 'Expected one versioned LLVM-MinGW Clang driver' }
-New-Item -ItemType HardLink -Path "$llvm\clang-cl.exe" -Target $driver.FullName | Out-Null
-New-Item -ItemType HardLink -Path "$llvm\lld-link.exe" -Target "$llvm\ld.lld.exe" | Out-Null
+if (!(Test-Path -LiteralPath "$llvm\clang-cl.exe")) {
+    New-Item -ItemType HardLink -Path "$llvm\clang-cl.exe" -Target $driver.FullName | Out-Null
+}
+if (!(Test-Path -LiteralPath "$llvm\lld-link.exe")) {
+    New-Item -ItemType HardLink -Path "$llvm\lld-link.exe" -Target "$llvm\ld.lld.exe" | Out-Null
+}
 "--target=$arch-pc-windows-msvc" |
     Set-Content -LiteralPath "$llvm\$arch-w64-windows-gnu-clang-cl.cfg" -Encoding ascii
 $clangCl = & "$llvm\clang-cl.exe" --version
