@@ -85,13 +85,15 @@ if [[ $target == *-windows ]]; then
             "--remap-path-prefix=$(cygpath -m "$launcher")=/aosstudio/launcher"
             "--remap-path-prefix=$(cygpath -w "$launcher")=/aosstudio/launcher"
         )
-        CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; printf '%s' "${rust_flags[*]}")
-        export CARGO_HOME CARGO_TARGET_DIR CARGO_ENCODED_RUSTFLAGS "$linker_env=$lld"
+        # Cargo joins the target flags with the upstream MSVC flags from .cargo/config.toml.
+        rust_flags_json=$("${PYTHON:-python3}" -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "${rust_flags[@]}")
+        export CARGO_HOME CARGO_TARGET_DIR "$linker_env=$lld"
         cargo.exe metadata --locked --filter-platform "$rust_target" --format-version=1 \
             > "$scratch/launcher-metadata.json"
         "${PYTHON:-python3}" "$(cygpath -m "$root/scripts/install-windows-launcher-notices.py")" \
             "$(cygpath -m "$scratch/launcher-metadata.json")" "$(cygpath -m "$out/launcher-notices")"
-        cargo.exe build --locked --offline --release --target "$rust_target" \
+        cargo.exe --config "target.$rust_target.rustflags=$rust_flags_json" \
+            build --locked --offline --release --target "$rust_target" \
             --bin xplat-launcher --jobs "${BUILD_JOBS:-4}"
     )
     install -m755 "$out/launcher/$rust_target/release/xplat-launcher.exe" "$out/aosstudio.exe"
