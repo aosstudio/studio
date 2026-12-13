@@ -25,6 +25,15 @@ TEMP=$(cygpath -w "$TMPDIR")
 TMP=$TEMP
 if [[ ! -f $work/source/configure ]]; then
     tar -xzf "$source_archive" --strip-components=1 -C "$work/source"
+    # The Windows resource macros encode the copyright character as byte 0xa9.
+    # https://bugs.openjdk.org/browse/JDK-8301971
+    resource_rules="$work/source/make/common/native/CompileFile.gmk"
+    sed -i '/_RCFLAGS).*_SYSROOT_CFLAGS).*CC_OUT_OPTION/s/_RC) /_RC) -c1252 /' "$resource_rules"
+    grep -Fq '_RC) -c1252' "$resource_rules"
+    # The generated classlist otherwise depends on the host console encoding and JIT.
+    # https://bugs.openjdk.org/browse/JDK-8378371
+    sed -i '/-Duser.language=en -Duser.country=US/s//& -Xint -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8/' \
+        "$work/source/make/GenerateLinkOptData.gmk"
 fi
 if [[ ! -f $work/boot/bin/javac.exe ]]; then
     unpacked=$(mktemp -d "$work/.boot.XXXXXXXX")
@@ -44,13 +53,23 @@ epoch=$(awk -F '\t' '$1 == "tools/idea" { print $4 }' "$root/locks/projects.tsv"
 export SOURCE_DATE_EPOCH="$epoch"
 cd -- "$work/build"
 if [[ ! -f spec.gmk ]]; then
+    configure_args=()
+    if [[ $arch == x86_64 ]]; then
+        sdk_dir=$(cygpath -u "$(printenv 'ProgramFiles(x86)')")
+        configure_args+=("--with-ucrt-dll-dir=$sdk_dir/Windows Kits/10/Redist/10.0.26100.0/ucrt/DLLs/x64")
+    fi
     bash "$work/source/configure" --build="$arch-pc-mingw32" --openjdk-target="$arch-pc-mingw32" \
         --with-boot-jdk="$work/boot" --with-toolchain-version=2026 \
         --with-debug-level=release --with-native-debug-symbols=none --disable-cds-archive \
         --disable-warnings-as-errors --disable-javac-server --without-version-pre \
         --with-version-opt=aosstudio --with-vendor-name="JetBrains s.r.o." \
-        --with-source-date="$epoch" --with-build-user=aosstudio
+        --with-source-date="$epoch" --with-build-user=aosstudio "${configure_args[@]}"
 fi
 grep -E "^OPENJDK_TARGET_CPU[[:space:]]*:=[[:space:]]*$arch$" spec.gmk
+if ! grep -Eq '^CC_VERSION_NUMBER[[:space:]]*:=[[:space:]]*19\.52\.37032$' spec.gmk; then
+    grep -E '^CC_VERSION_NUMBER[[:space:]]*:=' spec.gmk >&2
+    printf '%s\n' 'JBR requires MSVC 19.52.37032 from Visual Studio 2026 Build Tools 18.13.0.' >&2
+    exit 1
+fi
 env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make JOBS="${BUILD_JOBS:-4}" jdk-image
 images/jdk/bin/java.exe -version

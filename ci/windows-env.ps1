@@ -2,6 +2,14 @@ $ErrorActionPreference = 'Stop'
 
 $arch = $env:HOST_TRIPLET.Split('-')[0]
 $sdkArch = if ($arch -eq 'aarch64') { 'arm64' } else { 'x64' }
+
+function Get-LockedArchive($url, $hash) {
+    $archive = Join-Path $env:RUNNER_TEMP ($url.Split('/')[-1])
+    & python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' $archive $url $hash | Out-Host
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $archive
+}
+
 $msys = 'C:\msys64\usr\bin\bash.exe'
 & $msys -lc 'pacman -Syu --noconfirm'
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -14,9 +22,7 @@ foreach ($lock in 'windows-llvm', 'windows-boot-jdk') {
     if (@($row).Count -ne 1) { throw "Missing $lock lock for $($env:HOST_TRIPLET)" }
     $target, $hash, $url = $row -split "`t"
     if ($target -ne $env:HOST_TRIPLET) { throw "Incorrect $lock triplet" }
-    $archive = Join-Path $env:RUNNER_TEMP ($url.Split('/')[-1])
-    & python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' $archive $url $hash
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $archive = Get-LockedArchive $url $hash
     if ($lock -eq 'windows-boot-jdk') {
         "BOOT_JDK_ARCHIVE=$archive" >> $env:GITHUB_ENV
     } else {
@@ -28,9 +34,7 @@ foreach ($lock in 'windows-llvm', 'windows-boot-jdk') {
 foreach ($row in Get-Content -LiteralPath 'locks/windows-tools.tsv') {
     $target, $tool, $hash, $url, $bin = $row -split "`t"
     if ($target -ne $env:HOST_TRIPLET) { continue }
-    $archive = Join-Path $env:RUNNER_TEMP ($url.Split('/')[-1])
-    & python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' $archive $url $hash
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $archive = Get-LockedArchive $url $hash
     $directory = Join-Path $env:RUNNER_TEMP $tool
     New-Item -ItemType Directory -Path $directory | Out-Null
     & "$env:WINDIR\System32\tar.exe" -xf $archive -C $directory
@@ -57,10 +61,39 @@ if ($LASTEXITCODE -or !($clangCl -match "Target: $arch-pc-windows-msvc")) {
     throw "The locked clang-cl does not select $arch-pc-windows-msvc"
 }
 
+# Use the same fixed Visual Studio 2026 Build Tools release on both hosts.
+# https://learn.microsoft.com/visualstudio/releases/2026/release-history
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationPath
-if (!$vs) { throw 'Visual Studio 2026 is required' }
-$developer = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+$versionRange = '[18.13.12503.80,18.13.12503.81)'
+$components = @('Microsoft.VisualStudio.Component.Windows11SDK.26100', 'Microsoft.VisualStudio.Component.VC.Redist.14.Latest')
+if ($sdkArch -eq 'arm64') {
+    $components += @('Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'Microsoft.VisualStudio.Component.VC.CoreBuildTools')
+} else {
+    $components += 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
+}
+
+function Find-BuildTools {
+    & $vswhere -latest -products Microsoft.VisualStudio.Product.BuildTools -version $versionRange -requires $components -property installationPath
+    if ($LASTEXITCODE) { throw "vswhere failed with exit code $LASTEXITCODE" }
+}
+
+$vs = Find-BuildTools
+if (!$vs) {
+    $installPath = Join-Path $env:ProgramFiles 'Microsoft Visual Studio\18\BuildTools'
+    if (Test-Path -LiteralPath $installPath) { throw "Unexpected Build Tools installation at $installPath" }
+    $hash = 'ef7d69668e9311cc48c2e53cc945bfef00a257a2d496d512adb000be9ba2d327'
+    $url = "https://download.visualstudio.microsoft.com/download/pr/a8fa9394-7596-49c5-908a-a6fb08c46678/$hash/vs_BuildTools.exe"
+    $bootstrapper = Get-LockedArchive $url $hash
+    $arguments = @('--installPath', ('"' + $installPath + '"'), '--addProductLang', 'en-US', '--quiet', '--wait', '--norestart', '--nocache')
+    foreach ($component in $components) { $arguments += @('--add', $component) }
+    $process = Start-Process -FilePath $bootstrapper -ArgumentList $arguments -Wait -PassThru
+    if ($process.ExitCode -notin @(0, 3010)) { throw "Build Tools installer exited with $($process.ExitCode)" }
+    $vs = Find-BuildTools
+    if (!$vs) { throw 'Visual Studio 2026 Build Tools 18.13.0 is required' }
+}
+$commonTools = Join-Path $vs 'Common7\Tools'
+"VS180COMNTOOLS=$commonTools" >> $env:GITHUB_ENV
+$developer = Join-Path $commonTools 'VsDevCmd.bat'
 $command = 'call "{0}" -no_logo -arch={1} -host_arch={1} -winsdk=10.0.26100.0 >nul && set' -f $developer, $sdkArch
 $variables = & $env:ComSpec /d /c $command
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
