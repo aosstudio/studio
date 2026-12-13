@@ -84,6 +84,8 @@ if [[ $target == *-windows ]]; then
             "--remap-path-prefix=$(cygpath -w "$CARGO_HOME")=/aosstudio/cargo"
             "--remap-path-prefix=$(cygpath -m "$launcher")=/aosstudio/launcher"
             "--remap-path-prefix=$(cygpath -w "$launcher")=/aosstudio/launcher"
+            # The shipped launcher has no PDB. Omit the linker's path-dependent GUID.
+            -C link-arg=/DEBUG:NONE -C link-arg=/build-id:no
         )
         # Cargo joins the target flags with the upstream MSVC flags from .cargo/config.toml.
         rust_flags_json=$("${PYTHON:-python3}" -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "${rust_flags[@]}")
