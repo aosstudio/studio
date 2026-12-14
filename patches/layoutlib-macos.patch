@@ -45,11 +45,17 @@ diff --git a/build/soong/cc/config/darwin_host.go b/build/soong/cc/config/darwin
  	}
  
  	darwinAvailableLibraries = append(
-@@ -134 +137,3 @@
+@@ -131,7 +134,9 @@
+ 				return ""
+ 			}
+ 
 -			bytes, err := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...).Output()
 +			command := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...)
 +			command.Env = append(command.Environ(), "DEVELOPER_DIR="+ctx.Config().Getenv("DEVELOPER_DIR"))
 +			bytes, err := command.Output()
+ 			if err != nil {
+ 				macTools.err = fmt.Errorf("xcrun %q failed with: %q", args, err)
+ 				return ""
 diff --git a/build/soong/soong_used_env_vars.txt b/build/soong/soong_used_env_vars.txt
 --- a/build/soong/soong_used_env_vars.txt
 +++ b/build/soong/soong_used_env_vars.txt
