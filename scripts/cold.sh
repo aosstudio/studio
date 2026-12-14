@@ -234,7 +234,7 @@ configure_jbr() {
         # In containers on WSL, use the native compiler triplet for the Linux userspace.
         configure_options+=(--build="$host_triplet")
     fi
-    if [[ $host_triplet == x86_64*-linux-gnu ]]; then
+    if [[ $host_triplet == *-linux-gnu ]]; then
         # Omit unpublished DWARF before linking so it cannot change the JVM build ID or JMOD debuglink.
         configure_options+=(--with-native-debug-symbols=none)
     fi
