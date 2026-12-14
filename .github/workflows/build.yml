@@ -534,9 +534,69 @@ jobs:
             out/windows.log
             out/acceptance/runtimes.*/hs_err_pid*.log
 
+  layoutlib-macos:
+    name: Build Layoutlib for macOS
+    needs: plan
+    if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Prepare the Layoutlib build tools and JDK
+        run: |
+          brew install coreutils zstd
+          mkdir -p out/inputs out/layoutlib-boot
+          read -r digest archive url < <(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $1, $2, $3 }' locks/macos-inputs.tsv)
+          python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+            "out/inputs/$archive" "$url" "$digest"
+          tar -xf "out/inputs/$archive" -C out/layoutlib-boot --strip-components=1
+
+      - name: Build universal Darwin Layoutlib and split the two architectures
+        shell: bash
+        run: |
+          mkdir -p out/layoutlib-volume out/layoutlib-macos
+          volume="$PWD/out/layoutlib-volume"
+          hdiutil create -size 32g -fs 'Case-sensitive APFS' -type SPARSEBUNDLE \
+            -volname StudioLayoutlib out/layoutlib.sparsebundle
+          hdiutil attach -nobrowse -mountpoint "$volume" out/layoutlib.sparsebundle
+          trap 'hdiutil detach "$volume"' EXIT
+          export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+          PYTHON=python bash scripts/prepare-layoutlib-source.sh macos "$volume/source" 2>&1 |
+            tee out/layoutlib-macos/prepare.log
+          BUILD_JOBS=$(sysctl -n hw.logicalcpu) bash scripts/build-macos-layoutlib.sh \
+            "$volume/source" "$PWD/out/layoutlib-boot/Contents/Home" "$PWD/out/layoutlib-macos" 2>&1 |
+            tee out/layoutlib-macos/build.log
+          COPYFILE_DISABLE=1 tar -C out/layoutlib-macos -cf - aarch64-macos x86_64-macos |
+            zstd -T2 -o out/studio-layoutlib-macos.tar.zst
+
+      - name: Upload both macOS Layoutlib runtimes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/studio-layoutlib-macos.tar.zst
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload macOS Layoutlib build logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-layoutlib-macos-logs
+          path: out/layoutlib-macos/*.log
+
   studio-macos:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, splash]
+    needs: [plan, splash, layoutlib-macos]
     if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
     runs-on: xcode-27
     permissions:
@@ -568,6 +628,12 @@ jobs:
           name: studio-splash
           path: out/splash
 
+      - name: Download the source-built macOS Layoutlib runtime
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-layoutlib-macos.tar.zst
+          path: out/incoming
+
       - name: Prepare native build tools
         run: |
           brew install autoconf cmake gnu-tar librsvg make nasm ninja pkgconf zstd
@@ -578,6 +644,8 @@ jobs:
 
       - name: Build the macOS candidate from the shared Linux IDE
         run: |
+          mkdir -p out/inputs/layoutlib-macos
+          tar -xf out/incoming/studio-layoutlib-macos.tar.zst -C out/inputs/layoutlib-macos -- "$HOST_TRIPLET"
           BUILD_JOBS=$(sysctl -n hw.logicalcpu) PYTHON=python bash scripts/build-macos.sh \
             "$HOST_TRIPLET" out/inputs out/macos "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst"
 

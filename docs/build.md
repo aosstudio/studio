@@ -57,21 +57,31 @@ The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Li
 
 ## macOS host candidates
 
-Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. It reuses the IDE JARs, Android plugins, Android device binaries and the common Layoutlib Java and resources. The Darwin Layoutlib JNI libraries are still required for XML layout preview. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
+Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. The macOS candidates reuse the IDE JARs, Android plugins, Android device binaries and the common Layoutlib Java and resources. A single Apple Silicon job builds both Darwin Layoutlib JNI libraries and provides the matching architecture to each candidate. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
 
 Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. The Intel libaom build selects NASM explicitly. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
 
-Use a disk-backed checkout and GNU Make, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets, separate build directories, and the [generated splash PNGs](#startup-artwork) in `out/splash`.
+Use a disk-backed checkout and GNU Make, GNU coreutils, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets, separate build directories, and the [generated splash PNGs](#startup-artwork) in `out/splash`.
+
+Prepare the Layoutlib sources in a case-sensitive, disk-backed directory. An APFS case-sensitive sparsebundle works on a standard macOS checkout. Use the macOS ARM64 JDK 25 recorded in `locks/macos-inputs.tsv`. Soong runs on ARM64 and builds one universal library pair. The script splits it into signed slices and verifies their deployment targets before assembly. The Rust host tools and both target standard libraries are pinned in `locks/layoutlib-rust-macos.tsv`.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py macos out/inputs
+boot_archive=$(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $2 }' locks/macos-inputs.tsv)
+mkdir -p out/layoutlib-boot
+tar -xf "out/inputs/$boot_archive" -C out/layoutlib-boot --strip-components=1
+bash scripts/prepare-layoutlib-source.sh macos /Volumes/StudioLayoutlib/source
+bash scripts/build-macos-layoutlib.sh /Volumes/StudioLayoutlib/source \
+    out/layoutlib-boot/Contents/Home out/inputs/layoutlib-macos
 bash scripts/build-macos.sh aarch64-macos out/inputs out/macos-arm64 \
     out/dist/studio-candidate-aarch64-macos.tar.zst
 bash scripts/build-macos.sh x86_64-macos out/inputs out/macos-x86_64 \
     out/dist/studio-candidate-x86_64-macos.tar.zst
 ```
 
-The candidate archive contains `AOSStudio.app`. CI uploads the archive before checking the bundle, native architecture and deployment targets. ARM64 acceptance also launches the IDE with an isolated profile and checks Skiko, FFmpeg and AAPT2. The Intel runtime checks require an Intel host or Rosetta.
+The candidate archive contains `AOSStudio.app`. CI uploads the archive before checking the bundle, native architecture and deployment targets. ARM64 acceptance renders an Android XML layout and checks an accessibility finding in addition to the welcome window, Skiko, FFmpeg and AAPT2. Intel acceptance checks the bundle and its Mach-O libraries on Apple Silicon. Its runtime checks require an Intel host or Rosetta.
 
 ## Startup artwork
 

@@ -134,7 +134,8 @@ def fetch_macos_inputs(inputs: Path) -> list[str]:
                         raise ValueError(f"SHA-256 mismatch for {path}")
                     temporary.replace(target)
         else:
-            fetch_verified(target, origin, digest)
+            transform = b64decode if origin.endswith("?format=TEXT") else None
+            fetch_verified(target, origin, digest, transform=transform)
         paths.append(path)
     paths.extend(fetch_host_native_inputs(inputs, ("ffmpeg-", "ffmpeg/", "javacpp/")))
     return paths

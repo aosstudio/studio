@@ -9,6 +9,7 @@ reference=${3:-}
 locks=("$root/locks/layoutlib-native-x86_64-linux-gnu.tsv")
 case "$component" in
     native|windows-arm64|aarch64-linux-gnu) ;;
+    macos) locks+=("$root/locks/layoutlib-native-macos.tsv") ;;
     x86_64-linux-musl|aarch64-linux-musl) locks+=("$root/locks/layoutlib-native-musl.tsv") ;;
     common) locks+=("$root/locks/layoutlib-common-source.tsv") ;;
     *) exit 2 ;;
@@ -18,16 +19,28 @@ if [[ -n $reference ]]; then
 fi
 test ! -e "$destination"
 mkdir -p -- "$(dirname -- "$destination")"
-case $(findmnt -no FSTYPE -T "$(dirname -- "$destination")") in tmpfs|ramfs) exit 2 ;; esac
+if [[ $component != macos ]]; then
+    case $(findmnt -no FSTYPE -T "$(dirname -- "$destination")") in tmpfs|ramfs) exit 2 ;; esac
+fi
 work=$(mktemp -d "${destination}.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p -- "$work/source"
+if [[ $component == macos ]]; then
+    touch "$work/case-check"
+    if [[ -e $work/CASE-CHECK ]]; then
+        printf '%s\n' 'Use a case-sensitive disk-backed directory for macOS Layoutlib.' >&2
+        exit 2
+    fi
+fi
 
 export PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1
 
-# The common lock extends or replaces individual native source selections.
-awk -F '\t' '{ projects[$1]=$0 } END { for (project in projects) print projects[project] }' \
-    "${locks[@]}" | LC_ALL=C sort > "$work/projects.tsv"
+# Component locks can extend or replace individual native source selections.
+awk -F '\t' -v component="$component" '
+    component == "macos" && FILENAME == ARGV[1] && $1 ~ /^prebuilts\/(clang\/host|go|gcc|rust-toolchain)\/linux-x86(\/|$)/ { next }
+    { projects[$1]=$0 }
+    END { for (project in projects) print projects[project] }
+' "${locks[@]}" | LC_ALL=C sort > "$work/projects.tsv"
 while IFS=$'\t' read -r project repository revision selection; do
     [[ $project =~ ^[a-zA-Z0-9._/-]+$ && $project != /* && /$project/ != */../* ]]
     [[ $repository =~ ^[a-zA-Z0-9._/-]+$ && $repository != /* && /$repository/ != */../* ]]
@@ -38,9 +51,9 @@ while IFS=$'\t' read -r project repository revision selection; do
         options=(--reference "$reference/$project")
     fi
     printf 'Export %s at %s\n' "$project" "$revision"
-    "${PYTHON:-python3}" -m build_common.git_source "${options[@]}" \
+    "${PYTHON:-python3}" -m build_common.git_source "${options[@]+"${options[@]}"}" \
         "https://android.googlesource.com/$repository" "$revision" "$work/source/$project" \
-        -- "${members[@]}"
+        -- "${members[@]+"${members[@]}"}"
 done < "$work/projects.tsv"
 
 (
@@ -53,6 +66,26 @@ done < "$work/projects.tsv"
     test ! -e external/dng_sdk
     patch --batch --forward --fuzz=0 -p1 < "$root/patches/layoutlib-linux-without-dng.patch"
 )
+if [[ $component == macos ]]; then
+    patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-macos.patch"
+    # Soong's libc++ module looks for headers in the Linux metadata project.
+    clang="$work/source/prebuilts/clang/host"
+    mkdir -p "$clang/linux-x86/clang-r596125/include/c++"
+    cp -a -- "$clang/darwin-x86/clang-r596125/include/c++/v1" \
+        "$clang/linux-x86/clang-r596125/include/c++/"
+    # Soong's pinned Darwin Rust distribution runs only on Intel.
+    rust_dir="$work/source/prebuilts/rust-toolchain/darwin/1.96.0"
+    mkdir "$work/rust"
+    while IFS=$'\t' read -r digest url; do
+        archive="$(dirname -- "$destination")/${url##*/}"
+        "${PYTHON:-python3}" -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+            "$archive" "$url" "$digest"
+        tar -xf "$archive" --strip-components=1 -C "$work/rust"
+        bash "$work/rust/install.sh" --prefix="$rust_dir" --disable-ldconfig
+        rm -rf -- "$work/rust"
+        mkdir "$work/rust"
+    done < "$root/locks/layoutlib-rust-macos.tsv"
+fi
 if [[ $component == *-linux-* ]]; then
     patch --batch --forward --fuzz=0 -p1 -d "$work/source" < "$root/patches/layoutlib-linux-variants.patch"
 fi
