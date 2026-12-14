@@ -6,6 +6,11 @@ Use the Xcode linker for the SDK 27 arm64e.x1 stubs, and link CoreFoundation
 for the host tools that use the static Protobuf and Abseil libraries.
 https://github.com/llvm/llvm-project/pull/224185
 
+Resolve the SDK and linker with the selected Xcode inside Soong. Build
+without Mach-O debug maps so object paths and timestamps do not affect the
+Darwin library UUIDs or signatures.
+https://reviews.llvm.org/D103446
+
 Use the generated input constant headers and omit device-only Binder input
 transport and parceling in Layoutlib, following the Windows host port.
 https://issuetracker.google.com/issues/227219818
@@ -23,15 +28,16 @@ https://github.com/rust-lang/cargo/issues/16790
 diff --git a/build/soong/cc/config/darwin_host.go b/build/soong/cc/config/darwin_host.go
 --- a/build/soong/cc/config/darwin_host.go
 +++ b/build/soong/cc/config/darwin_host.go
-@@ -47,6 +47,7 @@
+@@ -47,6 +47,8 @@
  		"-mmacosx-version-min=${macMinVersion}",
  		"-m64",
  		"-mlinker-version=305",
 +		"--ld-path=${MacToolPath}/ld",
++		"-Wl,-reproducible,-S",
  	}
  
  	darwinSupportedSdkVersions = []string{
-@@ -56,6 +57,7 @@
+@@ -56,6 +58,7 @@
  		"14",
  		"15",
  		"26",
@@ -39,6 +45,22 @@ diff --git a/build/soong/cc/config/darwin_host.go b/build/soong/cc/config/darwin
  	}
  
  	darwinAvailableLibraries = append(
+@@ -134 +137,3 @@
+-			bytes, err := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...).Output()
++			command := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...)
++			command.Env = append(command.Environ(), "DEVELOPER_DIR="+ctx.Config().Getenv("DEVELOPER_DIR"))
++			bytes, err := command.Output()
+diff --git a/build/soong/soong_used_env_vars.txt b/build/soong/soong_used_env_vars.txt
+--- a/build/soong/soong_used_env_vars.txt
++++ b/build/soong/soong_used_env_vars.txt
+@@ -25,6 +25,7 @@
+ DEFAULT_EXTERNAL_VENDOR_TIDY_CHECKS
+ DEFAULT_GLOBAL_TIDY_CHECKS
+ DEFAULT_TIDY_HEADER_DIRS
++DEVELOPER_DIR
+ DISABLE_CONTAINER_CHECK
+ DISABLE_HOST_PIE
+ DISABLE_JAVA_OPTIMIZE_REQUIREMENTS
 diff --git a/build/soong/android/arch.go b/build/soong/android/arch.go
 --- a/build/soong/android/arch.go
 +++ b/build/soong/android/arch.go

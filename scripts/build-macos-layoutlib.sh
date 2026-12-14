@@ -10,6 +10,11 @@ jobs=${BUILD_JOBS:-4}
 read -r epoch < "$root/locks/layoutlib-source-date-epoch"
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]]
 [[ $jobs =~ ^[1-9][0-9]*$ && $epoch =~ ^[0-9]+$ ]]
+export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
+if [[ $(xcodebuild -version) != $'Xcode 27.2\nBuild version 27B52' ]]; then
+    printf '%s\n' 'Select Xcode 27.2 (27B52) with DEVELOPER_DIR.' >&2
+    exit 1
+fi
 test -x "$jbr/bin/java"
 test ! -e "$source/external/dng_sdk"
 mkdir -p -- "$output"

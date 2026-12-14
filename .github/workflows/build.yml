@@ -555,7 +555,7 @@ jobs:
 
       - name: Prepare the Layoutlib build tools and JDK
         run: |
-          brew install coreutils zstd
+          brew install coreutils gnu-tar zstd
           mkdir -p out/inputs out/layoutlib-boot
           read -r digest archive url < <(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $1, $2, $3 }' locks/macos-inputs.tsv)
           python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
@@ -577,8 +577,7 @@ jobs:
           BUILD_JOBS=$(sysctl -n hw.logicalcpu) bash scripts/build-macos-layoutlib.sh \
             "$volume/source" "$PWD/out/layoutlib-boot/Contents/Home" "$PWD/out/layoutlib-macos" 2>&1 |
             tee out/layoutlib-macos/build.log
-          COPYFILE_DISABLE=1 tar -C out/layoutlib-macos -cf - aarch64-macos x86_64-macos |
-            zstd -T2 -o out/studio-layoutlib-macos.tar.zst
+          bash scripts/package.sh layoutlib-macos out/layoutlib-macos out/studio-layoutlib-macos.tar.zst
 
       - name: Upload both macOS Layoutlib runtimes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
