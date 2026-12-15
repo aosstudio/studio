@@ -1,0 +1,587 @@
+Use Xcode 27 and build both Darwin host architectures on Apple Silicon.
+Keep Kati host variables and select the native host architecture in Soong.
+https://issuetracker.google.com/issues/490514232
+
+Use the Xcode linker for the SDK 27 arm64e.x1 stubs, and link CoreFoundation
+for the host tools that use the static Protobuf and Abseil libraries.
+https://github.com/llvm/llvm-project/pull/224185
+
+Resolve the SDK and linker with the selected Xcode inside Soong. Build
+without Mach-O debug maps so object paths and timestamps do not affect the
+Darwin library UUIDs or signatures.
+https://reviews.llvm.org/D103446
+
+Use the generated input constant headers and omit device-only Binder input
+transport and parceling in Layoutlib, following the Windows host port.
+https://issuetracker.google.com/issues/227219818
+
+Use the same DNG-free Skia configuration as Linux.
+
+Allow the macOS 27 math headers to request just the infinity and NaN
+macros before libc++ includes the full float.h. Scope the unsupported Apple
+stack-protector attribute warning to the Perfetto signpost call.
+https://github.com/oven-sh/bun/issues/41141
+
+Use the native Rust toolchain and pass its separate standard-library metadata.
+https://github.com/rust-lang/cargo/issues/16790
+
+diff --git a/build/soong/cc/config/darwin_host.go b/build/soong/cc/config/darwin_host.go
+--- a/build/soong/cc/config/darwin_host.go
++++ b/build/soong/cc/config/darwin_host.go
+@@ -47,6 +47,8 @@
+ 		"-mmacosx-version-min=${macMinVersion}",
+ 		"-m64",
+ 		"-mlinker-version=305",
++		"--ld-path=${MacToolPath}/ld",
++		"-Wl,-reproducible,-S",
+ 	}
+ 
+ 	darwinSupportedSdkVersions = []string{
+@@ -56,6 +58,7 @@
+ 		"14",
+ 		"15",
+ 		"26",
++		"27",
+ 	}
+ 
+ 	darwinAvailableLibraries = append(
+@@ -131,7 +134,9 @@
+ 				return ""
+ 			}
+ 
+-			bytes, err := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...).Output()
++			command := exec.Command(xcrunTool, append([]string{"--sdk", "macosx"}, args...)...)
++			command.Env = append(command.Environ(), "DEVELOPER_DIR="+ctx.Config().Getenv("DEVELOPER_DIR"))
++			bytes, err := command.Output()
+ 			if err != nil {
+ 				macTools.err = fmt.Errorf("xcrun %q failed with: %q", args, err)
+ 				return ""
+diff --git a/build/soong/soong_used_env_vars.txt b/build/soong/soong_used_env_vars.txt
+--- a/build/soong/soong_used_env_vars.txt
++++ b/build/soong/soong_used_env_vars.txt
+@@ -25,6 +25,7 @@
+ DEFAULT_EXTERNAL_VENDOR_TIDY_CHECKS
+ DEFAULT_GLOBAL_TIDY_CHECKS
+ DEFAULT_TIDY_HEADER_DIRS
++DEVELOPER_DIR
+ DISABLE_CONTAINER_CHECK
+ DISABLE_HOST_PIE
+ DISABLE_JAVA_OPTIMIZE_REQUIREMENTS
+diff --git a/build/soong/android/arch.go b/build/soong/android/arch.go
+--- a/build/soong/android/arch.go
++++ b/build/soong/android/arch.go
+@@ -1742,8 +1742,7 @@
+ 			case "amd64":
+ 				return X86_64
+ 			case "arm64":
+-				// TODO(490514232): use X86_64 for now even on Arm64 hosts.
+-				return X86_64
++				return Arm64
+ 			default:
+ 				panic(fmt.Sprintf("unsupported arch: %s", runtime.GOARCH))
+ 			}
+diff --git a/build/make/core/soong_config.mk b/build/make/core/soong_config.mk
+--- a/build/make/core/soong_config.mk
++++ b/build/make/core/soong_config.mk
+@@ -88,14 +88,10 @@
+ $(call add_json_list, NativeBridgeSecondaryAbi,          $(TARGET_NATIVE_BRIDGE_2ND_ABI))
+ $(call add_json_str,  NativeBridgeSecondaryRelativePath, $(TARGET_NATIVE_BRIDGE_2ND_RELATIVE_PATH))
+ 
+-$(call add_json_str,  HostArch,                          $(HOST_ARCH))
+-$(call add_json_str,  HostSecondaryArch,                 $(HOST_2ND_ARCH))
++$(call add_json_str,  HostArch,                          arm64)
++$(call add_json_str,  HostSecondaryArch,                 x86_64)
+ $(call add_json_bool, HostStaticBinaries,                $(BUILD_HOST_static))
+ $(call add_json_bool, HostMusl,                          $(USE_HOST_MUSL))
+-
+-$(call add_json_str,  CrossHost,                         $(HOST_CROSS_OS))
+-$(call add_json_str,  CrossHostArch,                     $(HOST_CROSS_ARCH))
+-$(call add_json_str,  CrossHostSecondaryArch,            $(HOST_CROSS_2ND_ARCH))
+ 
+ $(call add_json_list, DeviceResourceOverlays,            $(DEVICE_PACKAGE_OVERLAYS))
+ $(call add_json_list, ProductResourceOverlays,           $(PRODUCT_PACKAGE_OVERLAYS))
+diff --git a/frameworks/layoutlib/Android.bp b/frameworks/layoutlib/Android.bp
+--- a/frameworks/layoutlib/Android.bp
++++ b/frameworks/layoutlib/Android.bp
+@@ -93,6 +93,8 @@
+             version_script: "jni/linux/layoutlib_jni_export.txt",
+         },
+         darwin: {
++            include_dirs: ["bionic/libc/kernel/uapi"],
++            exclude_static_libs: ["libbinder"],
+             exported_symbols_list: "jni/darwin/layoutlib_jni_export.exp",
+             dist: {
+                 targets: ["layoutlib_jni"],
+diff --git a/external/skia/Android.bp b/external/skia/Android.bp
+--- a/external/skia/Android.bp
++++ b/external/skia/Android.bp
+@@ -348,9 +348,6 @@
+             host_ldlibs: [
+                 "-framework AppKit",
+             ],
+-            static_libs: [
+-                "libdng_sdk",
+-            ],
+         },
+         windows: {
+             host_ldlibs: [
+diff --git a/external/skia/Android.gen.bp b/external/skia/Android.gen.bp
+--- a/external/skia/Android.gen.bp
++++ b/external/skia/Android.gen.bp
+@@ -2232,7 +2232,6 @@
+ filegroup {
+     name: "libskia_mac_srcs",
+     srcs: [
+-        "src/codec/SkRawCodec.cpp",
+           "src/ports/SkImageGeneratorCG.cpp",
+           "src/ports/SkLog_stdio.cpp",
+           "src/ports/SkOSFile_posix.cpp",
+diff --git a/external/skia/mac/include/config/SkUserConfig.h b/external/skia/mac/include/config/SkUserConfig.h
+--- a/external/skia/mac/include/config/SkUserConfig.h
++++ b/external/skia/mac/include/config/SkUserConfig.h
+@@ -37,10 +37,6 @@
+ 
+ #ifndef SK_CODEC_DECODES_PNG_WITH_RUST
+ #define SK_CODEC_DECODES_PNG_WITH_RUST
+-#endif
+-
+-#ifndef SK_CODEC_DECODES_RAW
+-#define SK_CODEC_DECODES_RAW
+ #endif
+ 
+ #ifndef SK_CODEC_DECODES_WBMP
+diff --git a/frameworks/native/libs/binder/Android.bp b/frameworks/native/libs/binder/Android.bp
+--- a/frameworks/native/libs/binder/Android.bp
++++ b/frameworks/native/libs/binder/Android.bp
+@@ -43,11 +43,6 @@
+         "com.android.media.swcodec",
+     ],
+     min_sdk_version: "29",
+-    target: {
+-        darwin: {
+-            enabled: false,
+-        },
+-    },
+     visibility: [
+         ":__subpackages__",
+     ],
+@@ -78,11 +73,6 @@
+         "com.android.media.swcodec",
+     ],
+     min_sdk_version: "29",
+-    target: {
+-        darwin: {
+-            enabled: false,
+-        },
+-    },
+ }
+ 
+ cc_library_headers {
+diff --git a/frameworks/native/libs/binder/ndk/Android.bp b/frameworks/native/libs/binder/ndk/Android.bp
+--- a/frameworks/native/libs/binder/ndk/Android.bp
++++ b/frameworks/native/libs/binder/ndk/Android.bp
+@@ -243,11 +243,6 @@
+     // TODO(b/153609531): remove when no longer needed.
+     native_bridge_supported: true,
+     cmake_snapshot_supported: true,
+-    target: {
+-        darwin: {
+-            enabled: false,
+-        },
+-    },
+     apex_available: [
+         "//apex_available:platform",
+         "//apex_available:anyapex",
+diff --git a/frameworks/native/libs/input/Android.bp b/frameworks/native/libs/input/Android.bp
+--- a/frameworks/native/libs/input/Android.bp
++++ b/frameworks/native/libs/input/Android.bp
+@@ -282,8 +282,7 @@
+     ],
+ 
+     generated_headers: [
+-        "cxx-bridge-header",
+-        "libinput_cxx_bridge_header",
++        "inputconstants-cpp-source",
+         "toolbox_input_labels",
+     ],
+ 
+@@ -330,12 +329,32 @@
+         "libui-types",
+     ],
+ 
+-    export_generated_headers: [
+-        "cxx-bridge-header",
+-        "libinput_cxx_bridge_header",
+-    ],
++    export_generated_headers: ["inputconstants-cpp-source"],
+ 
+     target: {
++        darwin: {
++            exclude_srcs: [
++                "InputConsumer.cpp",
++                "InputConsumerNoResampling.cpp",
++                "InputDeviceUsageSource.cpp",
++                "InputJankTracker.cpp",
++                "InputTransport.cpp",
++                "InputVerifier.cpp",
++                "KeyboardClassifier.cpp",
++                "Resampler.cpp",
++                "VirtualInputDevice.cpp",
++            ],
++            exclude_shared_libs: ["libbinder", "libbinder_ndk"],
++            exclude_static_libs: ["iinputflinger_aidl_lib_static", "libinput_rust_ffi"],
++            header_libs: ["libbinder_headers"],
++            export_header_lib_headers: ["libbinder_headers"],
++        },
++        darwin_arm64: {
++            include_dirs: ["bionic/libc/kernel/uapi/asm-arm64"],
++        },
++        darwin_x86_64: {
++            include_dirs: ["bionic/libc/kernel/uapi/asm-x86"],
++        },
+         android: {
+             required: [
+                 "motion_predictor_model_config",
+diff --git a/frameworks/native/include/input/Input.h b/frameworks/native/include/input/Input.h
+--- a/frameworks/native/include/input/Input.h
++++ b/frameworks/native/include/input/Input.h
+@@ -23,10 +23,8 @@
+  */
+ 
+ #include <android/input.h>
+-#ifdef __linux__
+ #include <android/os/IInputConstants.h>
+ #include <android/os/MotionEventFlag.h>
+-#endif
+ #include <android-base/result.h>
+ #include <android/os/FocusDirection.h>
+ #include <android/os/PointerCaptureMode.h>
+diff --git a/frameworks/native/libs/input/Input.cpp b/frameworks/native/libs/input/Input.cpp
+--- a/frameworks/native/libs/input/Input.cpp
++++ b/frameworks/native/libs/input/Input.cpp
+@@ -33,7 +33,6 @@
+ #include <input/InputDevice.h>
+ #include <input/InputEventLabels.h>
+ 
+-#include <binder/Parcel.h>
+ #if defined(__ANDROID__)
+ #include <sys/random.h>
+ #endif
+@@ -131,9 +130,7 @@
+ }
+ 
+ // --- IdGenerator ---
+-#if defined(__ANDROID__)
+ [[maybe_unused]]
+-#endif
+ static status_t
+ getRandomBytes(uint8_t* data, size_t size) {
+     int ret = TEMP_FAILURE_RETRY(open("/dev/urandom", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+@@ -542,6 +539,7 @@
+     scaleAxisValue(*this, AMOTION_EVENT_AXIS_RELATIVE_Y, windowYScale);
+ }
+ 
++#if 0
+ status_t PointerCoords::readFromParcel(Parcel* parcel) {
+     bits = parcel->readInt64();
+ 
+@@ -569,6 +567,7 @@
+     parcel->writeBool(isResampled);
+     return OK;
+ }
++#endif
+ 
+ void PointerCoords::tooManyAxes(int axis) {
+     ALOGW("Could not set value for axis %d because the PointerCoords structure is full and "
+@@ -861,6 +860,7 @@
+     }
+ }
+ 
++#if 0
+ static status_t readFromParcel(ui::Transform& transform, const Parcel& parcel) {
+     float dsdx, dtdx, tx, dtdy, dsdy, ty;
+     status_t status = parcel.readFloat(&dsdx);
+@@ -1007,6 +1007,7 @@
+     }
+     return OK;
+ }
++#endif
+ 
+ bool MotionEvent::isTouchEvent(uint32_t source, int32_t action) {
+     if (isFromSource(source, AINPUT_SOURCE_CLASS_POINTER)) {
+diff --git a/frameworks/native/libs/input/KeyCharacterMap.cpp b/frameworks/native/libs/input/KeyCharacterMap.cpp
+--- a/frameworks/native/libs/input/KeyCharacterMap.cpp
++++ b/frameworks/native/libs/input/KeyCharacterMap.cpp
+@@ -21,7 +21,6 @@
+ 
+ #include <android/keycodes.h>
+ #include <attestation/HmacKeyManager.h>
+-#include <binder/Parcel.h>
+ #include <input/InputEventLabels.h>
+ #include <input/KeyCharacterMap.h>
+ #include <input/Keyboard.h>
+@@ -610,6 +609,7 @@
+     }
+ }
+ 
++#if 0
+ std::unique_ptr<KeyCharacterMap> KeyCharacterMap::readFromParcel(Parcel* parcel) {
+     if (parcel == nullptr) {
+         ALOGE("%s: Null parcel", __func__);
+@@ -742,6 +742,7 @@
+         parcel->writeInt32(toAndroidKeyCode);
+     }
+ }
++#endif
+ 
+ // --- KeyCharacterMap::Parser ---
+ 
+diff --git a/frameworks/base/core/jni/android_view_KeyCharacterMap.cpp b/frameworks/base/core/jni/android_view_KeyCharacterMap.cpp
+--- a/frameworks/base/core/jni/android_view_KeyCharacterMap.cpp
++++ b/frameworks/base/core/jni/android_view_KeyCharacterMap.cpp
+@@ -16,7 +16,6 @@
+ 
+ #include <android_runtime/AndroidRuntime.h>
+ 
+-#include <binder/Parcel.h>
+ #include <input/Input.h>
+ #include <input/InputDevice.h>
+ #include <input/KeyCharacterMap.h>
+@@ -24,7 +23,6 @@
+ #include <jni.h>
+ #include <nativehelper/JNIHelp.h>
+ 
+-#include "android_os_Parcel.h"
+ #include "android_view_KeyEvent.h"
+ 
+ #include "core_jni_helpers.h"
+@@ -82,6 +80,7 @@
+     return android_view_KeyCharacterMap_create(env, deviceId, nullptr);
+ }
+ 
++#if 0
+ static jlong nativeReadFromParcel(JNIEnv *env, jobject clazz, jobject parcelObj) {
+     Parcel* parcel = parcelForJavaObject(env, parcelObj);
+     if (!parcel) {
+@@ -119,6 +118,7 @@
+     parcel->writeBool(true);
+     map->getMap()->writeToParcel(parcel);
+ }
++#endif
+ 
+ static void nativeDispose(JNIEnv *env, jobject clazz, jlong ptr) {
+     NativeKeyCharacterMap* map = reinterpret_cast<NativeKeyCharacterMap*>(ptr);
+@@ -280,9 +280,11 @@
+  */
+ 
+ static const JNINativeMethod g_methods[] = {
+-        /* name, signature, funcPtr */
++/* name, signature, funcPtr */
++#if 0
+         {"nativeReadFromParcel", "(Landroid/os/Parcel;)J", (void*)nativeReadFromParcel},
+         {"nativeWriteToParcel", "(JLandroid/os/Parcel;)V", (void*)nativeWriteToParcel},
++#endif
+         {"nativeDispose", "(J)V", (void*)nativeDispose},
+         {"nativeGetCharacter", "(JII)C", (void*)nativeGetCharacter},
+         {"nativeGetFallbackAction", "(JIILandroid/view/KeyCharacterMap$FallbackAction;)Z",
+diff --git a/frameworks/base/core/jni/android_view_MotionEvent.cpp b/frameworks/base/core/jni/android_view_MotionEvent.cpp
+--- a/frameworks/base/core/jni/android_view_MotionEvent.cpp
++++ b/frameworks/base/core/jni/android_view_MotionEvent.cpp
+@@ -32,7 +32,6 @@
+ #include <sstream>
+ #include <string_view>
+ 
+-#include "android_os_Parcel.h"
+ #include "android_util_Binder.h"
+ #include "core_jni_helpers.h"
+ 
+@@ -485,6 +484,7 @@
+     pointerPropertiesFromNative(env, pointerProperties, outPointerPropertiesObj);
+ }
+ 
++#if 0
+ static jlong android_view_MotionEvent_nativeReadFromParcel(JNIEnv* env, jclass clazz,
+         jlong nativePtr, jobject parcelObj) {
+     MotionEvent* event = reinterpret_cast<MotionEvent*>(nativePtr);
+@@ -515,6 +515,7 @@
+         jniThrowRuntimeException(env, "Failed to write MotionEvent parcel.");
+     }
+ }
++#endif
+ 
+ static jstring android_view_MotionEvent_nativeAxisToString(JNIEnv* env, jclass clazz,
+         jint axis) {
+@@ -855,10 +856,12 @@
+         {"nativeDispose", "(J)V", (void*)android_view_MotionEvent_nativeDispose},
+         {"nativeAddBatch", "(JJ[Landroid/view/MotionEvent$PointerCoords;I)V",
+          (void*)android_view_MotionEvent_nativeAddBatch},
++#if 0
+         {"nativeReadFromParcel", "(JLandroid/os/Parcel;)J",
+          (void*)android_view_MotionEvent_nativeReadFromParcel},
+         {"nativeWriteToParcel", "(JLandroid/os/Parcel;)V",
+          (void*)android_view_MotionEvent_nativeWriteToParcel},
++#endif
+         {"nativeAxisToString", "(I)Ljava/lang/String;",
+          (void*)android_view_MotionEvent_nativeAxisToString},
+         {"nativeAxisFromString", "(Ljava/lang/String;)I",
+diff --git a/build/soong/rust/toolchain_library.go b/build/soong/rust/toolchain_library.go
+--- a/build/soong/rust/toolchain_library.go
++++ b/build/soong/rust/toolchain_library.go
+@@ -78,8 +78,8 @@
+ 	{
+ 		platform: "darwin",
+ 		os:       android.Darwin,
+-		arch:     []android.ArchType{android.X86_64, android.Arm64},
+-		triple:   []string{"x86_64-apple-darwin", "aarch64-apple-darwin"},
++		arch:     []android.ArchType{android.Arm64, android.X86_64},
++		triple:   []string{"aarch64-apple-darwin", "x86_64-apple-darwin"},
+ 	},
+ }
+ 
+diff --git a/build/soong/cc/config/global.go b/build/soong/cc/config/global.go
+--- a/build/soong/cc/config/global.go
++++ b/build/soong/cc/config/global.go
+@@ -224,7 +224,7 @@
+ 
+ 	hostGlobalCppflags = []string{}
+ 
+-	hostGlobalLdflags = commonGlobalLdflags
++	hostGlobalLdflags = []string{"-framework CoreFoundation"}
+ 
+ 	commonGlobalCppflags = []string{
+ 		// -Wimplicit-fallthrough is not enabled by -Wall.
+diff --git a/build/soong/rust/builder.go b/build/soong/rust/builder.go
+--- a/build/soong/rust/builder.go
++++ b/build/soong/rust/builder.go
+@@ -282,13 +282,18 @@
+ 	return paths
+ }
+ 
+-func makeLibFlags(deps PathDeps) ([]string, android.Paths) {
++func makeLibFlags(ctx android.ModuleContext, deps PathDeps) ([]string, android.Paths) {
+ 	var libFlags []string
+ 	var depFiles []android.Path
+ 
+ 	// Collect library/crate flags
+ 	for _, lib := range deps.RLibs {
+ 		libFlags = append(libFlags, "--extern "+lib.CrateName+"="+lib.Path.String())
++		if lib.CrateName == "std" {
++			metadata := android.PathForSource(ctx, strings.TrimSuffix(lib.Path.String(), ".rlib")+".rmeta")
++			libFlags = append(libFlags, "--extern std="+metadata.String())
++			depFiles = append(depFiles, metadata)
++		}
+ 	}
+ 	for _, lib := range deps.DyLibs {
+ 		libFlags = append(libFlags, "--extern force:"+lib.CrateName+"="+lib.Path.String())
+@@ -314,7 +319,7 @@
+ }
+ 
+ func rustEnvVars(ctx android.ModuleContext, deps PathDeps, crateName string, cargoOutDir android.OptionalPath) map[string]string {
+-	envVars := make(map[string]string)
++	envVars := map[string]string{"RUSTC_BOOTSTRAP": "1"}
+ 
+ 	// libstd requires a specific environment variable to be set. This is
+ 	// not officially documented and may be removed in the future. See
+@@ -464,7 +469,7 @@
+ 		linkFlags = append(linkFlags, generatedLib.String())
+ 	}
+ 
+-	libFlags, libFlagsDeps := makeLibFlags(deps)
++	libFlags, libFlagsDeps := makeLibFlags(ctx, deps)
+ 
+ 	// Collect dependencies
+ 	orderOnly = append(orderOnly, deps.SharedLibs...)
+@@ -634,7 +639,7 @@
+ 	crateName := ctx.RustModule().CrateName()
+ 	rustdocFlags = append(rustdocFlags, "--crate-name "+crateName)
+ 
+-	libFlags, libFlagsDeps := makeLibFlags(deps)
++	libFlags, libFlagsDeps := makeLibFlags(ctx, deps)
+ 	rustdocFlags = append(rustdocFlags, libFlags...)
+ 	docTimestampFile := android.PathForModuleOut(ctx, "rustdoc.timestamp")
+ 
+diff --git a/prebuilts/clang/host/darwin-x86/clang-r596125/include/c++/v1/float.h b/prebuilts/clang/host/darwin-x86/clang-r596125/include/c++/v1/float.h
+--- a/prebuilts/clang/host/darwin-x86/clang-r596125/include/c++/v1/float.h
++++ b/prebuilts/clang/host/darwin-x86/clang-r596125/include/c++/v1/float.h
+@@ -7,7 +7,9 @@
+ //
+ //===----------------------------------------------------------------------===//
+ 
+-#ifndef _LIBCPP_FLOAT_H
++#if defined(__need_infinity_nan)
++#include_next <float.h>
++#elif !defined(_LIBCPP_FLOAT_H)
+ #define _LIBCPP_FLOAT_H
+ 
+ /*
+diff --git a/frameworks/proto_logging/stats/Android.bp b/frameworks/proto_logging/stats/Android.bp
+--- a/frameworks/proto_logging/stats/Android.bp
++++ b/frameworks/proto_logging/stats/Android.bp
+@@ -49,6 +49,7 @@
+     ] + shared_enum_protos + enum_protos + atom_protos,
+ 
+     cflags: [
++        "-g0", // Only used by host code generators.
+         "-Wno-deprecated-declarations",
+     ],
+ 
+diff --git a/external/perfetto/src/tracing/internal/track_event_internal.cc b/external/perfetto/src/tracing/internal/track_event_internal.cc
+--- a/external/perfetto/src/tracing/internal/track_event_internal.cc
++++ b/external/perfetto/src/tracing/internal/track_event_internal.cc
+@@ -467,9 +467,12 @@
+     // than boot time.
+     static os_log_t log_handle = os_log_create(
+         "dev.perfetto.clock_sync", OS_LOG_CATEGORY_POINTS_OF_INTEREST);
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunknown-attributes"
+     os_signpost_event_emit(
+         log_handle, OS_SIGNPOST_ID_EXCLUSIVE, "boottime", "%" PRId64,
+         static_cast<uint64_t>(perfetto::base::GetBootTimeNs().count()));
++#pragma clang diagnostic pop
+ #endif
+ 
+     if (tls_state.default_clock != static_cast<uint32_t>(GetClockId())) {
+diff --git a/frameworks/base/core/jni/Android.bp b/frameworks/base/core/jni/Android.bp
+--- a/frameworks/base/core/jni/Android.bp
++++ b/frameworks/base/core/jni/Android.bp
+@@ -563,6 +563,8 @@
+             ],
+         },
+         darwin: {
++            exclude_srcs: [":deviceproductinfoconstants_aidl"],
++            include_dirs: ["bionic/libc/kernel/uapi"],
+             host_ldlibs: [
+                 "-framework AppKit",
+             ],
+diff --git a/external/tensorflow/tensorflow/lite/tflite_static.bp b/external/tensorflow/tensorflow/lite/tflite_static.bp
+--- a/external/tensorflow/tensorflow/lite/tflite_static.bp
++++ b/external/tensorflow/tensorflow/lite/tflite_static.bp
+@@ -66,6 +66,11 @@
+         "-Wno-user-defined-warnings",
+     ],
+     stl: "libc++_static",
++    target: {
++        darwin: {
++            cflags: ["-UANDROID"],
++        },
++    },
+ 
+     apex_available: [
+         "//apex_available:platform",
+diff --git a/frameworks/base/libs/hwui/Android.bp b/frameworks/base/libs/hwui/Android.bp
+--- a/frameworks/base/libs/hwui/Android.bp
++++ b/frameworks/base/libs/hwui/Android.bp
+@@ -177,6 +177,13 @@
+                 "libtonemap",
+                 "libgui_aidl",
+                 "libipcrenderbuffer_static",
++            ],
++        },
++        darwin: {
++            exclude_static_libs: [
++                "android.gui.arect-ndk",
++                "android.gui.size-ndk",
++                "imagedecoder_aidl_interface-ndk",
+             ],
+         },
+         host: {

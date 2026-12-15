@@ -3,7 +3,7 @@ set -euo pipefail
 umask 022
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-component=${1:?Supply native or common}
+component=${1:?Supply the Layoutlib component}
 source=$(realpath -e -- "${2:?Supply the prepared AOSP source directory}")
 output=$(realpath -m -- "${3:?Supply the Layoutlib output directory}")
 jbr=$(realpath -e -- "${4:?Supply the Linux x86-64 glibc JBR directory}")
@@ -11,11 +11,29 @@ jobs=${BUILD_JOBS:-4}
 # Commit time of frameworks/layoutlib at android-17.0.0_r2.
 read -r epoch < "$root/locks/layoutlib-source-date-epoch"
 [[ $(uname -m) == x86_64 && $jobs =~ ^[1-9][0-9]*$ && $epoch =~ ^[0-9]+$ ]]
+native_variant=
+host_dir=
 case "$component" in
     native)
         analysis=(--setenv SOONG_PARTIAL_ANALYSIS layoutlib_jni --unsetenv SOONG_SPLIT_ALL_VARIANTS)
         targets=(layoutlib_jni)
         read -r inputs_digest < "$root/locks/layoutlib-native-x86_64-linux-gnu.inputs.sha256"
+        native_variant=linux_glibc_x86_64
+        host_dir=linux-x86
+        ;;
+    x86_64-linux-musl|aarch64-linux-musl|aarch64-linux-gnu)
+        arch=arm64
+        [[ $component != x86_64-* ]] || arch=x86_64
+        os=linux_musl
+        [[ $component != *-gnu ]] || os=linux_glibc
+        analysis=(--setenv SOONG_PARTIAL_ANALYSIS layoutlib_jni --unsetenv SOONG_SPLIT_ALL_VARIANTS
+            --setenv HOST_CROSS_OS "$os" --setenv HOST_CROSS_ARCH "$arch")
+        targets=(layoutlib_jni)
+        inputs_digest=
+        native_variant="${os}_${arch}"
+        host_dir=linux-arm64
+        [[ $os != linux_musl ]] || host_dir=linux_musl-arm64
+        [[ $arch != x86_64 ]] || host_dir=linux_musl-x86
         ;;
     windows-arm64)
         analysis=(--setenv SOONG_PARTIAL_ANALYSIS layoutlib_jni --unsetenv SOONG_SPLIT_ALL_VARIANTS
@@ -63,16 +81,20 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
     --setenv ALLOW_MISSING_DEPENDENCIES true \
     bash -ec '
         set -o pipefail
-        component=$1 jobs=$2 inputs_digest=$3
-        shift 3
+        component=$1 jobs=$2 inputs_digest=$3 native_variant=$4 host_dir=$5
+        shift 5
         targets=("$@")
         build/soong/soong_ui.bash --make-mode --soong-only --skip-ninja --skip-soong-tests \
             -j"$jobs" "${targets[@]}"
         ninja=prebuilts/build-tools/linux-x86/bin/ninja
         graph=out/combined-aosp_arm64.ninja
-        libraries=(out/host/linux-x86/lib64/{layoutlib_jni,libandroid_runtime}.so)
-        if [[ $component == native ]]; then targets=("${libraries[@]}"); fi
-        if [[ $component == windows-arm64 ]]; then
+        if [[ -n $native_variant ]]; then
+            libraries=(out/host/"$host_dir"/lib64/{layoutlib_jni,libandroid_runtime}.so)
+            targets=("${libraries[@]}")
+        fi
+        if [[ -n $native_variant ]]; then
+            mkdir -p out/native
+        elif [[ $component == windows-arm64 ]]; then
             libraries=(out/host/windows-arm64/lib64/{layoutlib_jni,libandroid_runtime}.dll)
             targets=("${libraries[@]}")
         fi
@@ -105,21 +127,38 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
         fi
         notice=out/host/linux-x86/bin/textnotice
         metadata=out/soong/.intermediates/frameworks
-        if [[ $component == native ]]; then
-            layoutlib_lic="$metadata/layoutlib/layoutlib_jni/linux_glibc_x86_64_shared/meta_lic"
-            android_lic="$metadata/base/core/jni/libandroid_runtime/linux_glibc_x86_64_shared/meta_lic"
+        if [[ -n $native_variant ]]; then
+            layoutlib_lic="$metadata/layoutlib/layoutlib_jni/${native_variant}_shared/meta_lic"
+            android_lic="$metadata/base/core/jni/libandroid_runtime/${native_variant}_shared/meta_lic"
             "$ninja" -f "$graph" -j"$jobs" "$notice" "$layoutlib_lic" "$android_lic"
-            "$notice" -strip_prefix out/host/linux-x86/ -o out/native/layoutlib_jni.so.txt "$layoutlib_lic"
-            "$notice" -strip_prefix out/host/linux-x86/ -o out/native/libandroid_runtime.so.txt "$android_lic"
-            llvm_strip=prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-strip
+            "$notice" -strip_prefix "out/host/$host_dir/" -o out/native/layoutlib_jni.so.txt "$layoutlib_lic"
+            "$notice" -strip_prefix "out/host/$host_dir/" -o out/native/libandroid_runtime.so.txt "$android_lic"
+            llvm=prebuilts/clang/host/linux-x86/clang-r596125/bin
+            case "$component" in
+                native|x86_64-linux-musl) machine=EM_X86_64 ;;
+                aarch64-*) machine=EM_AARCH64 ;;
+            esac
+            libc=libc.so.6
+            if [[ $component == *-musl ]]; then
+                libc="libc.musl-${component%%-*}.so.1"
+            fi
             for library in "${libraries[@]}"; do
                 if grep -aEq "external/dng_sdk/|Adobe DNG SDK" "$library"; then
                     printf "Unexpected Adobe DNG SDK code in %s\n" "$library" >&2
                     exit 1
                 fi
+                "$llvm/llvm-readobj" --file-headers "$library" | grep -F "Machine: $machine"
+                "$llvm/llvm-readelf" -d "$library" | grep -F "Shared library: [$libc]"
                 install -m755 "$library" out/native/
-                "$llvm_strip" --strip-unneeded --remove-section=.gnu_debuglink "out/native/${library##*/}"
+                "$llvm/llvm-strip" --strip-unneeded --remove-section=.gnu_debuglink "out/native/${library##*/}"
             done
+            if [[ $component == aarch64-linux-gnu ]]; then
+                # Debian uses the same copyright file for these LLVM runtime packages.
+                for library in layoutlib_jni.so libandroid_runtime.so; do
+                    printf "\nDebian LLVM runtime notices\n\n" >> "out/native/$library.txt"
+                    cat prebuilts/layoutlib-arm64-gnu/usr/share/doc/libclang-rt-19-dev/copyright >> "out/native/$library.txt"
+                done
+            fi
         elif [[ $component == windows-arm64 ]]; then
             layoutlib_lic="$metadata/layoutlib/layoutlib_jni/windows_arm64_shared/meta_lic"
             android_lic="$metadata/base/core/jni/libandroid_runtime/windows_arm64_shared/meta_lic"
@@ -149,4 +188,4 @@ exec bwrap --unshare-net --die-with-parent --ro-bind / / --dev /dev --proc /proc
             done > out/common/notices/framework_res.jar.txt
             cp -aT frameworks/layoutlib/bridge/bridge_client/src out/common/bridge-client
         fi
-    ' bash "$component" "$jobs" "$inputs_digest" "${targets[@]}"
+    ' bash "$component" "$jobs" "$inputs_digest" "$native_variant" "$host_dir" "${targets[@]}"

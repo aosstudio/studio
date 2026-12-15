@@ -11,6 +11,7 @@ epoch=$(awk -F '\t' '$1=="tools/idea" { print $4 }' "$root/locks/projects.tsv")
 tar=tar
 if [[ $(uname -s) == Darwin ]]; then tar=gtar; fi
 options=()
+extra_members=()
 case $component in
     jbr)
         member=jbr/images/jdk
@@ -23,6 +24,11 @@ case $component in
         ;;
     layoutlib-windows-arm64)
         member=$component
+        read -r epoch < "$root/locks/layoutlib-source-date-epoch"
+        ;;
+    layoutlib-macos)
+        member=aarch64-macos
+        extra_members=(x86_64-macos)
         read -r epoch < "$root/locks/layoutlib-source-date-epoch"
         ;;
     studio-macos)
@@ -71,7 +77,7 @@ mkdir -p -- "$(dirname -- "$archive")"
 temporary=$(mktemp "${archive}.XXXXXXXX")
 trap 'rm -f -- "$temporary"' EXIT
 "$tar" --format=gnu --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
-    --mode='u+rwX,go=rX' "${options[@]+"${options[@]}"}" -C "$run" -cf - "$member" |
+    --mode='u+rwX,go=rX' "${options[@]+"${options[@]}"}" -C "$run" -cf - "$member" "${extra_members[@]+"${extra_members[@]}"}" |
     zstd -q -f -T2 -o "$temporary"
 chmod 644 "$temporary"
 mv -f -- "$temporary" "$archive"

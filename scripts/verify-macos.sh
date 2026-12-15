@@ -8,8 +8,8 @@ run=${3:?Missing verification directory}
 sdk=${4:-}
 feed=${5:-}
 case $target in
-    aarch64-macos) arch=arm64; classifier=macosx-arm64 ;;
-    x86_64-macos) arch=x86_64; classifier=macosx-x86_64 ;;
+    aarch64-macos) arch=arm64; classifier=macosx-arm64; layoutlib_platform=mac-arm ;;
+    x86_64-macos) arch=x86_64; classifier=macosx-x86_64; layoutlib_platform=mac ;;
     *) exit 2 ;;
 esac
 
@@ -25,6 +25,9 @@ plutil -lint "$tree/Info.plist"
 codesign --verify --strict "$app"
 bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
     "$tree/MacOS/aosstudio" "$tree/bin/fsnotifier" "$java" "$jbr/lib/server/libjvm.dylib"
+layoutlib="$tree/plugins/design-tools/resources/layoutlib/data/$layoutlib_platform/lib64"
+bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
+    "$layoutlib/layoutlib_jni.dylib" "$layoutlib/libandroid_runtime.dylib"
 find "$jbr/bin" -type f -exec bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 {} +
 find "$jbr/lib" -type f \( -name '*.dylib' -o -name jspawnhelper \) \
     -exec bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 {} +
@@ -55,6 +58,8 @@ jvm_options=(--enable-native-access=ALL-UNNAMED "-Duser.home=$profile"
     "-Dskiko.library.path=$tree/lib/skiko-awt-runtime-all" -cp "$tree/lib/*" "$root/tests/SkikoRaster.java"
 "$java" "${jvm_options[@]}" -cp "$lib/ffmpeg-7.1.1-1.5.12.jar:$lib/javacpp-1.5.12.jar:${media[0]}:${media[1]}" \
     "$root/tests/FFmpegDecoders.java"
+
+bash "$root/scripts/verify-layoutlib.sh" "$app" "$run/layoutlib/common" "$sdk" "$run/layoutlib/build.prop"
 
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" ANDROID_USER_HOME="$profile/android"
 export AOSSTUDIO_SDK_REPOSITORY="file://$feed/"

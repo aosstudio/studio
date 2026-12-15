@@ -8,6 +8,7 @@ base=${2:?Missing common Studio archive}
 native=${3:?Missing native component directory}
 jbr=${4:?Missing host JBR archive}
 app=${5:?Missing variant application directory}
+layoutlib=${6:?Missing native Layoutlib directory}
 case $target in
     x86_64-linux-musl) jna_arch=amd64; pty_arch=x86-64 ;;
     aarch64-linux-gnu|aarch64-linux-musl) jna_arch=aarch64; pty_arch=aarch64 ;;
@@ -46,6 +47,10 @@ fi
 if [[ -d $native/licenses ]]; then
     cp -a -- "$native/licenses/." "$tree/lib/"
 fi
+design="$tree/plugins/design-tools"
+install -d "$design/resources/layoutlib/data/linux/lib64"
+install -m755 "$layoutlib/"{layoutlib_jni.so,libandroid_runtime.so} "$design/resources/layoutlib/data/linux/lib64/"
+install -m644 "$layoutlib/"{layoutlib_jni.so.txt,libandroid_runtime.so.txt} "$design/licenses/"
 android="$tree/plugins/android"
 rm -- "$android/lib/ffmpeg-7.1.1-1.5.12-linux-x86_64.jar" \
     "$android/lib/javacpp-1.5.12-linux-x86_64.jar"

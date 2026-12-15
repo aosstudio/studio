@@ -131,6 +131,7 @@ jobs:
       matrix:
         group: ${{ fromJSON(needs.plan.outputs.input_groups) }}
     permissions:
+      actions: read
       contents: read
       packages: write
     env:
@@ -152,11 +153,30 @@ jobs:
       - name: Fetch and verify the locked inputs
         env:
           CACHE_ONLY: ${{ inputs.cache_only }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           archive=()
           if [[ "$CACHE_ONLY" != true ]]; then
             archive=(--archive "out/studio-inputs-$INPUT_GROUP.tar")
           fi
+          if python scripts/fetch-inputs.py "$INPUT_GROUP" "${archive[@]}"; then
+            exit 0
+          fi
+          [[ $INPUT_GROUP == toolchains ]]
+
+          # Release downloads can return an expired redirect.
+          # https://github.com/orgs/community/discussions/214425
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=studio-inputs-toolchains.tar&per_page=30" \
+            --jq '.artifacts | map(select(.workflow_run.head_branch == "main" and (.expired | not))) | max_by(.id) | .id // empty')
+          test -n "$artifact"
+          cached=$(mktemp -d out/.toolchains-cache.XXXXXXXX)
+          trap 'rm -rf -- "$cached"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$cached/artifact.tar"
+          tar -xOf "$cached/artifact.tar" -- toolchains/toolchains.tar > "$cached/toolchains.tar"
+          digest=$(awk '$2 == "toolchains/toolchains.tar" { print $1 }' locks/inputs.sha256)
+          printf '%s  %s\n' "$digest" "$cached/toolchains.tar" | sha256sum --check --strict
+          mkdir -p out/inputs/toolchains
+          mv -- "$cached/toolchains.tar" out/inputs/toolchains/toolchains.tar
           python scripts/fetch-inputs.py "$INPUT_GROUP" "${archive[@]}"
 
       - name: Upload the locked inputs for this run
@@ -283,6 +303,21 @@ jobs:
       component: windows-arm64
       main_cache: ${{ needs.jbr.outputs.main_cache }}
 
+  layoutlib-linux-variants:
+    needs: [plan, jbr]
+    if: needs.plan.outputs.host_variants != '[]' && !inputs.cache_only
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.host_variants) }}
+    uses: ./.github/workflows/build-layoutlib.yml
+    permissions:
+      contents: write # Required to read the branch draft release.
+      packages: write
+    with:
+      component: ${{ matrix.host }}
+      main_cache: ${{ needs.jbr.outputs.main_cache }}
+
   native:
     needs: [jbr, native-host]
     strategy:
@@ -310,8 +345,8 @@ jobs:
 
   studio-host-variants:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, studio]
-    if: needs.plan.outputs.host_variants != '[]'
+    needs: [plan, studio, layoutlib-linux-variants]
+    if: ${{ !cancelled() && needs.studio.result == 'success' && needs.plan.outputs.host_variants != '[]' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -334,19 +369,26 @@ jobs:
       - name: Download the shared IDE and host build inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-*.tar}'
+          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-*.tar,studio-inputs-layoutlib.tar,studio-layoutlib-common.tar.zst,studio-layoutlib-native-${{ matrix.host }}.tar.zst}'
           path: out/incoming
           merge-multiple: true
 
       - name: Restore inputs and fetch the target verification SDK
         run: |
-          mkdir -p out/inputs out/dist out/runs/actions
+          mkdir -p out/inputs out/dist out/runs/actions/layoutlib
           tar -xf out/incoming/studio-inputs-source.tar -C out/inputs -- \
             source/tools-idea.tar.gz source/tools-adt-idea.tar.gz \
             source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
           tar -xf out/incoming/studio-inputs-host-native.tar -C out/inputs
           tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
           rm -- out/incoming/studio-inputs-{source,host-native,host-maven}.tar
+          layoutlib=out/runs/actions/layoutlib
+          for part in common "native-$HOST_TRIPLET"; do
+            tar --zstd -xf "out/incoming/studio-layoutlib-$part.tar.zst" -C "$layoutlib"
+          done
+          tar -xOf out/incoming/studio-inputs-layoutlib.tar layoutlib/layoutlib-java-resources.tar.gz |
+            tar -xzOf - build.prop > "$layoutlib/build.prop"
+          rm -- out/incoming/studio-{inputs-layoutlib.tar,layoutlib-common.tar.zst,"layoutlib-native-$HOST_TRIPLET.tar.zst"}
           python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
 
       - name: Compile the native JBR and host libraries
@@ -360,11 +402,12 @@ jobs:
 
       - name: Repack the shared IDE with the host libraries
         run: |
+          run=out/runs/actions
           bash scripts/stage-linux-variant.sh "$HOST_TRIPLET" \
             out/incoming/studio-shared.tar.zst out/host-native \
-            "out/dist/studio-jbr-$HOST_TRIPLET.tar.zst" out/runs/actions/AOSStudio
-          bash scripts/package.sh studio out/runs/actions "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst"
-          rm -rf -- out/runs/actions/AOSStudio
+            "out/dist/studio-jbr-$HOST_TRIPLET.tar.zst" "$run/AOSStudio" "$run/layoutlib/native"
+          bash scripts/package.sh studio "$run" "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst" "$run/layoutlib/native"
+          rm -rf -- "$run/AOSStudio"
 
       - name: Upload the candidate package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -384,6 +427,8 @@ jobs:
             bash scripts/install-sdk.sh "$run/dependencies/feed" "$sdk" "$1"
             tar --zstd -xf "out/dist/studio-candidate-$1.tar.zst" -C "$run/acceptance"
             bash scripts/verify-linux-variant.sh "$PWD/$run/acceptance/AOSStudio" "$PWD/$run"
+            bash scripts/verify-layoutlib.sh "$run/acceptance/AOSStudio" "$run/layoutlib/common" \
+              "$sdk" "$run/layoutlib/build.prop"
           ' bash "$HOST_TRIPLET"
 
       - name: Upload candidate build and GUI logs
@@ -489,14 +534,74 @@ jobs:
             out/windows.log
             out/acceptance/runtimes.*/hs_err_pid*.log
 
+  layoutlib-macos:
+    name: Build Layoutlib for macOS
+    needs: plan
+    if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      PYTHONPATH: build-common/python
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Prepare the Layoutlib build tools and JDK
+        run: |
+          brew install coreutils gnu-tar zstd
+          mkdir -p out/inputs out/layoutlib-boot
+          read -r digest archive url < <(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $1, $2, $3 }' locks/macos-inputs.tsv)
+          python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
+            "out/inputs/$archive" "$url" "$digest"
+          tar -xf "out/inputs/$archive" -C out/layoutlib-boot --strip-components=1
+
+      - name: Build universal Darwin Layoutlib and split the two architectures
+        shell: bash
+        run: |
+          mkdir -p out/layoutlib-volume out/layoutlib-macos
+          volume="$PWD/out/layoutlib-volume"
+          hdiutil create -size 32g -fs 'Case-sensitive APFS' -type SPARSEBUNDLE \
+            -volname StudioLayoutlib out/layoutlib.sparsebundle
+          hdiutil attach -nobrowse -mountpoint "$volume" out/layoutlib.sparsebundle
+          trap 'hdiutil detach "$volume"' EXIT
+          export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+          PYTHON=python bash scripts/prepare-layoutlib-source.sh macos "$volume/source" 2>&1 |
+            tee out/layoutlib-macos/prepare.log
+          BUILD_JOBS=$(sysctl -n hw.logicalcpu) bash scripts/build-macos-layoutlib.sh \
+            "$volume/source" "$PWD/out/layoutlib-boot/Contents/Home" "$PWD/out/layoutlib-macos" 2>&1 |
+            tee out/layoutlib-macos/build.log
+          bash scripts/package.sh layoutlib-macos out/layoutlib-macos out/studio-layoutlib-macos.tar.zst
+
+      - name: Upload both macOS Layoutlib runtimes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/studio-layoutlib-macos.tar.zst
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload macOS Layoutlib build logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-layoutlib-macos-logs
+          path: out/layoutlib-macos/*.log
+
   studio-macos:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, splash]
+    needs: [plan, splash, layoutlib-macos]
     if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
     runs-on: xcode-27
     permissions:
       actions: read
       contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -517,11 +622,19 @@ jobs:
         with:
           python-version: '3.14'
 
+      - uses: ./build-common/actions/setup-oras
+
       - name: Download the generated splash PNGs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: studio-splash
           path: out/splash
+
+      - name: Download the source-built macOS Layoutlib runtime
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-layoutlib-macos.tar.zst
+          path: out/incoming
 
       - name: Prepare native build tools
         run: |
@@ -533,6 +646,8 @@ jobs:
 
       - name: Build the macOS candidate from the shared Linux IDE
         run: |
+          mkdir -p out/inputs/layoutlib-macos
+          tar -xf out/incoming/studio-layoutlib-macos.tar.zst -C out/inputs/layoutlib-macos -- "$HOST_TRIPLET"
           BUILD_JOBS=$(sysctl -n hw.logicalcpu) PYTHON=python bash scripts/build-macos.sh \
             "$HOST_TRIPLET" out/inputs out/macos "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst"
 
@@ -570,3 +685,66 @@ jobs:
             out/macos/gui.*/studio.log
             out/macos/gui.*/log/idea.log
             out/macos/gui.*/windows
+
+  publish:
+    needs: [plan, studio, studio-host-variants, studio-windows, studio-macos]
+    if: >-
+      !cancelled() && !failure() && github.ref == 'refs/heads/main' &&
+      !inputs.cache_only && needs.plan.result == 'success'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Download the verified Studio packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{aosstudio-x86_64-linux-gnu.tar.zst,studio-candidate-*.tar.zst}'
+          path: out/dist
+          merge-multiple: true
+
+      - name: Prepare Nightly assets
+        id: nightly
+        env:
+          BUILD_GNU: ${{ needs.plan.outputs.build_gnu }}
+          LINUX_HOSTS: ${{ needs.plan.outputs.host_variants }}
+          WINDOWS_HOSTS: ${{ needs.plan.outputs.windows_hosts }}
+          MACOS_HOSTS: ${{ needs.plan.outputs.macos_hosts }}
+        run: |
+          targets=$(jq -nr '
+            (if env.BUILD_GNU == "true" then "x86_64-linux-gnu" else empty end),
+            (env.LINUX_HOSTS | fromjson | .[].host),
+            (env.WINDOWS_HOSTS | fromjson | .[].host),
+            (env.MACOS_HOSTS | fromjson | .[])
+          ')
+          test -n "$targets"
+          assets=()
+          while IFS= read -r host; do
+            asset="out/dist/aosstudio-$host.tar.zst"
+            archive="out/dist/studio-candidate-$host.tar.zst"
+            if [[ $host == x86_64-linux-gnu ]]; then
+              archive=$asset
+            fi
+            if [[ ! -s "$archive" ]]; then
+              printf 'Expected a nonempty Studio archive for %s.\n' "$host" >&2
+              exit 1
+            fi
+            if [[ $archive != "$asset" ]]; then
+              mv -- "$archive" "$asset"
+            fi
+            assets+=("$asset")
+          done <<< "$targets"
+          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
+
+      - name: Publish Nightly release
+        uses: ./build-common/actions/publish-nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          assets: ${{ steps.nightly.outputs.assets }}

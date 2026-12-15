@@ -8,11 +8,18 @@ target=${1:?Missing macOS host triplet}
 inputs=${2:?Missing disk-backed input directory}
 run=${3:?Missing disk-backed build directory}
 archive=${4:?Missing output archive}
-case $target in aarch64-macos|x86_64-macos) ;; *) exit 2 ;; esac
+case $target in
+    aarch64-macos) layoutlib_platform=mac-arm ;;
+    x86_64-macos) layoutlib_platform=mac ;;
+    *) exit 2 ;;
+esac
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]]
 mkdir -p "$inputs" "$run" "$(dirname -- "$archive")"
 inputs=$(cd "$inputs" && pwd -P)
 run=$(cd "$run" && pwd -P)
+layoutlib="$inputs/layoutlib-macos/$target"
+test -s "$layoutlib/layoutlib_jni.dylib"
+test -s "$layoutlib/libandroid_runtime.dylib"
 python=${PYTHON:-python3}
 PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
     "$python" scripts/fetch-inputs.py macos "$inputs"
@@ -22,6 +29,9 @@ boot_archive=$(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ {print $2}' locks/macos-inpu
 source_archives=(source/tools-idea.tar.gz source/tools-adt-idea.tar.gz "$jbr_archive")
 tar -xf "$inputs/studio-inputs-source.tar" -C "$inputs" -- "${source_archives[@]}"
 tar -xf "$inputs/studio-inputs-host-maven.tar" -C "$inputs"
+mkdir -p "$run/layoutlib"
+tar -xf "$inputs/studio-layoutlib-common.tar.zst" -C "$run/layoutlib"
+install -m644 "$inputs/layoutlib-build.prop" "$run/layoutlib/build.prop"
 (
     cd "$inputs"
     awk -v path="$jbr_archive" '$2 == path { print }' "$root/locks/inputs.sha256" | shasum -a 256 -c
@@ -40,6 +50,12 @@ install -d "$run/native/plugins/android/lib" "$run/native/plugins/android/licens
 install -m 644 "$run/ffmpeg/jars/"*.jar "$run/native/plugins/android/lib/"
 install -m 644 "$run/ffmpeg/notices/"* "$run/native/plugins/android/licenses/"
 install -m 644 "$root/assets/macos/ffmpeg-host-sources.txt" "$run/native/plugins/android/licenses/"
+layoutlib_design="$run/native/plugins/design-tools"
+layoutlib_lib="$layoutlib_design/resources/layoutlib/data/$layoutlib_platform/lib64"
+install -d "$layoutlib_lib" "$layoutlib_design/licenses"
+install -m755 "$layoutlib/"{layoutlib_jni,libandroid_runtime}.dylib "$layoutlib_lib/"
+install -m644 "$layoutlib/"{layoutlib_jni.dylib.txt,libandroid_runtime.dylib.txt,llvm-darwin.txt,rust-standard-library.html} \
+    "$layoutlib_design/licenses/"
 
 stage=$(mktemp -d "$(dirname -- "$archive")/.studio-macos.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
