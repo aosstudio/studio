@@ -1,0 +1,12 @@
+diff --git a/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt b/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
+index b8406cbe1a..266ea39dd2 100644
+--- a/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
++++ b/platform/platform-impl/src/com/intellij/ui/AppUIUtil.kt
+@@ -273,6 +273,7 @@ object AppUIUtil {
+       .replace(' ', '-')
+       .replace("intellij-idea", "idea").replace("android-studio", "studio") // backward compatibility
+       .replace("-community-edition", "-ce").replace("-ultimate-edition", "").replace("-professional-edition", "")
++    if (name == "aosstudio") return name
+     var wmClass = if (name.startsWith(VENDOR_PREFIX)) name else VENDOR_PREFIX + name
+     if (PluginManagerCore.isRunningFromSources()) {
+       wmClass += "-debug"

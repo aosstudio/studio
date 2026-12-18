@@ -1,0 +1,235 @@
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
+index ec4238a0c4..b37afb2bf0 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/kotlin/KotlinPluginBuilder.kt
+@@ -91,7 +91,6 @@ abstract class KotlinPluginBuilder(val kind : KotlinPluginKind = System.getPrope
+       "intellij.kotlin.gradle.codeInsight.groovy",
+       "intellij.kotlin.gradle.codeInsight.toml",
+       "intellij.kotlin.native",
+-      "intellij.kotlin.grazie",
+       "intellij.kotlin.runConfigurations.jvm",
+       "intellij.kotlin.runConfigurations.junit",
+       "intellij.kotlin.runConfigurations.testng",
+@@ -101,7 +100,6 @@ abstract class KotlinPluginBuilder(val kind : KotlinPluginKind = System.getPrope
+       "intellij.kotlin.injection",
+       "kotlin.scripting",
+       "intellij.kotlin.coverage",
+-      "intellij.kotlin.completion.ml",
+       "intellij.kotlin.copyright",
+       "intellij.kotlin.spellchecker",
+       "intellij.kotlin.jvm.decompiler",
+diff --git a/plugins/kotlin/BUILD.bazel b/plugins/kotlin/BUILD.bazel
+index df98e3d34d..97bd6afa23 100644
+--- a/plugins/kotlin/BUILD.bazel
++++ b/plugins/kotlin/BUILD.bazel
+@@ -117,8 +117,6 @@ jvm_library(
+         "//plugins/kotlin/git",
+         "//plugins/kotlin/run-configurations/testng",
+         "//plugins/kotlin/run-configurations/junit",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/copyright",
+         "//plugins/kotlin/spellchecker",
+@@ -281,8 +279,6 @@ jvm_library(
+         "//plugins/kotlin/git",
+         "//plugins/kotlin/run-configurations/testng",
+         "//plugins/kotlin/run-configurations/junit",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/copyright",
+         "//plugins/kotlin/spellchecker",
+@@ -568,10 +564,6 @@ jvm_library(
+         "//plugins/kotlin/run-configurations/testng:testng_test_lib",
+         "//plugins/kotlin/run-configurations/junit",
+         "//plugins/kotlin/run-configurations/junit:junit_test_lib",
+-        "//plugins/kotlin/grazie",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy_test_lib",
+         "//plugins/kotlin/copyright",
+@@ -768,8 +760,6 @@ jvm_library(
+         "//plugins/kotlin/git:git_test_lib",
+         "//plugins/kotlin/run-configurations/testng:testng_test_lib",
+         "//plugins/kotlin/run-configurations/junit:junit_test_lib",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy_test_lib",
+         "//plugins/kotlin/copyright:copyright_test_lib",
+         "//plugins/kotlin/spellchecker:spellchecker_test_lib",
+diff --git a/plugins/kotlin/intellij.kotlin.plugin.community.main.iml b/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
+index c4406495e4..6a52dda41a 100644
+--- a/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
++++ b/plugins/kotlin/intellij.kotlin.plugin.community.main.iml
+@@ -112,8 +112,6 @@
+     <orderEntry type="module" module-name="intellij.kotlin.git" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.runConfigurations.testng" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.runConfigurations.junit" exported="" />
+-    <orderEntry type="module" module-name="intellij.kotlin.grazie" exported="" />
+-    <orderEntry type="module" module-name="intellij.kotlin.completion.ml" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.codeInsight.groovy" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.copyright" exported="" />
+     <orderEntry type="module" module-name="intellij.kotlin.spellchecker" exported="" />
+diff --git a/plugins/kotlin/ml-completion/BUILD.bazel b/plugins/kotlin/ml-completion/BUILD.bazel
+index 1a0fa2f3e0..f74c207ae4 100644
+--- a/plugins/kotlin/ml-completion/BUILD.bazel
++++ b/plugins/kotlin/ml-completion/BUILD.bazel
+@@ -31,7 +31,6 @@ jvm_library(
+         "//platform/platform-impl:ide-impl",
+         "//plugins/completion-ml-ranking",
+         "//platform/platform-impl/internal",
+-        "@lib//:kotlin-completion-ml-completion-ranking-kotlin",
+         "//plugins/kotlin/base/code-insight",
+     ],
+ )
+diff --git a/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml b/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
+index 7f42ae42a5..dd3e4e2982 100644
+--- a/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
++++ b/plugins/kotlin/ml-completion/intellij.kotlin.completion.ml.iml
+@@ -19,24 +19,6 @@
+     <orderEntry type="module" module-name="intellij.platform.ide.impl" />
+     <orderEntry type="module" module-name="intellij.completionMlRanking" />
+     <orderEntry type="module" module-name="intellij.platform.ide.internal" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-kotlin" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-kotlin:0.4.0">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0.jar">
+-              <sha256sum>1849979a0cd2a997e1071ac79741b1a77781357e254138f30eabffebccddfec8</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0.4.0/completion-ranking-kotlin-0.4.0-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.kotlin.base.codeInsight" />
+   </component>
+ </module>
+\ No newline at end of file
+diff --git a/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml b/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
+index af0d67d9fa..3d7be3faf3 100644
+--- a/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
++++ b/plugins/kotlin/ml-completion/resources/intellij.kotlin.completion.ml.xml
+@@ -4,7 +4,6 @@
+   </dependencies>
+
+   <extensions defaultExtensionNs="com.intellij">
+-    <completion.ml.model implementation="org.jetbrains.kotlin.idea.mlCompletion.KotlinMLRankingProvider"/>
+     <completion.ml.contextFeatures language="kotlin" implementationClass="org.jetbrains.kotlin.idea.mlCompletion.KotlinContextFeatureProvider"/>
+     <completion.ml.elementFeatures language="kotlin" implementationClass="org.jetbrains.kotlin.idea.mlCompletion.KotlinElementFeatureProvider"/>
+   </extensions>
+diff --git a/plugins/kotlin/plugin/k2/BUILD.bazel b/plugins/kotlin/plugin/k2/BUILD.bazel
+index 6fef84e598..75b4c4ff68 100644
+--- a/plugins/kotlin/plugin/k2/BUILD.bazel
++++ b/plugins/kotlin/plugin/k2/BUILD.bazel
+@@ -65,14 +65,12 @@ jvm_library(
+         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java",
+         "//plugins/kotlin/gradle/gradle-tooling:kotlin-gradle-tooling",
+         "//plugins/kotlin/gradle/gradle-tooling/impl",
+-        "//plugins/kotlin/grazie",
+         "//plugins/kotlin/inspections",
+         "//plugins/kotlin/j2k/shared",
+         "//plugins/kotlin/j2k/k2:kotlin-j2k",
+         "//plugins/kotlin/lombok",
+         "//plugins/kotlin/maven",
+         "//plugins/kotlin/migration",
+-        "//plugins/kotlin/ml-completion:completion-ml",
+         "//plugins/kotlin/native",
+         "//plugins/kotlin/plugin-updater",
+         "//plugins/kotlin/project-wizard/core",
+@@ -227,14 +225,12 @@ jvm_library(
+         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java_test_lib",
+         "//plugins/kotlin/gradle/gradle-tooling:kotlin-gradle-tooling_test_lib",
+         "//plugins/kotlin/gradle/gradle-tooling/impl:impl_test_lib",
+-        "//plugins/kotlin/grazie:grazie_test_lib",
+         "//plugins/kotlin/inspections:inspections_test_lib",
+         "//plugins/kotlin/j2k/shared:shared_test_lib",
+         "//plugins/kotlin/j2k/k2:kotlin-j2k_test_lib",
+         "//plugins/kotlin/lombok:lombok_test_lib",
+         "//plugins/kotlin/maven:maven_test_lib",
+         "//plugins/kotlin/migration:migration_test_lib",
+-        "//plugins/kotlin/ml-completion:completion-ml_test_lib",
+         "//plugins/kotlin/native:native_test_lib",
+         "//plugins/kotlin/plugin-updater:plugin-updater_test_lib",
+         "//plugins/kotlin/project-wizard/core:core_test_lib",
+diff --git a/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml b/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
+index a58cffb408..15f7f7b0bc 100644
+--- a/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
++++ b/plugins/kotlin/plugin/k2/kotlin.plugin.k2.iml
+@@ -55,14 +55,12 @@
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.java" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.tooling" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.tooling.impl" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.kotlin.grazie" scope="RUNTIME" />
+     <orderEntry type="module" module-name="kotlin.inspections" scope="RUNTIME" />
+     <orderEntry type="module" module-name="kotlin.j2k.shared" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.j2k" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.lombok" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.maven" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.migration" scope="RUNTIME" />
+-    <orderEntry type="module" module-name="intellij.kotlin.completion.ml" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.native" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.plugin.updater" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.projectWizard.core" scope="RUNTIME" />
+@@ -155,4 +153,4 @@
+     <orderEntry type="module" module-name="intellij.kotlin.gradle.scripting" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.kotlin.references" scope="RUNTIME" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml b/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
+index 53d047eb2f..7a239d65ab 100644
+--- a/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
++++ b/plugins/kotlin/plugin/k2/resources/kotlin.plugin.k2.xml
+@@ -200,11 +200,9 @@
+     <module name="intellij.kotlin.coverage"/>
+     <module name="intellij.kotlin.i18n"/>
+     <module name="intellij.kotlin.git"/>
+-    <module name="intellij.kotlin.grazie"/>
+     <module name="intellij.kotlin.gradle.tooling"/>
+     <module name="intellij.kotlin.lombok"/>
+     <module name="intellij.kotlin.maven"/>
+-    <module name="intellij.kotlin.completion.ml"/>
+     <module name="intellij.kotlin.runConfigurations.junit"/>
+     <module name="intellij.kotlin.runConfigurations.testng"/>
+     <module name="intellij.kotlin.runConfigurations.jvm"/>
+diff --git a/plugins/kotlin/plugin/plugin-content.yaml b/plugins/kotlin/plugin/plugin-content.yaml
+index 98c695f82d..46967c913e 100644
+--- a/plugins/kotlin/plugin/plugin-content.yaml
++++ b/plugins/kotlin/plugin/plugin-content.yaml
+@@ -177,7 +177,6 @@
+   - name: intellij.kotlin.coverage
+   - name: intellij.kotlin.i18n
+   - name: intellij.kotlin.git
+-  - name: intellij.kotlin.grazie
+   - name: intellij.kotlin.gradle.tooling
+   - name: intellij.kotlin.lombok
+   - name: intellij.kotlin.maven
+@@ -327,15 +326,9 @@
+     libraries:
+       ehcache.sizeof:
+       - name: $MAVEN_REPOSITORY$/org/ehcache/sizeof/0/sizeof-0.jar
+-- name: lib/modules/intellij.kotlin.completion.ml.jar
+-  contentModules:
+-  - name: intellij.kotlin.completion.ml
+-    libraries:
+-      completion-ranking-kotlin:
+-      - name: $MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-kotlin/0/completion-ranking-kotlin-0.jar
+ - name: lib/vavr.jar
+   library: vavr
+   files:
+   - name: $MAVEN_REPOSITORY$/io/vavr/vavr/0/vavr-0.jar
+   - name: $MAVEN_REPOSITORY$/io/vavr/vavr-match/0/vavr-match-0.jar
+-  reason: withProjectLibrary
+\ No newline at end of file
++  reason: withProjectLibrary

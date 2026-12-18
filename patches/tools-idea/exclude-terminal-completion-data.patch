@@ -1,0 +1,197 @@
+diff --git a/lib/BUILD.bazel b/lib/BUILD.bazel
+index 770d89c56f..e822f074fb 100644
+--- a/lib/BUILD.bazel
++++ b/lib/BUILD.bazel
+@@ -19509,20 +19509,6 @@ jvm_import(
+     visibility = ["//visibility:public"],
+ )
+
+-copy_file(
+-    name = "org.jetbrains.terminal/completion-db-with-extensions-0.7.0.jar_copy",
+-    src = "@org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http//file",
+-    out = "org.jetbrains.terminal/completion-db-with-extensions-0.7.0.jar",
+-    allow_symlink = True,
+-    visibility = ["//visibility:public"],
+-)
+-
+-jvm_import(
+-    name = "terminal-terminal-completion-db-with-extensions",
+-    jar = "@org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http//file",
+-    visibility = ["//visibility:public"],
+-)
+-
+ copy_file(
+     name = "org.jetbrains.testDiscovery/test-discovery-plugin-base-0.1.191.jar_copy",
+     src = "@org_jetbrains_testDiscovery-test-discovery-plugin-base-0_1_191_http//file",
+diff --git a/lib/MODULE.bazel b/lib/MODULE.bazel
+index b47c9ef35a..ee498bd258 100644
+--- a/lib/MODULE.bazel
++++ b/lib/MODULE.bazel
+@@ -15323,13 +15323,6 @@ http_file(
+     url = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/terminal/completion-spec/0.7.0/completion-spec-0.7.0-sources.jar",
+ )
+
+-http_file(
+-    name = "org_jetbrains_terminal-completion-db-with-extensions-0_7_0_http",
+-    downloaded_file_path = "completion-db-with-extensions-0.7.0.jar",
+-    sha256 = "e6c3f413c2893e2b76f8de02f55f6b04e52b164379c951819c5dc5fb33dae68f",
+-    url = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar",
+-)
+-
+ http_file(
+     name = "org_jetbrains_testDiscovery-test-discovery-plugin-base-0_1_191_http",
+     downloaded_file_path = "test-discovery-plugin-base-0.1.191.jar",
+diff --git a/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt b/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
+index b41c7b910e..ed1389350a 100644
+--- a/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
++++ b/platform/build-scripts/licenses/src/CommunityLibraryLicenses.kt
+@@ -1558,7 +1558,6 @@ object CommunityLibraryLicenses {
+     jetbrainsLibrary("kotlinx-coroutines-debug"),
+     jetbrainsLibrary("ml-completion-prev-exprs-models"),
+     jetbrainsLibrary("tcServiceMessages"),
+-    jetbrainsLibrary("terminal-completion-db-with-extensions"),
+     jetbrainsLibrary("terminal-completion-spec"),
+     jetbrainsLibrary("tips-idea-ce"),
+     jetbrainsLibrary("tips-pycharm-community"),
+@@ -1586,4 +1585,4 @@ private fun netty(libraryName: String): LibraryLicense {
+   return LibraryLicense(name = libraryName, libraryName = libraryName, url = "https://netty.io")
+     .apache("https://github.com/netty/netty/blob/4.1/LICENSE.txt")
+     .suppliedByOrganizations("The Netty project")
+-}
+\ No newline at end of file
++}
+diff --git a/plugins/terminal/BUILD.bazel b/plugins/terminal/BUILD.bazel
+index e8f4f22687..977c021c73 100644
+--- a/plugins/terminal/BUILD.bazel
++++ b/plugins/terminal/BUILD.bazel
+@@ -68,10 +68,8 @@ jvm_library(
+         "//libraries/kotlinx/serialization/json",
+         "//libraries/caffeine",
+         "//platform/refactoring",
+-        "@lib//:terminal-terminal-completion-db-with-extensions",
+         "//platform/util/coroutines",
+         "//platform/util/text-matching",
+-        "@lib//:terminal-completion-ranking-sh",
+         "//platform/feedback",
+         "//libraries/kotlinx/datetime",
+         "//platform/diagnostic/telemetry",
+diff --git a/plugins/terminal/intellij.terminal.iml b/plugins/terminal/intellij.terminal.iml
+index 0690b7d629..92d071ced0 100644
+--- a/plugins/terminal/intellij.terminal.iml
++++ b/plugins/terminal/intellij.terminal.iml
+@@ -64,42 +64,8 @@
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.serialization.json" />
+     <orderEntry type="module" module-name="intellij.libraries.caffeine" />
+     <orderEntry type="module" module-name="intellij.platform.refactoring" />
+-    <orderEntry type="module-library">
+-      <library name="terminal-completion-db-with-extensions" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.terminal:completion-db-with-extensions:0.7.0">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar">
+-              <sha256sum>e6c3f413c2893e2b76f8de02f55f6b04e52b164379c951819c5dc5fb33dae68f</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0.7.0/completion-db-with-extensions-0.7.0.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES />
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.util.coroutines" />
+     <orderEntry type="module" module-name="intellij.platform.util.text.matching" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-sh" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-sh:0.0.2">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2.jar">
+-              <sha256sum>5fd26c04cdbab4538e6ececc33e373094d151de42d5032fb6027de01bc4692b1</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0.0.2/completion-ranking-sh-0.0.2-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.feedback" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.datetime" />
+     <orderEntry type="module" module-name="intellij.platform.diagnostic.telemetry" />
+@@ -122,4 +88,4 @@
+     <orderEntry type="module" module-name="fleet.rhizomedb" />
+     <orderEntry type="module" module-name="intellij.platform.ijent" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/plugins/terminal/plugin-content.yaml b/plugins/terminal/plugin-content.yaml
+index 1291a8d0c0..61bca26787 100644
+--- a/plugins/terminal/plugin-content.yaml
++++ b/plugins/terminal/plugin-content.yaml
+@@ -1,8 +1,3 @@
+-- name: lib/completion-ranking-sh.jar
+-  library: completion-ranking-sh
+-  module: intellij.terminal
+-  files:
+-  - name: $MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-sh/0/completion-ranking-sh-0.jar
+ - name: lib/modules/intellij.terminal.backend.jar
+   contentModules:
+   - name: intellij.terminal.backend
+@@ -21,11 +16,6 @@
+ - name: lib/modules/intellij.terminal.sh.jar
+   contentModules:
+   - name: intellij.terminal.sh
+-- name: lib/terminal-completion-db-with-extensions.jar
+-  library: terminal-completion-db-with-extensions
+-  module: intellij.terminal
+-  files:
+-  - name: $MAVEN_REPOSITORY$/org/jetbrains/terminal/completion-db-with-extensions/0/completion-db-with-extensions-0.jar
+ - name: lib/terminal-completion-spec.jar
+   library: terminal-completion-spec
+   module: intellij.terminal.completion
+@@ -34,4 +24,4 @@
+ - name: lib/terminal.jar
+   modules:
+   - name: intellij.terminal
+-  - name: intellij.terminal.completion
+\ No newline at end of file
++  - name: intellij.terminal.completion
+diff --git a/plugins/terminal/resources/META-INF/terminal.xml b/plugins/terminal/resources/META-INF/terminal.xml
+index 37b2c03a47..e6e50af801 100644
+--- a/plugins/terminal/resources/META-INF/terminal.xml
++++ b/plugins/terminal/resources/META-INF/terminal.xml
+@@ -102,7 +102,6 @@
+                             id="terminalPowerShell"
+                             implementationClass="org.jetbrains.plugins.terminal.block.completion.powershell.PowerShellCompletionContributor"
+                             order="first, before shShebang, before liveTemplates, after ml_context"/>
+-    <completion.ml.model implementation="org.jetbrains.plugins.terminal.block.completion.ml.ShMLRankingProvider"/>
+     <weigher key="completion"
+              id="terminalCommandSpecGen2"
+              order="before stats"
+@@ -141,7 +140,6 @@
+
+   <extensions defaultExtensionNs="org.jetbrains.plugins.terminal">
+     <terminalAgentProvider implementation="org.jetbrains.plugins.terminal.agent.DefaultTerminalAgentProvider" order="first"/>
+-    <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.json.ShellDefaultCommandSpecsProvider"/>
+     <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.specs.ShellCodeBasedCommandSpecsProvider"/>
+     <commandSpecsProvider implementation="org.jetbrains.plugins.terminal.block.completion.spec.specs.PowerShellCommandSpecsProvider"/>
+
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt b/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt
+deleted file mode 100644
+index c4dedafa16..0000000000
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/block/completion/spec/json/ShellDefaultCommandSpecsProvider.kt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-// Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package org.jetbrains.plugins.terminal.block.completion.spec.json
+-
+-internal class ShellDefaultCommandSpecsProvider : ShellJsonCommandSpecsProvider() {
+-  override val shortDescriptionsJsonPath: String = "completionSpecs/all_commands.json"
+-  override val commandSpecsPath: String = "completionSpecs"
+-}
+\ No newline at end of file

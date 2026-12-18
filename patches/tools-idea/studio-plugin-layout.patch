@@ -1,0 +1,161 @@
+diff --git a/.idea/modules.xml b/.idea/modules.xml
+index d884bd09bb..05f90efb38 100644
+--- a/.idea/modules.xml
++++ b/.idea/modules.xml
+@@ -2,49 +2,6 @@
+ <project version="4">
+   <component name="ProjectModuleManager">
+     <modules>
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-asm/debugger/intellij.cidr.asm.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-asm/debugger/intellij.cidr.asm.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-asm/intellij.cidr.asm.iml" filepath="$PROJECT_DIR$/CIDR/cidr-asm/intellij.cidr.asm.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-base/intellij.cidr.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-base/intellij.cidr.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clang-format/common/intellij.cidr.clangFormat.common.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clang-format/common/intellij.cidr.clangFormat.common.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clang-format/schema/intellij.cidr.clangFormat.schema.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clang-format/schema/intellij.cidr.clangFormat.schema.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/clangFormat/intellij.cidr.clangd.clangFormat.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/clangFormat/intellij.cidr.clangd.clangFormat.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/core/intellij.cidr.clangd.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/core/intellij.cidr.clangd.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/intellij.cidr.clangd.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/intellij.cidr.clangd.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/legacyBridge/intellij.cidr.clangd.legacyBridge.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/legacyBridge/intellij.cidr.clangd.legacyBridge.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-clangd/schema/intellij.cidr.clangd.schema.iml" filepath="$PROJECT_DIR$/CIDR/cidr-clangd/schema/intellij.cidr.clangd.schema.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-common-testFramework/core/intellij.cidr.common.testFramework.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-common-testFramework/core/intellij.cidr.common.testFramework.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-common-testFramework/nolang/intellij.cidr.common.testFramework.core.nolang.iml" filepath="$PROJECT_DIR$/CIDR/cidr-common-testFramework/nolang/intellij.cidr.common.testFramework.core.nolang.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-core/intellij.cidr.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-core/intellij.cidr.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-coverage/intellij.cidr.coverage.iml" filepath="$PROJECT_DIR$/CIDR/cidr-coverage/intellij.cidr.coverage.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/backend-api/intellij.cidr.debugger.backend.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/backend-api/intellij.cidr.debugger.backend.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/core/intellij.cidr.debugger.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/core/intellij.cidr.debugger.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/dap/intellij.cidr.debugger.dap.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/dap/intellij.cidr.debugger.dap.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/frontend/intellij.cidr.debugger.frontend.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/frontend/intellij.cidr.debugger.frontend.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/intellij.cidr.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/intellij.cidr.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/plugin/intellij.cidr.debugger.plugin.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/plugin/intellij.cidr.debugger.plugin.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-debugger/profiles/intellij.cidr.debugger.profiles.iml" filepath="$PROJECT_DIR$/CIDR/cidr-debugger/profiles/intellij.cidr.debugger.profiles.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-execution/intellij.cidr.execution.iml" filepath="$PROJECT_DIR$/CIDR/cidr-execution/intellij.cidr.execution.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang-base/icons/intellij.cidr.lang.base.icons.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang-base/icons/intellij.cidr.lang.base.icons.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang-base/intellij.cidr.lang.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang-base/intellij.cidr.lang.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/core-base/intellij.c.core.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/core-base/intellij.c.core.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/core/intellij.c.core.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/core/intellij.c.core.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/debugger/intellij.c.debugger.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/debugger/intellij.c.debugger.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/intellij.c.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/intellij.c.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/testing/intellij.c.testing.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/testing/intellij.c.testing.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-modulemap-language/intellij.cidr.modulemap.language.iml" filepath="$PROJECT_DIR$/CIDR/cidr-modulemap-language/intellij.cidr.modulemap.language.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-projectModel/intellij.cidr.projectModel.iml" filepath="$PROJECT_DIR$/CIDR/cidr-projectModel/intellij.cidr.projectModel.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-psi-base/intellij.cidr.psi.base.iml" filepath="$PROJECT_DIR$/CIDR/cidr-psi-base/intellij.cidr.psi.base.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-runner/intellij.cidr.runner.iml" filepath="$PROJECT_DIR$/CIDR/cidr-runner/intellij.cidr.runner.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/execution/intellij.cidr.util.execution.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/execution/intellij.cidr.util.execution.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/intellij.cidr.util.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/intellij.cidr.util.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/serializer/intellij.cidr.util.serializer.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/serializer/intellij.cidr.util.serializer.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-util/ui/intellij.cidr.util.ui.iml" filepath="$PROJECT_DIR$/CIDR/cidr-util/ui/intellij.cidr.util.ui.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-workspaceModel/intellij.cidr.workspaceModel.iml" filepath="$PROJECT_DIR$/CIDR/cidr-workspaceModel/intellij.cidr.workspaceModel.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/clion-cmake/psi/intellij.cmake.psi.iml" filepath="$PROJECT_DIR$/CIDR/clion-cmake/psi/intellij.cmake.psi.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/cidr-lang/doxygen/intellij.c.doxygen.iml" filepath="$PROJECT_DIR$/CIDR/cidr-lang/doxygen/intellij.c.doxygen.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/nativeDebug/intellij.nativeDebug.iml" filepath="$PROJECT_DIR$/CIDR/nativeDebug/intellij.nativeDebug.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/rml-dfa/impl/intellij.rml.dfa.impl.iml" filepath="$PROJECT_DIR$/CIDR/rml-dfa/impl/intellij.rml.dfa.impl.iml" />
+-      <module fileurl="file://$PROJECT_DIR$/CIDR/rml-dfa/intellij.rml.dfa.iml" filepath="$PROJECT_DIR$/CIDR/rml-dfa/intellij.rml.dfa.iml" />
+       <module fileurl="file://$PROJECT_DIR$/adt-branding/intellij.android.adt.branding.iml" filepath="$PROJECT_DIR$/adt-branding/intellij.android.adt.branding.iml" />
+       <module fileurl="file://$PROJECT_DIR$/apa-branding/com.google.apa.branding.iml" filepath="$PROJECT_DIR$/apa-branding/com.google.apa.branding.iml" />
+       <module fileurl="file://$PROJECT_DIR$/fleet/andel/fleet.andel.iml" filepath="$PROJECT_DIR$/fleet/andel/fleet.andel.iml" />
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
+index ed5308f338..2aa011cef3 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/AndroidStudioProperties.kt
+@@ -21,8 +21,6 @@ import org.jetbrains.intellij.build.CommunityRepositoryModules.COMMUNITY_REPOSIT
+ import org.jetbrains.intellij.build.impl.PatchOverwriteMode
+ import org.jetbrains.intellij.build.impl.PlatformJarNames.PLATFORM_CORE_NIO_FS
+ import org.jetbrains.intellij.build.impl.PlatformJarNames.TEST_FRAMEWORK_JAR
+-import org.jetbrains.intellij.build.impl.PluginLayout
+-import org.jetbrains.intellij.build.impl.PluginLayout.Companion.pluginAuto
+ import org.jetbrains.intellij.build.impl.getPluginLayoutsByJpsModuleNames
+ import org.jetbrains.intellij.build.kotlin.KotlinBinaries
+ import org.jetbrains.intellij.build.productLayout.CommunityModuleSets
+@@ -31,8 +29,6 @@ import org.jetbrains.intellij.build.productLayout.ProductModulesContentSpec
+ import org.jetbrains.intellij.build.productLayout.productModules
+ import java.nio.file.Path
+ import java.util.function.BiPredicate
+-import kotlin.io.path.copyTo
+-import kotlin.io.path.createParentDirectories
+
+ /**
+  * Configures the Android Studio distribution by specifying bundled plugins, JVM args, extra files, and more.
+@@ -46,13 +42,6 @@ class AndroidStudioProperties : ProductProperties() {
+     private val EXTRA_PLUGINS = listOf(
+       // Bundle Mercurial support for use in ASwB.
+       "intellij.vcs.hg",
+-      // Bundle the ML completion ranking plugins, just like IntelliJ IDEA does (b/456525685).
+-      "intellij.completionMlRanking",
+-      // Android Studio: package CIDR plugins.
+-      "intellij.cidr.clangd",
+-      "intellij.c",
+-      "intellij.cidr.debugger.plugin",
+-      "intellij.cidr.base",
+     )
+
+     private val EXCLUDED_PLUGINS = listOf(
+@@ -60,6 +49,7 @@ class AndroidStudioProperties : ProductProperties() {
+       "intellij.android.gradle.declarative.lang.ide",
+       "intellij.eclipse",
+       "intellij.featuresTrainer",
++      "intellij.grazie",
+       "intellij.java.byteCodeViewer",
+       "intellij.jcef.plugin",
+       "intellij.maven.plugin",
+@@ -123,10 +113,6 @@ class AndroidStudioProperties : ProductProperties() {
+       layout.withModule("intellij.platform.jewel.intUi.standalone", TEST_FRAMEWORK_JAR)
+       layout.withModule("intellij.platform.jewel.markdown.intUiStandaloneStyling", TEST_FRAMEWORK_JAR)
+       layout.withModuleLibrary("org.jetbrains.compose.ui.ui.test.junit4.desktop", "intellij.libraries.compose.foundation.desktop.junit", TEST_FRAMEWORK_JAR)
+-      // The following are needed for CIDR tests.
+-      layout.withModule("intellij.cidr.common.testFramework.core", TEST_FRAMEWORK_JAR)
+-      layout.withModule("intellij.cidr.common.testFramework.core.nolang", TEST_FRAMEWORK_JAR)
+-      // The following are needed by the CIDR test framework (b/295336541).
+       layout.withModule("intellij.libraries.assertj.core", TEST_FRAMEWORK_JAR)
+       layout.withModule("intellij.libraries.hamcrest", TEST_FRAMEWORK_JAR)
+
+@@ -177,23 +163,6 @@ class AndroidStudioProperties : ProductProperties() {
+     productLayout.pluginLayouts = inheritedPluginLayouts.addingAll(listOf(
+       JavaPluginLayout.javaPlugin(),
+       CommunityRepositoryModules.groovyPlugin(),
+-      // CIDR plugins migrated to v2 layouts, thus the included modules are computed
+-      // mostly automatically based on the <content> tag in plugin.xml. Additional
+-      // customization is mostly inspired by CidrPluginLayouts.kt.
+-      pluginAuto("intellij.cidr.clangd") { spec ->
+-        copyCidrLicense(spec)
+-      },
+-      pluginAuto("intellij.c") { spec ->
+-        copyCidrLicense(spec)
+-        spec.excludeProjectLibrary("Kryo")
+-      },
+-      pluginAuto("intellij.cidr.debugger.plugin") { spec ->
+-        copyCidrLicense(spec)
+-        spec.withProjectLibrary("antlr4-runtime")
+-      },
+-      pluginAuto("intellij.cidr.base") { spec ->
+-        copyCidrLicense(spec)
+-      },
+     ))
+
+     // Fill in the remaining plugin layouts (including "trivial-layout" plugins)
+@@ -215,7 +184,6 @@ class AndroidStudioProperties : ProductProperties() {
+     // This is loosely based on IdeaCommunityProperties but tailored for Android Studio.
+     alias("com.intellij.modules.androidstudio")
+     alias("com.intellij.modules.java-capable")
+-    alias("com.intellij.modules.c-capable") // Required for CIDR (com.intellij.cidr.lang).
+     alias("com.intellij.modules.python-core-capable") // The Python plugin can be installed.
+     alias("com.intellij.modules.python-in-non-pycharm-ide-capable") // Enable Non-Pycharm-IDE support in the Python plugin.
+
+@@ -224,19 +192,6 @@ class AndroidStudioProperties : ProductProperties() {
+     module("intellij.platform.coverage")
+     module("intellij.platform.coverage.agent")
+     module("intellij.platform.customization.min")
+-
+-    // For CIDR.
+-    module("intellij.rml.dfa")
+-    module("intellij.rml.dfa.impl")
+-  }
+-
+-  private fun copyCidrLicense(spec: PluginLayout.PluginLayoutBuilder) {
+-    spec.withGeneratedResources { pluginDir, context ->
+-      val source = context.paths.communityHomeDir.resolve("CIDR_LICENSE.txt")
+-      val target = pluginDir.resolve("lib/LICENSE.txt")
+-      target.createParentDirectories()
+-      source.copyTo(target)
+-    }
+   }
+
+   private fun clangdPluginDirName(): String {

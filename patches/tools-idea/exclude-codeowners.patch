@@ -1,0 +1,95 @@
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
+index 9aeaa56509..520453da3c 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/productLayout/CommunityModuleSets.kt
+@@ -332,9 +332,6 @@ object CommunityModuleSets {
+     module("intellij.platform.testFramework.core")
+     module("intellij.platform.testFramework.impl")
+     module("intellij.platform.testFramework.teamCity")
+-    module("intellij.codeowners")
+-    module("intellij.codeowners.monorepo.resolver")
+-    module("intellij.codeowners.runtime.resolver")
+   }
+
+   /**
+diff --git a/platform/testFramework/core/BUILD.bazel b/platform/testFramework/core/BUILD.bazel
+index a7b4dc49e9..5ed88ca53b 100644
+--- a/platform/testFramework/core/BUILD.bazel
++++ b/platform/testFramework/core/BUILD.bazel
+@@ -47,7 +47,6 @@ jvm_library(
+         "//libraries/http-client",
+         "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
+         "//platform/testFramework/teamCity",
+-        "//.ownership/runtime-resolver:codeowners-runtime-resolver",
+         "//libraries/teamcity/service-messages:libraries-teamcity-service-messages",
+         ":libraries_junit4_provided",
+         ":libraries_junit5_provided",
+@@ -85,7 +84,6 @@ jvm_library(
+         "//libraries/http-client:http-client_test_lib",
+         "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable_test_lib",
+         "//platform/testFramework/teamCity:teamCity_test_lib",
+-        "//.ownership/runtime-resolver:codeowners-runtime-resolver_test_lib",
+         "//libraries/teamcity/service-messages:libraries-teamcity-service-messages_test_lib",
+     ],
+ )
+diff --git a/platform/testFramework/core/intellij.platform.testFramework.core.iml b/platform/testFramework/core/intellij.platform.testFramework.core.iml
+index 0c2c7bf623..139d62c09c 100644
+--- a/platform/testFramework/core/intellij.platform.testFramework.core.iml
++++ b/platform/testFramework/core/intellij.platform.testFramework.core.iml
+@@ -27,7 +27,6 @@
+     <orderEntry type="module" module-name="intellij.libraries.http.client" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlinx.collections.immutable" />
+     <orderEntry type="module" module-name="intellij.platform.testFramework.teamCity" />
+-    <orderEntry type="module" module-name="intellij.codeowners.runtime.resolver" />
+     <orderEntry type="module" module-name="intellij.libraries.teamcity.service.messages" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
+diff --git a/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt b/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt
+deleted file mode 100644
+index c6514ae602..0000000000
+--- a/platform/testFramework/core/src/com/intellij/testFramework/codeOwnerResolver.kt
++++ /dev/null
+@@ -1,8 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.testFramework
+-
+-import com.intellij.codeowners.runtime.resolver.TestClassCodeOwnerResolverImpl
+-
+-internal val codeOwnerResolver: TestClassCodeOwnerResolverImpl? by lazy {
+-  TestClassCodeOwnerResolverImpl()
+-}
+\ No newline at end of file
+diff --git a/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt b/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
+index cef0f7075a..91c66361d5 100644
+--- a/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
++++ b/platform/testFramework/core/src/com/intellij/testFramework/errorLogReporting.kt
+@@ -10,8 +10,6 @@ internal fun ErrorLog.reportAsFailures() {
+   }
+ }
+
+-private var codeOwnerResolutionFailed = false
+-
+ // Avoid changing the test name!
+ // TeamCity remembers failures by the test name.
+ // Changing the test name results in effectively new failed tests being reported,
+@@ -21,17 +19,9 @@ private var codeOwnerResolutionFailed = false
+ internal fun logAsTeamcityTestFailure(error: LoggedError) {
+   val message = findMessage(error)
+   val stackTraceContent = error.stackTraceToString()
+-  val owner = if (codeOwnerResolutionFailed) null
+-  else runCatching {
+-    TestLoggerFactory.getCurrentTestClass()?.let { codeOwnerResolver?.getOwnerGroupName(it) }
+-  }.onFailure {
+-    codeOwnerResolutionFailed = true
+-    println(it)
+-  }.getOrNull()
+-
+   val testName = message ?: "Error logged without message"
+-  TeamCityReporter.reportTestLifecycle(testName, TeamCityReporter.TestOutcome.FAILED, message ?: "", stackTraceContent, owner,
++  TeamCityReporter.reportTestLifecycle(testName, TeamCityReporter.TestOutcome.FAILED, message ?: "", stackTraceContent, null,
+                                        syntheticTestKind = TeamCityReporter.SyntheticTestKind.IDE_EXCEPTION)
+ }
+
+ private fun findMessage(t: Throwable): String? {

@@ -1,0 +1,13 @@
+diff --git a/MODULE.bazel.lock b/MODULE.bazel.lock
+index 5699beac52..5003c511b6 100644
+--- a/MODULE.bazel.lock
++++ b/MODULE.bazel.lock
+@@ -597,7 +597,7 @@
+     },
+     "@@rules_multitool+//multitool:extension.bzl%multitool": {
+       "general": {
+-        "bzlTransitiveDigest": "mhbow6ytjOU4VJS6gUAcNTT+oQQWtHiARaTkzTRNfok=",
++        "bzlTransitiveDigest": "aLY1fkxlZa1UZ7MBm/ESzouwYGG+k4hy3TCEiyXZZj8=",
+         "usagesDigest": "ECQSWUVv2JRfJfCWkmbKt64n7RT16pbFJ8df4qZA9Y0=",
+         "recordedInputs": [
+           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",

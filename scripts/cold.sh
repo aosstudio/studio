@@ -77,7 +77,7 @@ prepare_jbr() {
 }
 
 prepare() {
-    local tool
+    local tool source_patch
     for tool in gcc g++ make autoconf bison file pkg-config zip unzip patch dpkg-deb jq python3 rg xmllint xwininfo; do
         if ! command -v "$tool" >/dev/null; then
             printf 'Missing host tool: %s\n' "$tool" >&2
@@ -113,10 +113,11 @@ prepare() {
             [[ $commit =~ ^[0-9a-f]{40}$ && $url == https://* && $epoch =~ ^[0-9]+$ ]]
             mkdir -p -- "$checkout/$path"
             tar -xzf "$input/source/$archive.tar.gz" -C "$checkout/$path"
-            if [[ -f $root/patches/$archive.patch ]]; then
+            for source_patch in "$root/patches/$archive.patch" "$root/patches/$archive"/*.patch; do
+                [[ -f $source_patch ]] || continue
                 patch --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 \
-                    -d "$checkout/$path" < "$root/patches/$archive.patch"
-            fi
+                    -d "$checkout/$path" < "$source_patch"
+            done
         done < "$root/locks/projects.tsv"
         cp -- "$root/locks/inputs.sha256" "$run/sources-unpacked"
     fi

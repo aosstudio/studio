@@ -1,0 +1,33 @@
+diff --git a/platform/build-scripts/BUILD.bazel b/platform/build-scripts/BUILD.bazel
+index 0838d1e23f..52c10f16ba 100644
+--- a/platform/build-scripts/BUILD.bazel
++++ b/platform/build-scripts/BUILD.bazel
+@@ -42,6 +42,8 @@ jvm_library(
+         "//libraries/kotlinx/coroutines/slf4j",
+         "@lib//:jaxb-api",
+         "@lib//:jaxb-runtime",
++        "@lib//:eclipse-lsp4j-debug",
++        "@lib//:eclipse-lsp4j-jsonrpc-debug",
+         "//libraries/javax/activation",
+         "//libraries/kotlin/reflect",
+         "//libraries/jackson3/module-kotlin:libraries-jackson3-module-kotlin",
+diff --git a/platform/build-scripts/intellij.platform.buildScripts.iml b/platform/build-scripts/intellij.platform.buildScripts.iml
+index 9ccb469a33..5efc968f73 100644
+--- a/platform/build-scripts/intellij.platform.buildScripts.iml
++++ b/platform/build-scripts/intellij.platform.buildScripts.iml
+@@ -141,6 +141,8 @@
+     <orderEntry type="library" name="intellij-plugin-structure" level="project" />
+     <orderEntry type="library" scope="RUNTIME" name="jaxb-api" level="project" />
+     <orderEntry type="library" scope="RUNTIME" name="jaxb-runtime" level="project" />
++    <orderEntry type="library" scope="RUNTIME" name="eclipse.lsp4j.debug" level="project" />
++    <orderEntry type="library" scope="RUNTIME" name="eclipse.lsp4j.jsonrpc.debug" level="project" />
+     <orderEntry type="module" module-name="intellij.libraries.javax.activation" scope="RUNTIME" />
+     <orderEntry type="module" module-name="intellij.libraries.teamcity.service.messages" />
+     <orderEntry type="module" module-name="intellij.libraries.kotlin.reflect" scope="RUNTIME" />
+@@ -429,4 +431,4 @@
+     <orderEntry type="module" module-name="intellij.platform.buildScripts.productDsl" exported="" />
+     <orderEntry type="module" module-name="intellij.platform.buildScripts.licenses" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>

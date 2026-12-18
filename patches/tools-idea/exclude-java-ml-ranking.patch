@@ -1,0 +1,61 @@
+diff --git a/java/java-backend/resources/META-INF/JavaPlugin.xml b/java/java-backend/resources/META-INF/JavaPlugin.xml
+index 43ceeb05a9..4b57190b25 100644
+--- a/java/java-backend/resources/META-INF/JavaPlugin.xml
++++ b/java/java-backend/resources/META-INF/JavaPlugin.xml
+@@ -912,7 +912,6 @@
+                                    implementationClass="com.intellij.codeInsight.completion.ml.JavaContextFeaturesProvider"/>
+     <completion.ml.elementFeatures language="JAVA"
+                                    implementationClass="com.intellij.codeInsight.completion.ml.JavaElementFeaturesProvider"/>
+-    <completion.ml.model implementation="com.intellij.codeInsight.completion.ml.JavaMLRankingProvider"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.NestedIfJoinLinesHandler"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.BlockJoinLinesHandler"/>
+     <joinLinesHandler implementation="com.intellij.codeInsight.editorActions.CaseJoinLinesHandler"/>
+diff --git a/java/java-impl/BUILD.bazel b/java/java-impl/BUILD.bazel
+index 68254ca566..ae69693bd3 100644
+--- a/java/java-impl/BUILD.bazel
++++ b/java/java-impl/BUILD.bazel
+@@ -94,7 +94,6 @@ jvm_library(
+         "//platform/object-serializer:objectSerializer-annotations",
+         "//platform/external-system-impl:externalSystem-impl",
+         "//platform/diff-impl",
+-        "@lib//:java-impl-completion-ranking-java",
+         "//platform/util/jdom",
+         "//libraries/stream",
+         "//platform/statistics",
+@@ -287,7 +286,6 @@ jvm_library(
+         "//platform/external-system-impl:externalSystem-impl_test_lib",
+         "//platform/diff-impl",
+         "//platform/diff-impl:diff-impl_test_lib",
+-        "@lib//:java-impl-completion-ranking-java",
+         "//platform/util/jdom",
+         "//platform/util/jdom:jdom_test_lib",
+         "//libraries/stream",
+diff --git a/java/java-impl/intellij.java.impl.iml b/java/java-impl/intellij.java.impl.iml
+index a4f0f14610..0d083a7aee 100644
+--- a/java/java-impl/intellij.java.impl.iml
++++ b/java/java-impl/intellij.java.impl.iml
+@@ -86,24 +86,6 @@
+     <orderEntry type="module" module-name="intellij.platform.objectSerializer.annotations" />
+     <orderEntry type="module" module-name="intellij.platform.externalSystem.impl" />
+     <orderEntry type="module" module-name="intellij.platform.diff.impl" />
+-    <orderEntry type="module-library">
+-      <library name="completion-ranking-java" type="repository">
+-        <properties include-transitive-deps="false" maven-id="org.jetbrains.intellij.deps.completion:completion-ranking-java:0.9.3">
+-          <verification>
+-            <artifact url="file://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3.jar">
+-              <sha256sum>e3dcfee71eb13467139a1385152bd28554c79c677738cb617a91a772ea6e9f87</sha256sum>
+-            </artifact>
+-          </verification>
+-        </properties>
+-        <CLASSES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3.jar!/" />
+-        </CLASSES>
+-        <JAVADOC />
+-        <SOURCES>
+-          <root url="jar://$MAVEN_REPOSITORY$/org/jetbrains/intellij/deps/completion/completion-ranking-java/0.9.3/completion-ranking-java-0.9.3-sources.jar!/" />
+-        </SOURCES>
+-      </library>
+-    </orderEntry>
+     <orderEntry type="module" module-name="intellij.platform.util.jdom" />
+     <orderEntry type="module" module-name="intellij.libraries.stream" />
+     <orderEntry type="module" module-name="intellij.platform.statistics" />

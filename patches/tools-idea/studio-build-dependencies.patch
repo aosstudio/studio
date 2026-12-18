@@ -1,0 +1,81 @@
+diff --git a/build/BUILD.bazel b/build/BUILD.bazel
+index b6fb01aa09..6192ff8a1d 100644
+--- a/build/BUILD.bazel
++++ b/build/BUILD.bazel
+@@ -129,7 +129,7 @@ java_binary(
+         "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON_COMMUNITY,
+     ],
+     main_class = "CommunityRunTestsBuildTarget",
+-    runtime_deps = [":build"],
++    runtime_deps = [":build", "@lib//:test-discovery-plugin-base"],
+ )
+
+ java_binary(
+@@ -157,6 +157,40 @@ intellij_dev_binary_community(
+
+ intellij_dev_binary_community(
+     name = "android_studio",
++    data = [
++        target
++        for target in ALL_PRODUCTION_COMMUNITY_TARGETS + ALL_LIBRARY_COMMUNITY_TARGETS
++        if not any([target.startswith(prefix) for prefix in [
++            "@community//.ownership",
++            "@community//libraries/ai.grazie.",
++            "@community//plugins/completion-ml-ranking",
++            "@community//plugins/evaluation-plugin",
++            "@community//plugins/git-features-trainer",
++            "@community//plugins/grazie",
++            "@community//plugins/kotlin/grazie",
++            "@community//plugins/kotlin/ml-completion",
++            "@community//plugins/maven/proofreading",
++            "@community//plugins/mcp-server",
++            "@community//plugins/search-everywhere-ml",
++            "@community//plugins/settings-sync/jba",
++            "@community//plugins/toml/grazie",
++            "@community//plugins/toml/tests",
++            "@community//python",
++            "@community//tools/intellij.tools.ide.metrics.benchmark",
++            "@community//xml/testFramework",
++            "@lib//:ai.grazie",
++            "@lib//:com.jetbrains.cloudconfig/",
++            "@lib//:completion.ml.python.features/",
++            "@lib//:io.github.belarus/linguistics.grammardb",
++            "@lib//:org.jetbrains.intellij.deps.completion/completion-ranking-",
++            "@lib//:org.jetbrains.intellij.deps.ift/git-learning-project-",
++            "@lib//:org.jetbrains.intellij.deps.languagetool/",
++            "@lib//:org.jetbrains.intellij.deps/studio-test-platform-",
++            "@lib//:org.jetbrains.patronus/",
++            "@lib//:org.jetbrains.testDiscovery/",
++            "@lib//:org.languagetool/",
++        ]])
++    ],
+     platform_prefix = "AndroidStudio",
+ )
+
+@@ -175,7 +209,6 @@ jvm_library(
+     module_name = "intellij.idea.community.build",
+     visibility = ["//visibility:public"],
+     exports = ["//platform/build-scripts"],
+-    runtime_deps = ["@lib//:test-discovery-plugin-base"],
+     deps = [
+         # do not sort,
+         "//platform/build-scripts",
+diff --git a/build/intellij.idea.community.build.iml b/build/intellij.idea.community.build.iml
+index d3a5992f2a..6afde753c7 100644
+--- a/build/intellij.idea.community.build.iml
++++ b/build/intellij.idea.community.build.iml
+@@ -22,7 +22,6 @@
+     <orderEntry type="inheritedJdk" />
+     <orderEntry type="sourceFolder" forTests="false" />
+     <orderEntry type="module" module-name="intellij.platform.buildScripts" exported="" />
+-    <orderEntry type="library" scope="RUNTIME" name="test-discovery-plugin-base" level="project" />
+     <orderEntry type="library" name="kotlin-stdlib" level="project" />
+     <orderEntry type="module" module-name="intellij.platform.util" />
+     <orderEntry type="module" module-name="intellij.platform.util.base" />
+@@ -37,4 +36,4 @@
+     <orderEntry type="module" module-name="intellij.idea.community.build.zip" />
+     <orderEntry type="module" module-name="intellij.libraries.maven.resolver.provider" />
+   </component>
+-</module>
+\ No newline at end of file
++</module>
