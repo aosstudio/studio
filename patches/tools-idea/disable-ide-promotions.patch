@@ -1,0 +1,47 @@
+diff --git a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/FUSEventSource.kt b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/FUSEventSource.kt
+--- a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/FUSEventSource.kt
++++ b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/FUSEventSource.kt
+@@ -125,3 +125,2 @@
+   internal fun ignoreUltimateAndLog(project: Project? = null) {
+-    isIgnoreIdeSuggestion = true
+     PluginAdvertiserUsageCollector.IGNORE_ULTIMATE_EVENT.log(project, this)
+diff --git a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginsAdvertiser.kt b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginsAdvertiser.kt
+--- a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginsAdvertiser.kt
++++ b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginsAdvertiser.kt
+@@ -8,3 +8,2 @@
+ import com.intellij.ide.plugins.advertiser.PluginData
+-import com.intellij.ide.util.PropertiesComponent
+ import com.intellij.notification.NotificationGroup
+@@ -14,3 +13,2 @@
+ import com.intellij.openapi.project.Project
+-import com.intellij.util.PlatformUtils
+ import com.intellij.util.PlatformUtils.isIdeaUltimate
+@@ -18,9 +16,6 @@
+
+-private const val IGNORE_ULTIMATE_EDITION = "promo.ignore.suggested.ide"
+-
+-internal var isIgnoreIdeSuggestion: Boolean
+-  get() = PropertiesComponent.getInstance().isTrueValue(IGNORE_ULTIMATE_EDITION)
+-          || PlatformUtils.isJetBrainsClient()
+-          || (!PlatformUtils.isCommunityEdition() && PluginManagerCore.isDisabled(PluginManagerCore.ULTIMATE_PLUGIN_ID))
+-  set(value) = PropertiesComponent.getInstance().setValue(IGNORE_ULTIMATE_EDITION, value)
++// Keep compatible plugin suggestions without advertising other IDEs.
++// Related upstream report: https://youtrack.jetbrains.com/issue/MPS-26987
++internal val isIgnoreIdeSuggestion: Boolean
++  get() = true
+
+diff --git a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginAdvertiserService.kt b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginAdvertiserService.kt
+--- a/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginAdvertiserService.kt
++++ b/platform/platform-impl/src/com/intellij/openapi/updateSettings/impl/pluginsAdvertisement/PluginAdvertiserService.kt
+@@ -72,10 +72,4 @@
+     @JvmStatic
+-    fun getSuggestedCommercialIdeCode(activeProductCode: String): String? {
+-      return when (activeProductCode) {
+-        "IC", "AI" -> "IU"
+-        "PC" -> "PY"
+-        else -> null
+-      }
+-    }
++    fun getSuggestedCommercialIdeCode(@Suppress("UNUSED_PARAMETER") activeProductCode: String): String? = null
+
+     @JvmStatic
