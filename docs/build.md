@@ -1,5 +1,7 @@
 # Local Linux x86-64 build
 
+See [Google integrations](google-integrations.md) for the services used by the packaged IDE and the checks to repeat when changing the upstream revision.
+
 Studio builds from the public `studio-2026.2.2` manifest and the revisions in `locks/projects.tsv`. The separately installed SDK and the build-time JDK, R8, and NDK come from the locked AOSStudio releases. The Ubuntu OpenJDK packages in the bootstrap lock supply JDKs required by the source build. Debian supplies the build compiler and system libraries.
 
 When updating the upstream sources, set `version` and `upstreamRelease` in `assets/branding.json`. About and the welcome screen show the configured version. About also credits the configured upstream release.

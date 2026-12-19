@@ -1,0 +1,76 @@
+diff --git a/android/src/com/android/tools/idea/ui/CreateDiagnosticReportDialog.kt b/android/src/com/android/tools/idea/ui/CreateDiagnosticReportDialog.kt
+--- a/android/src/com/android/tools/idea/ui/CreateDiagnosticReportDialog.kt
++++ b/android/src/com/android/tools/idea/ui/CreateDiagnosticReportDialog.kt
+@@ -37,6 +37,4 @@
+ import com.intellij.ui.CheckboxTree
+ import com.intellij.ui.CheckedTreeNode
+-import com.intellij.ui.components.BrowserLink
+-import com.intellij.ui.components.JBCheckBox
+ import com.intellij.ui.components.JBScrollPane
+ import com.intellij.ui.components.JBTextArea
+@@ -61,12 +59,4 @@
+ import kotlin.io.path.name
+ 
+-private const val PRIVACY_TEXT_1 =
+-  "Some account and system information may be sent to Google. We will use the information you give us to help address technical issues " +
+-    "and to improve our services,"
+-
+-private const val PRIVACY_TEXT_2 = "subject to our privacy policy and terms of service."
+-
+-private const val PRIVACY_HYPERLINK = "http://www.google.com/policies/privacy/"
+-private const val TOS_HYPERLINK = "http://www.google.com/policies/terms/"
+ private const val TITLE = "Collect Logs and Diagnostics Data"
+ 
+@@ -82,5 +72,4 @@
+   private val panel = JPanel()
+   private val contents: JBTextArea
+-  private val checkBox: JBCheckBox
+ 
+   // Privacy requires that the 'Create' button has nothing that gives it precedence over the cancel button.
+@@ -92,5 +81,4 @@
+         }
+       }
+-      .apply { isEnabled = false }
+ 
+   override fun createActions(): Array<Action> {
+@@ -132,17 +120,5 @@
+       }
+ 
+-    val privacy1 = JLabel().apply { text = PRIVACY_TEXT_1 }
+-
+-    val privacy2 = JLabel().apply { text = PRIVACY_TEXT_2 }
+-
+-    val privacyLink = BrowserLink("Privacy Policy", PRIVACY_HYPERLINK)
+-
+-    val termsOfServiceLink = BrowserLink("Terms of Service", TOS_HYPERLINK)
+-
+-    checkBox =
+-      JBCheckBox().apply {
+-        text = "I agree to the terms above."
+-        addItemListener { _ -> createAction.isEnabled = isSelected }
+-      }
++    val notice = JLabel("This ZIP is saved locally. Review the selected files for sensitive information before sharing it.")
+ 
+     val groupLayout =
+@@ -157,9 +133,5 @@
+         .addComponent(filesLabel)
+         .addGroup(groupLayout.createParallelGroup().addComponent(treeScrollPane).addComponent(contentsScrollPane))
+-        .addComponent(privacy1)
+-        .addComponent(privacy2)
+-        .addComponent(privacyLink)
+-        .addComponent(termsOfServiceLink)
+-        .addComponent(checkBox)
++        .addComponent(notice)
+     groupLayout.setVerticalGroup(vGroup)
+ 
+@@ -169,9 +141,5 @@
+         .addComponent(filesLabel)
+         .addGroup(groupLayout.createSequentialGroup().addComponent(treeScrollPane).addComponent(contentsScrollPane))
+-        .addComponent(privacy1)
+-        .addComponent(privacy2)
+-        .addComponent(privacyLink)
+-        .addComponent(termsOfServiceLink)
+-        .addComponent(checkBox)
++        .addComponent(notice)
+     groupLayout.setHorizontalGroup(hGroup)
+ 

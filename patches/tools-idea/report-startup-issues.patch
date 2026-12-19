@@ -1,0 +1,25 @@
+diff --git a/platform/platform-impl/src/com/intellij/platform/ide/bootstrap/StudioStartupErrorHandler.kt b/platform/platform-impl/src/com/intellij/platform/ide/bootstrap/StudioStartupErrorHandler.kt
+--- a/platform/platform-impl/src/com/intellij/platform/ide/bootstrap/StudioStartupErrorHandler.kt
++++ b/platform/platform-impl/src/com/intellij/platform/ide/bootstrap/StudioStartupErrorHandler.kt
+@@ -2,8 +2,16 @@
+ 
+ import com.intellij.ide.BrowserUtil
++import java.net.URLEncoder
+ import java.nio.file.Path
+ 
+ class StudioStartupErrorHandler : StartupErrorHandler {
+   override fun uploadLogs(error: Throwable, logs: Path?): String {
++    val details = "AOSStudio startup failure: ${error.javaClass.name}\nJava ${Runtime.version()}, ${System.getProperty("os.name")} ${System.getProperty("os.arch")}"
++    val url = "https://github.com/aosstudio/studio/issues/new?body=" + URLEncoder.encode(details, Charsets.UTF_8)
++    BrowserUtil.browse(url)
++    return "Opened the AOSStudio issue form in your browser.\nIf it didn't open, please visit: $url"
++  }
++
++  /*
+     val isCannotActivate = isCannotActivateException(error)
+     val url = if (isCannotActivate) {
+@@ -37,3 +45,4 @@
+     return false
+   }
++  */
+ }

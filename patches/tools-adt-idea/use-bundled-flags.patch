@@ -1,0 +1,37 @@
+diff --git a/android/resources/META-INF/android-plugin-androidstudio.xml b/android/resources/META-INF/android-plugin-androidstudio.xml
+--- a/android/resources/META-INF/android-plugin-androidstudio.xml
++++ b/android/resources/META-INF/android-plugin-androidstudio.xml
+@@ -51,5 +51,4 @@
+                                     implementation="com.android.tools.idea.stats.LowMemoryReporter$OnStartup"/>
+     <postStartupActivity implementation="com.android.tools.idea.stats.GcPauseWatcher" />
+-    <postStartupActivity implementation="com.android.tools.idea.serverflags.ServerFlagDownloader$Initializer" />
+     <postStartupActivity implementation="com.android.tools.idea.diagnostics.WindowsCRuntimeChecker" os="windows" />
+     <postStartupActivity implementation="com.android.tools.idea.diagnostics.DiagnosticsReportCleaner" />
+diff --git a/android/src/com/android/tools/idea/serverflags/DynamicServerFlagServiceImpl.kt b/android/src/com/android/tools/idea/serverflags/DynamicServerFlagServiceImpl.kt
+--- a/android/src/com/android/tools/idea/serverflags/DynamicServerFlagServiceImpl.kt
++++ b/android/src/com/android/tools/idea/serverflags/DynamicServerFlagServiceImpl.kt
+@@ -16,4 +16,10 @@
+ package com.android.tools.idea.serverflags
+ 
++// Use the same empty configuration as ServerFlagService when no provider is registered.
++class DynamicServerFlagServiceImpl : DynamicServerFlagService, ServerFlagService by ServerFlagServiceEmpty {
++  override fun updateFlags() = Unit
++}
++
++/*
+ import com.google.protobuf.Message
+ import com.intellij.util.concurrency.annotations.RequiresBackgroundThread
+@@ -91,2 +97,3 @@
+   }
+ }
++*/
+diff --git a/android/resources/META-INF/android-plugin.xml b/android/resources/META-INF/android-plugin.xml
+--- a/android/resources/META-INF/android-plugin.xml
++++ b/android/resources/META-INF/android-plugin.xml
+@@ -254,6 +254,4 @@
+     <applicationService serviceInterface="com.android.tools.idea.diagnostics.crash.ExceptionDataConfiguration"
+                         serviceImplementation="com.android.tools.idea.diagnostics.crash.ExceptionDataConfigurationImpl"/>
+-    <applicationService serviceInterface="com.android.tools.idea.serverflags.ServerFlagService"
+-                        serviceImplementation="com.android.tools.idea.serverflags.ServerFlagServiceImpl"/>
+     <applicationService serviceInterface="com.android.tools.idea.serverflags.DynamicServerFlagService"
+                         serviceImplementation="com.android.tools.idea.serverflags.DynamicServerFlagServiceImpl" />

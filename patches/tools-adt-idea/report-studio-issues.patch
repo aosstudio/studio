@@ -1,0 +1,76 @@
+diff --git a/android/src/com/android/tools/idea/actions/SubmitBugReportAction.java b/android/src/com/android/tools/idea/actions/SubmitBugReportAction.java
+--- a/android/src/com/android/tools/idea/actions/SubmitBugReportAction.java
++++ b/android/src/com/android/tools/idea/actions/SubmitBugReportAction.java
+@@ -31,8 +31,4 @@
+ import com.intellij.openapi.util.text.StringUtil;
+ import com.intellij.util.io.URLUtil;
+-import java.text.DateFormat;
+-import java.text.SimpleDateFormat;
+-import java.util.Date;
+-import java.util.Locale;
+ import java.util.function.Supplier;
+ import org.jetbrains.annotations.NotNull;
+@@ -62,11 +58,7 @@
+         indicator.setText("Collecting feedback information");
+         indicator.setIndeterminate(true);
+-        String feedbackUrlTemplate = getBugReportTemplate();
+-        String version = ApplicationInfo.getInstance().getStrictVersion();
+-        String description = getDescription(project) + extraDescriptionDetails;
+-        String feedbackUrl = feedbackUrlTemplate
+-          .replace("$STUDIO_VERSION", URLUtil.encodeURIComponent(version))
+-          .replace("$DESCR", URLUtil.encodeURIComponent(description));
+-        BrowserUtil.browse(feedbackUrl, project);
++        String description = getDescription(project) + StringUtil.notNullize(extraDescriptionDetails);
++        String body = "Steps to reproduce:\n\nExpected result:\n\nActual result:\n\nEnvironment:\n\n```\n" + description + "\n```";
++        BrowserUtil.browse("https://github.com/aosstudio/studio/issues/new?body=" + URLUtil.encodeURIComponent(body), project);
+       }
+     }.setCancelText("Cancel").queue();
+@@ -80,5 +72,5 @@
+     return safeCall(() -> {
+       var sb = new StringBuilder();
+-      sb.append(String.format("AS: %1$s\n", ApplicationInfo.getInstance().getFullVersion()));
++      sb.append(String.format("AOSStudio: %1$s\n", ApplicationInfo.getInstance().getFullVersion()));
+       sb.append(StringUtil.trimLeading(SubmitBugReportActionShim.INSTANCE.getDescription(project)));
+       sb.append(getNonBundledPlugins());
+@@ -122,4 +114,5 @@
+   }
+ 
++  /*
+   private static String getBugReportTemplate() {
+     String instructions = """
+@@ -169,3 +162,4 @@
+            "%60%60%60";
+   }
++  */
+ }
+diff --git a/profilers/src/com/android/tools/profilers/Notification.kt b/profilers/src/com/android/tools/profilers/Notification.kt
+--- a/profilers/src/com/android/tools/profilers/Notification.kt
++++ b/profilers/src/com/android/tools/profilers/Notification.kt
+@@ -16,4 +16,6 @@
+ package com.android.tools.profilers
+ 
++import java.net.URLEncoder
++
+ /**
+  * Notification data that will ultimately be displayed to the user in a toast or bubble.
+@@ -35,5 +37,6 @@
+     fun createNotification(severity: Severity, title: String, text: String, reportBug: Boolean): Notification {
+       if (reportBug) {
+-        val url = UrlData("https://issuetracker.google.com/issues/new?component=192708", "report a bug")
++        val details = "AOSStudio Profiler\nJava ${Runtime.version()}, ${System.getProperty("os.name")} ${System.getProperty("os.arch")}"
++        val url = UrlData("https://github.com/aosstudio/studio/issues/new?body=" + URLEncoder.encode(details, Charsets.UTF_8), "report a bug")
+         return Notification(severity, title, text, url)
+       } else {
+diff --git a/project-system-gradle/src/com/android/tools/idea/feedback/GradleAndNdkFeedbackDescriptionProvider.kt b/project-system-gradle/src/com/android/tools/idea/feedback/GradleAndNdkFeedbackDescriptionProvider.kt
+--- a/project-system-gradle/src/com/android/tools/idea/feedback/GradleAndNdkFeedbackDescriptionProvider.kt
++++ b/project-system-gradle/src/com/android/tools/idea/feedback/GradleAndNdkFeedbackDescriptionProvider.kt
+@@ -194,7 +194,6 @@
+       try {
+         val cmakeDir = LocalProperties(project).getProperty(ProjectProperties.PROPERTY_CMAKE)
+-        // Do not execute a binary pointed at by a project-authored path.  Report the path only;
+-        // the bug-report reader can ask for `cmake -version` output if they need it.
+-        append("from local.properties: ${cmakeDir ?: "(not specified)"}, ")
++        // The issue form sends its prefilled text in the URL. Keep local paths out of it.
++        append("from local.properties: ${if (cmakeDir == null) "(not specified)" else "(specified)"}, ")
+       } catch (e: IOException) {
+         LOG.info("Unable to read local.properties file of Project '${project.name}'", e)
