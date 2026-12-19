@@ -23,6 +23,13 @@ studio_pid=
 trap 'if [[ -n $studio_pid ]]; then kill "$studio_pid" 2>/dev/null || :; fi' EXIT
 plutil -lint "$tree/Info.plist"
 codesign --verify --strict "$app"
+cidr="$tree/plugins/android-ndk"
+debugger="$cidr/resources/lldb"
+bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
+    "$cidr/clang/bin/"{clangd,clang-format} "$debugger/bin/"{lldb,lldb-dap,lldb-argdumper,llvm-symbolizer} \
+    "$debugger/python/bin/"python3.*
+find "$debugger/lib" "$debugger/python/lib" -type f \( -name '*.dylib' -o -name '*.so' \) \
+    -exec bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 {} +
 bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
     "$tree/MacOS/aosstudio" "$tree/bin/fsnotifier" "$java" "$jbr/lib/server/libjvm.dylib"
 layoutlib="$tree/plugins/design-tools/resources/layoutlib/data/$layoutlib_platform/lib64"
@@ -47,6 +54,7 @@ if [[ $arch == x86_64 && $(uname -m) == arm64 ]] && ! /usr/bin/arch -x86_64 /usr
     exit 0
 fi
 
+bash "$root/scripts/verify-cidr.sh" "$tree"
 test -x "$sdk/build-tools/36.0.0/aapt2"
 test -s "$feed/repository2-4.xml"
 "$sdk/build-tools/36.0.0/aapt2" version

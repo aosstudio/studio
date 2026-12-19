@@ -8,6 +8,8 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+import cidr
+
 
 def windows_vm_option(option: str) -> str:
     for name in ("IDE_HOME", "USER_HOME", "IDE_CACHE_DIR"):
@@ -181,6 +183,7 @@ def stage(
     shutil.copy2(native / "libunwind-LICENSE.txt", licenses / "libunwind-LICENSE.txt")
     shutil.copytree(native / "launcher-notices", licenses / "xplat-launcher")
     install_layoutlib(inputs, app, arm64)
+    cidr.install(target, inputs, app)
 
     product = json.loads((app / "product-info.json").read_bytes())
     (launcher,) = product["launch"]

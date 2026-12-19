@@ -66,7 +66,7 @@ case $component in
             )
         fi
         if [[ $component == studio-shared ]]; then
-            options+=(--exclude=AOSStudio/jbr)
+            options+=(--exclude=AOSStudio/jbr --exclude=AOSStudio/plugins/android-ndk)
         fi
         ;;
     *) exit 2 ;;

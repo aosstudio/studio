@@ -11,9 +11,12 @@ case $target in
     *) exit 2 ;;
 esac
 
+bash "$root/scripts/verify-cidr.sh" "$app" .exe
 design="$app/plugins/design-tools/resources/layoutlib/data/win/lib64"
 java="$app/jbr/bin/java.exe"
+cidr="$app/plugins/android-ndk"
 for binary in "$java" "$app/bin/aosstudio.exe" "$app/bin/fsnotifier.exe" \
+    "$cidr/clang/bin/"{clangd,clang-format}.exe "$cidr/resources/lldb/bin/"{lldb,lldb-dap,llvm-symbolizer}.exe \
     "$design/layoutlib_jni.dll" "$design/libandroid_runtime.dll"; do
     llvm-readobj --file-headers "$binary" | grep -F "Machine: IMAGE_FILE_MACHINE_$machine"
 done

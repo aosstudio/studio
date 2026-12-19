@@ -390,6 +390,7 @@ jobs:
             tar -xzOf - build.prop > "$layoutlib/build.prop"
           rm -- out/incoming/studio-{inputs-layoutlib.tar,layoutlib-common.tar.zst,"layoutlib-native-$HOST_TRIPLET.tar.zst"}
           python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
+          python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
 
       - name: Compile the native JBR and host libraries
         run: |
@@ -493,6 +494,7 @@ jobs:
             source/tools-idea.tar.gz source/tools-adt-idea.tar.gz \
             source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
           tar -xf out/incoming/studio-inputs-windows.tar -C out/inputs
+          python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
           tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
           if [[ "$HOST_TRIPLET" == aarch64-windows ]]; then
             tar --zstd -xf out/incoming/studio-layoutlib-windows-arm64.tar.zst -C out/inputs
@@ -571,7 +573,8 @@ jobs:
             -volname StudioLayoutlib out/layoutlib.sparsebundle
           hdiutil attach -nobrowse -mountpoint "$volume" out/layoutlib.sparsebundle
           trap 'hdiutil detach "$volume"' EXIT
-          export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+          PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+          export PATH
           PYTHON=python bash scripts/prepare-layoutlib-source.sh macos "$volume/source" 2>&1 |
             tee out/layoutlib-macos/prepare.log
           BUILD_JOBS=$(sysctl -n hw.logicalcpu) bash scripts/build-macos-layoutlib.sh \

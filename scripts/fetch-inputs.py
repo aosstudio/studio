@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from build_common.fetch import fetch_verified, sha256_file
+import cidr
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = {
@@ -144,14 +145,15 @@ def fetch_macos_inputs(inputs: Path) -> list[str]:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
-        "group", choices=(*GROUPS, "host-native", "host-sdk", "macos", "windows", "all")
+        "group",
+        choices=(*GROUPS, "host-native", "host-sdk", "cidr", "macos", "windows", "all"),
     )
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
-    parser.add_argument("--host", help="Host triplet for the verification SDK")
+    parser.add_argument("--host", help="Host triplet for the verification SDK or CIDR")
     args = parser.parse_args()
-    if args.host and args.group != "host-sdk":
-        parser.error("--host is only used with host-sdk")
+    if args.host and args.group not in ("host-sdk", "cidr"):
+        parser.error("--host is only used with host-sdk or cidr")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
     if sys.platform.startswith("linux"):
@@ -199,6 +201,9 @@ def main() -> None:
                 paths.append(path)
         if len(paths) != 1:
             raise ValueError(f"Expected one SDK release lock for {args.host}")
+    elif args.group == "cidr":
+        if not args.host:
+            parser.error("cidr requires a --host triplet")
     else:
         locks = {
             path: digest
@@ -209,6 +214,16 @@ def main() -> None:
         }
         groups = tuple(GROUPS) if args.group == "all" else (args.group,)
         paths = [path for group in groups for path in fetch_group(group, inputs, locks)]
+    if args.group in ("cidr", "all"):
+        for repo, name, digest in cidr.assets(args.host or "x86_64-linux-gnu"):
+            path = f"release/{name}"
+            if path not in paths:
+                fetch_verified(
+                    inputs / path,
+                    f"https://github.com/aosstudio/{repo}/releases/download/latest/{name}",
+                    digest,
+                )
+                paths.append(path)
     if args.archive:
         archive = args.archive.resolve()
         archive.parent.mkdir(parents=True, exist_ok=True)
