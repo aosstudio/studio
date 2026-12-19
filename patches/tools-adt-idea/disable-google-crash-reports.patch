@@ -1,0 +1,30 @@
+diff --git a/android/resources/META-INF/android-plugin-androidstudio.xml b/android/resources/META-INF/android-plugin-androidstudio.xml
+--- a/android/resources/META-INF/android-plugin-androidstudio.xml
++++ b/android/resources/META-INF/android-plugin-androidstudio.xml
+@@ -48,5 +48,4 @@
+                         overrides="true"/>
+ 
+-    <errorHandler implementation="com.android.tools.idea.diagnostics.error.AndroidStudioErrorReportSubmitter"/>
+     <applicationInitializedListener id="Startup.StartLowMemoryReporter"
+                                     implementation="com.android.tools.idea.stats.LowMemoryReporter$OnStartup"/>
+diff --git a/android/src/com/android/tools/idea/diagnostics/crash/StudioCrashReporter.java b/android/src/com/android/tools/idea/diagnostics/crash/StudioCrashReporter.java
+--- a/android/src/com/android/tools/idea/diagnostics/crash/StudioCrashReporter.java
++++ b/android/src/com/android/tools/idea/diagnostics/crash/StudioCrashReporter.java
+@@ -25,4 +25,6 @@
+ import java.util.HashMap;
+ import java.util.Map;
++import java.util.concurrent.CompletableFuture;
++import org.apache.http.HttpEntity;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+@@ -60,4 +62,10 @@
+   }
+ 
++  // Background diagnostics can bypass the IDE error dialog. All submission paths end here.
++  @Override
++  public @NotNull CompletableFuture<String> submit(@NotNull HttpEntity requestEntity) {
++    return CompletableFuture.failedFuture(new UnsupportedOperationException("Crash uploads are disabled in AOSStudio"));
++  }
++
+   @NotNull
+   @Override
