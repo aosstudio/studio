@@ -3,6 +3,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 app=${1:?Missing AOSStudio directory}
 run=${2:?Missing build run}
+bash "$root/scripts/verify-cidr.sh" "$app"
 profile=$(mktemp -d "$run/gui.XXXXXXXX")
 Xvfb -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \
     3>"$profile/display" >"$profile/xvfb.log" 2>&1 &
@@ -29,6 +30,7 @@ export JDK_JAVA_OPTIONS="-Duser.home=\"$profile\" -Didea.config.path=\"$profile/
 studio_pid=$!
 for (( attempt=0; attempt<150; attempt++ )); do
     if xwininfo -root -tree >"$profile/windows" && rg -q 'Welcome to AOSStudio' "$profile/windows"; then
+        grep -q 'Loaded bundled plugins:.*AOSStudio CIDR (' "$profile/log/idea.log"
         touch "$run/gui-passed"
         printf 'AOSStudio welcome window verified. Evidence: %s\n' "$profile"
         exit 0

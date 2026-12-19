@@ -30,7 +30,8 @@ def main() -> None:
     }
     embedded_notice = re.compile(
         r"META-INF/(?:LICEN[CS]E|NOTICE|COPYING)(?:[._-][^/]+)?"
-        r"|artwork/aosstudio-splash\.(?:LICENSE|NOTICE)",
+        r"|artwork/aosstudio-splash\.(?:LICENSE|NOTICE)"
+        r"|LICENSE|icons/seti/LICENSE\.txt",
         re.IGNORECASE,
     )
     for directory in (app / "lib", app / "plugins"):

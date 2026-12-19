@@ -227,6 +227,7 @@ jobs:
           PACKAGE_GNU: ${{ inputs.package_gnu }}
           PACKAGE_SHARED: ${{ inputs.package_shared }}
         run: |
+          python scripts/fetch-inputs.py cidr --host x86_64-linux-gnu
           bash ci/run-debian.sh bash -ec '
             for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
               tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi.tar.zst" -C "$1"

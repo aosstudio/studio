@@ -72,5 +72,6 @@ jq --arg arch "$jna_arch" '
 ' "$tree/product-info.json" > "$tree/bin/product-info.json"
 cp -- "$tree/bin/product-info.json" "$tree/product-info.json"
 jq -er '.launch[0].additionalJvmArguments[]' "$tree/product-info.json" > "$tree/bin/aosstudio-jvm-args.txt"
+python3 "$root/scripts/cidr.py" "$target" "$root/out/inputs" "$tree"
 python3 "$root/scripts/write-about-notices.py" "$tree"
 mv -- "$tree" "$app"

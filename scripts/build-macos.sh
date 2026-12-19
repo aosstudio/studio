@@ -23,6 +23,8 @@ test -s "$layoutlib/libandroid_runtime.dylib"
 python=${PYTHON:-python3}
 PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
     "$python" scripts/fetch-inputs.py macos "$inputs"
+PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
+    "$python" scripts/fetch-inputs.py cidr "$inputs" --host "$target"
 
 jbr_archive=$(awk '$2 ~ /^source\/jbr-/ {print $2}' locks/inputs.sha256)
 boot_archive=$(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ {print $2}' locks/macos-inputs.tsv)

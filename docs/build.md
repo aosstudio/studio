@@ -13,6 +13,8 @@ make fetch
 
 Before assembly, populate `out/splash` as described in [Startup artwork](#startup-artwork).
 
+Each host installs the same CIDR JAR and four Android debug servers with its own clangd, clang-format, LLDB, lldb-dap and llvm-symbolizer. The editor and debugger come from `llvm-toolchain` and use its [Linux runtime dependencies](https://github.com/aosstudio/llvm-toolchain#linux-runtime-dependencies). Only the symbolizer and its license are extracted from the host NDK. The bootstrap host reuses the NDK in `locks/releases.tsv`. The other inputs are pinned in `locks/cidr.tsv`. To refresh the local inputs for a single host, run `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py cidr --host x86_64-linux-gnu` with the desired triplet.
+
 Local and hosted builds use the same digest-pinned Debian 13 image. The wrapper installs Debian packages inside the container and reports their versions. It mounts the checkout at a fixed path so local and hosted builds use the same workspace layout. Bubblewrap isolates source preparation, compilation and GUI verification from the network.
 
 ```sh
@@ -51,7 +53,7 @@ After the selected targets pass verification, a Build on `main` updates their `a
 
 The manual Build defaults to `x86_64-linux-gnu`. Select the four Linux targets individually as needed. The `all` option includes every supported platform.
 
-The host matrix uses a shared IDE archive from the same Build run. The handoff omits JBR. The matrix builds JBR and selected host libraries in native Alpine for `x86_64-linux-musl` and `aarch64-linux-musl`, and in native Debian for `aarch64-linux-gnu`. The repack step selects the launcher architecture and installs the target host libraries. The JARs and all four Android device-side ABIs come from the shared build.
+The host matrix uses a shared IDE archive from the same Build run. The handoff omits JBR and the CIDR plugin directory. The matrix builds JBR and selected host libraries in native Alpine for `x86_64-linux-musl` and `aarch64-linux-musl`, and in native Debian for `aarch64-linux-gnu`. The repack step selects the launcher architecture and installs the target host libraries and CIDR package.
 
 The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Linux host matrix and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. Each Linux package also verifies XML layout rendering and an accessibility finding with its source-built Layoutlib. Profiling and device mirroring require separate runtime testing.
 

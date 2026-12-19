@@ -1,10 +1,8 @@
 # AOSStudio
 
-AOSStudio is a source-built Android development environment based on IntelliJ Platform and the public Android Studio sources. The IDE ships with JetBrains Runtime. SDK packages are available through the AOSStudio SDK repository.
+AOSStudio is an open-source Android development environment built from IntelliJ Platform and the public Android Studio sources.
 
-Download the `aosstudio-<triplet>.tar.zst` archive for your system from the [Nightly release](https://github.com/aosstudio/studio/releases/tag/latest). A successful Build on `main` updates the Nightly archives for the targets selected for that run.
-
-AOSStudio supports the following platforms:
+Download the `aosstudio-<triplet>.tar.zst` archive for your system from [Releases](https://github.com/aosstudio/studio/releases).
 
 - Linux x86-64 glibc (`x86_64-linux-gnu`) and musl (`x86_64-linux-musl`)
 - Linux ARM64 glibc (`aarch64-linux-gnu`) and musl (`aarch64-linux-musl`)
@@ -17,8 +15,8 @@ On macOS, remove the quarantine attribute from the downloaded archive **before e
 xattr -d com.apple.quarantine /path/to/aosstudio-*-macos.tar.zst
 ```
 
-**Installing and using AOSStudio and its SDK packages requires no end-user license agreement (EULA).** AOSStudio releases exclude packages governed by the Google Android SDK EULA.
+Extract the archive and launch `AOSStudio/bin/aosstudio` on Linux, `AOSStudio.app` on macOS or `AOSStudio\bin\aosstudio.exe` on Windows.
 
-For build requirements, see the [build guide](docs/build.md).
+**Installing and using AOSStudio and its SDK packages requires no end-user license agreement (EULA).**
 
 The build and integration code in this repository is licensed under [LICENSE](LICENSE). Upstream sources and bundled components retain their own licenses.

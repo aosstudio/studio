@@ -76,6 +76,7 @@ jq --arg arch "$arch" '
 rm -- "$tree/product-info.json" "$tree/bin/product-info.json"
 find "$tree" -maxdepth 1 -type f ! -name Info.plist -exec mv {} "$tree/Resources/" \;
 jq -er '.launch[0].additionalJvmArguments[]' "$tree/Resources/product-info.json" > "$tree/bin/aosstudio-jvm-args.txt"
+"${PYTHON:-python3}" "$root/scripts/cidr.py" "$target" "$(dirname "$base")" "$tree"
 "${PYTHON:-python3}" "$root/scripts/write-about-notices.py" "$tree"
 plutil -lint "$tree/Info.plist"
 codesign --force --sign - --timestamp=none "$bundle"
