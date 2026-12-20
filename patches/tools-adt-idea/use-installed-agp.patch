@@ -1,0 +1,14 @@
+Use the same SDK Maven repositories for Gradle sync and task execution.
+See https://issuetracker.google.com/issues/171990802 for repository mode constraints.
+
+diff --git a/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java b/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
+@@ -76,2 +76,7 @@
+   public void addLocalMavenRepoInitScriptCommandLineArg(@NotNull List<String> allArgs) {
++    File sdk = com.android.tools.idea.sdk.IdeSdks.getInstance().getAndroidSdkPath();
++    if (sdk != null) {
++      allArgs.add("-Daosstudio.sdk=" + sdk.getAbsolutePath());
++      addInitScriptCommandLineArg(new File(PathManager.getHomePath(), "bin/agp.init.gradle"), allArgs);
++    }
+     File initScriptFile = createLocalMavenRepoInitScriptFile();

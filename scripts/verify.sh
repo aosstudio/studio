@@ -3,6 +3,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 app=${1:?Missing AOSStudio directory}
 run=${2:?Missing build run}
+cmp "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
 bash "$root/scripts/verify-cidr.sh" "$app"
 profile=$(mktemp -d "$run/gui.XXXXXXXX")
 Xvfb -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \

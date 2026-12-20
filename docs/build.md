@@ -6,12 +6,14 @@ Studio builds from the public `studio-2026.2.2` manifest and the revisions in `l
 
 When updating the upstream sources, set `version` and `upstreamRelease` in `assets/branding.json`. About and the welcome screen show the configured version. About also credits the configured upstream release.
 
-Use Linux x86-64 with Docker and a disk-backed checkout. Initialize the shared build submodule and fetch the verified inputs from the repository root.
+Use Linux x86-64 with Docker and a disk-backed checkout. Initialize the build-common and SDK submodules and fetch the verified inputs from the repository root.
 
 ```sh
-git submodule update --init -- build-common
+git submodule update --init -- build-common sdk
 make fetch
 ```
+
+The SDK submodule supplies the Gradle init script shared by all hosts. Studio passes its SDK path to the script during project sync and Gradle task execution.
 
 Before assembly, populate `out/splash` as described in [Startup artwork](#startup-artwork).
 

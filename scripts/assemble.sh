@@ -85,6 +85,7 @@ sed '1s/width="128" height="128"/width="16" height="16"/' \
     TZ=UTC zip -Xq "$app/lib/resources.jar" "${files[@]}"
 )
 bash "$root/scripts/install-splash.sh" "$app/lib/resources.jar"
+install -m644 "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
 install -Dm644 "$root/LICENSE" "$app/license/AOSStudio-LICENSE.txt"
 install -m644 "$checkout/tools/idea/LICENSE.txt" "$app/license/IntelliJ-Platform-LICENSE.txt"
 install -m644 "$checkout/tools/idea/NOTICE.txt" "$app/license/IntelliJ-Platform-NOTICE.txt"
