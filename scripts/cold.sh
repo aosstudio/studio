@@ -135,8 +135,7 @@ prepare() {
     tar -xzf "$(release_archive r8)" --strip-components=1 \
         -C "$checkout/prebuilts/r8" --wildcards '*/lib/*' '*/LICENSE' '*/LIBRARY-LICENSE'
     unzip -q "$(release_archive ndk)" -d "$deps"
-    tar -xzf "$(release_archive sdk)" -C "$deps"
-    bash "$root/scripts/install-sdk.sh" "$deps/feed" "$sdk"
+    SDK_HOST=x86_64-linux-gnu python3 "$root/scripts/studio_sdk.py" "$input" "$deps/feed" "$sdk"
     mkdir -p "$checkout/prebuilts/studio/jdk/"{jdk8,jdk21,jbrjdk-next}
     ln -s "$host/usr/lib/jvm/java-11-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk11/linux"
     ln -s "$host/usr/lib/jvm/java-17-openjdk-amd64" "$checkout/prebuilts/studio/jdk/jdk17/linux"

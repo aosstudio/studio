@@ -13,11 +13,11 @@ git submodule update --init -- build-common sdk
 make fetch
 ```
 
-The SDK submodule supplies the Gradle init script shared by all hosts. Studio passes its SDK path to the script during project sync and Gradle task execution.
+The SDK submodule pins the SDK Platform, Build Tools, Platform Tools and Command-Line Tools ZIPs used for building and verifying Studio. Each Linux and macOS verification job creates a local SDK repository from those packages. The submodule also supplies the Gradle init script shared by all hosts. Studio passes its SDK path to the script during project sync and Gradle task execution.
 
 Before assembly, populate `out/splash` as described in [Startup artwork](#startup-artwork).
 
-Each host installs the same CIDR JAR and four Android debug servers with its own clangd, clang-format, LLDB, lldb-dap and llvm-symbolizer. The editor and debugger come from `llvm-toolchain` and use its [Linux runtime dependencies](https://github.com/aosstudio/llvm-toolchain#linux-runtime-dependencies). Only the symbolizer and its license are extracted from the host NDK. The bootstrap host reuses the NDK in `locks/releases.tsv`. The other inputs are pinned in `locks/cidr.tsv`. To refresh the local inputs for a single host, run `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py cidr --host x86_64-linux-gnu` with the desired triplet.
+Each host installs the same CIDR JAR and four Android debug servers with its own clangd, clang-format, LLDB, lldb-dap and llvm-symbolizer. The editor and debugger come from `llvm-toolchain` and use its [Linux runtime dependencies](https://github.com/aosstudio/llvm-toolchain#linux-runtime-dependencies). Only the symbolizer and its license are extracted from the host NDK. The bootstrap host reuses the NDK in `locks/releases.tsv`. The CIDR and LLVM tags are pinned in `locks/cidr-releases.tsv`. The asset names and hashes are in `locks/cidr.tsv`. To refresh the local inputs for a single host, run `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py cidr --host x86_64-linux-gnu` with the desired triplet.
 
 Local and hosted builds use the same digest-pinned Debian 13 image. The wrapper installs Debian packages inside the container and reports their versions. It mounts the checkout at a fixed path so local and hosted builds use the same workspace layout. Bubblewrap isolates source preparation, compilation and GUI verification from the network.
 

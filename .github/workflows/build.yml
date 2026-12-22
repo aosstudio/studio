@@ -424,8 +424,7 @@ jobs:
             run=out/runs/actions
             sdk="$run/checkout/prebuilts/studio/sdk/linux"
             mkdir -p "$sdk" "$run/dependencies" "$run/acceptance"
-            tar -xzf "out/inputs/release/aosstudio-sdk-37.0-$1.tar.gz" -C "$run/dependencies"
-            bash scripts/install-sdk.sh "$run/dependencies/feed" "$sdk" "$1"
+            SDK_HOST="$1" python3 scripts/studio_sdk.py out/inputs "$run/dependencies/feed" "$sdk"
             tar --zstd -xf "out/dist/studio-candidate-$1.tar.zst" -C "$run/acceptance"
             bash scripts/verify-linux-variant.sh "$PWD/$run/acceptance/AOSStudio" "$PWD/$run"
             bash scripts/verify-layoutlib.sh "$run/acceptance/AOSStudio" "$run/layoutlib/common" \
@@ -669,8 +668,7 @@ jobs:
           if [[ $HOST_TRIPLET == aarch64-macos ]] || /usr/bin/arch -x86_64 /usr/bin/true; then
             python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
             mkdir -p out/dependencies out/sdk
-            tar -xzf "out/inputs/release/aosstudio-sdk-37.0-$HOST_TRIPLET.tar.gz" -C out/dependencies
-            bash scripts/install-sdk.sh out/dependencies/feed out/sdk "$HOST_TRIPLET"
+            SDK_HOST="$HOST_TRIPLET" python scripts/studio_sdk.py out/inputs out/dependencies/feed out/sdk
             sdk="$PWD/out/sdk"
             feed="$PWD/out/dependencies/feed"
           fi

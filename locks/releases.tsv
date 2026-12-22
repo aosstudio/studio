@@ -1,4 +1,3 @@
-jdk	aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz	sha256:8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333	https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz
-r8	aosstudio-r8-9.5.28.tar.gz	sha256:4be67ba99b4ba04fb27e3d1bc6ca485f8add5ad003182621eca07f4daf424025	https://github.com/aosstudio/r8/releases/download/latest/aosstudio-r8-9.5.28.tar.gz
-sdk	aosstudio-sdk-37.0-x86_64-linux-gnu.tar.gz	sha256:b878324509bd26173bdd593b2160d429a694d77128b29dabcdbaff6d1e4e89a6	https://github.com/aosstudio/sdk/releases/download/latest/aosstudio-sdk-37.0-x86_64-linux-gnu.tar.gz
-ndk	aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip	sha256:b43589b4d9937fe3b425f585865948fca50ec0248d80080b43919f00de1ca61d	https://github.com/aosstudio/ndk/releases/download/latest/aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip
+jdk	aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz	sha256:8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333	https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz
+r8	aosstudio-r8-9.5.28.tar.gz	sha256:4be67ba99b4ba04fb27e3d1bc6ca485f8add5ad003182621eca07f4daf424025	https://github.com/aosstudio/r8/releases/download/v9.5.28-1/aosstudio-r8-9.5.28.tar.gz
+ndk	aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip	sha256:f4b1e3ff4e22dc49e1b139a7399ffaf4e6b5a3b22deb490828eb30a47e210d67	https://github.com/aosstudio/ndk/releases/download/v28.2.13676358-1/aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip
