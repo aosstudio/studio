@@ -1,0 +1,9 @@
+--- a/app-inspection/inspectors/database/src/com/android/tools/appinspection/database/framework/FrameworkDatabase.kt
++++ b/app-inspection/inspectors/database/src/com/android/tools/appinspection/database/framework/FrameworkDatabase.kt
+@@ -57,5 +57,5 @@
+       SQLiteCursor(driver, editTable, query)
+     }
+-    return FrameworkCursor(delegate.rawQueryWithFactory(cursorFactory, sql, null, null, cancellationSignal))
++    return FrameworkCursor(delegate.rawQueryWithFactory(cursorFactory, sql, null, "", cancellationSignal))
+   }
+ }
