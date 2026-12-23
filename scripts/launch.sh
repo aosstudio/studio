@@ -27,6 +27,27 @@ if [[ $(uname -s) == Darwin ]]; then
     launch_arguments+=("-Xdock:name=AOSStudio" "-Xdock:icon=$app/Resources/aosstudio.icns")
 fi
 
+repository=${AOSSTUDIO_SDK_REPOSITORY:-}
+if [[ -z $repository ]]; then
+    case $(uname -sm) in
+        "Darwin arm64") host=aarch64-macos ;;
+        "Darwin x86_64") host=x86_64-macos ;;
+        "Linux aarch64"|"Linux x86_64")
+            if grep -qx 'LIBC="musl"' "$app/jbr/release"; then
+                libc=musl
+            elif grep -qx 'LIBC="gnu"' "$app/jbr/release"; then
+                libc=gnu
+            else
+                echo "Unsupported Studio runtime libc" >&2
+                exit 1
+            fi
+            host="$(uname -m)-linux-$libc"
+            ;;
+        *) echo "Unsupported SDK host" >&2; exit 1 ;;
+    esac
+    repository="https://github.com/aosstudio/sdk/releases/download/latest/$host-"
+fi
+
 export AS_UPDATE_URL="file://$update_dir"
 boot_paths=()
 for name in "${boot_jars[@]}"; do
@@ -37,5 +58,5 @@ classpath=$(IFS=:; printf '%s' "${boot_paths[*]}")
 exec "$java" "${vm_options[@]}" "${launch_arguments[@]//\$IDE_HOME/$app}" \
     -Didea.home.path="$app" -Ddisable.android.first.run=true \
     -Dgradle.ide.agp.version.to.use=9.5.2 \
-    "-Dsdk.test.base.url=${AOSSTUDIO_SDK_REPOSITORY:-file://$app/feed/}" \
+    "-Dsdk.test.base.url=$repository" \
     -cp "$classpath" com.intellij.idea.Main "$@"
