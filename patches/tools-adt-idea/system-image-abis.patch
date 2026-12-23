@@ -1,0 +1,9 @@
+Filter system images by their native ABIs. The v5 catalog supplies abis and leaves the legacy abi field empty.
+
+--- a/sdk-updates/src/com/android/tools/idea/updater/configure/PlatformComponentsPanel.java
++++ b/sdk-updates/src/com/android/tools/idea/updater/configure/PlatformComponentsPanel.java
+@@ -189,3 +189,3 @@
+           if (pkg.getTypeDetails() instanceof DetailsTypes.SysImgDetailsType details
+-              && !isCompatibleAbi(Abi.getEnum(details.getAbi()))
++              && details.getAbis().stream().noneMatch(abi -> isCompatibleAbi(Abi.getEnum(abi)))
+               && !info.hasLocal()) {

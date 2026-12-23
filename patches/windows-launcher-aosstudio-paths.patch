@@ -11,7 +11,7 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 +            let repository = env::var("AOSSTUDIO_SDK_REPOSITORY").ok().filter(|url| !url.is_empty());
 +            let repository = match repository {
 +                Some(url) => url,
-+                None => self.aosstudio_file_url("/feed/")?,
++                None => format!("https://github.com/aosstudio/sdk/releases/download/latest/{}-windows-", env::consts::ARCH),
 +            };
 +            vm_options.push(jvm_property!("sdk.test.base.url", repository));
 +        }
@@ -19,7 +19,7 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
          vm_options.push(jvm_property!("ide.native.launcher", "true"));
 
          Ok(vm_options)
-@@ -100,12 +110,56 @@
+@@ -100,12 +110,55 @@
      }
 
      fn prepare_for_launch(&self, _: bool) -> Result<(PathBuf, &str, Option<PathBuf>)> {
@@ -32,7 +32,7 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 
  impl DefaultLaunchConfiguration {
 +    #[cfg(target_os = "windows")]
-+    fn aosstudio_file_url(&self, suffix: &str) -> Result<String> {
++    fn aosstudio_update_url(&self) -> Result<String> {
 +        let path = self.ide_home.to_string_checked()?.replace('\\', "/");
 +        let (prefix, path) = match path.strip_prefix("//") {
 +            Some(unc_path) => ("file://", unc_path),
@@ -46,7 +46,6 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 +                url.push_str(&format!("%{byte:02X}"));
 +            }
 +        }
-+        url.push_str(suffix);
 +        Ok(url)
 +    }
 +
@@ -68,7 +67,7 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 +            }
 +        }
 +        if is_unset("AS_UPDATE_URL") {
-+            unsafe { env::set_var("AS_UPDATE_URL", self.aosstudio_file_url("")?); }
++            unsafe { env::set_var("AS_UPDATE_URL", self.aosstudio_update_url()?); }
 +        }
 +        Ok(())
 +    }
