@@ -1,0 +1,96 @@
+Let users install the shared emulator independently of SDK platforms.
+Run its mksdcard check only when the wizard installs that component.
+
+--- a/android/src/com/android/tools/idea/welcome/install/AndroidSdkComponentTreeNode.kt
++++ b/android/src/com/android/tools/idea/welcome/install/AndroidSdkComponentTreeNode.kt
+@@ -36,4 +36,21 @@
+   ) {
+
++  override val requiredSdkPackages = listOf(SdkConstants.FD_PLATFORM_TOOLS)
++
++  override fun sdkComponentsMetricKind() = SetupWizardEvent.SdkInstallationMetrics.SdkComponentKind.ANDROID_SDK
++
++  override fun configure(installContext: InstallContext, sdkHandler: AndroidSdkHandler) {
++    // Nothing to do, having components installed is enough
++  }
++
++  override fun isOptionalForSdkLocation(): Boolean = false
++}
++
++class EmulatorSdkComponentTreeNode(installUpdates: Boolean) :
++  InstallableSdkComponentTreeNode(
++    "AOSStudio Emulator",
++    "Run Android virtual devices. You can skip this component when testing on physical devices.",
++    installUpdates,
++  ) {
+   override val requiredSdkPackages: Collection<String>
+     get() = getRequiredSdkPackages(isChromeOSAndIsNotHWAccelerated())
+@@ -43,5 +60,4 @@
+     yield(SdkConstants.FD_EMULATOR.takeIf { !isChromeOSAndIsNotHWAccelerated })
+     yield(EmulatorPackage.QEMU_NEXT_PACKAGE_PATH.takeIf { StudioFlags.EMULATOR_PREVIEW_REQUIRED.get() })
+-    yield(SdkConstants.FD_PLATFORM_TOOLS)
+   }
+     .filterNotNull()
+@@ -51,7 +67,5 @@
+
+   override fun configure(installContext: InstallContext, sdkHandler: AndroidSdkHandler) {
+-    // Nothing to do, having components installed is enough
++    CheckSdkOperation(installContext).execute(checkNotNull(sdkHandler.location).toFile())
+   }
+-
+-  override fun isOptionalForSdkLocation(): Boolean = false
+ }
+--- a/android/src/com/android/tools/idea/welcome/install/SdkComponentInstaller.kt
++++ b/android/src/com/android/tools/idea/welcome/install/SdkComponentInstaller.kt
+@@ -86,5 +86,4 @@
+         .then(SetPreference(installerTimestamp, modalityState))
+         .then(ConfigureComponents(installContext, installableSdkComponents, localHandler))
+-        .then(CheckSdkOperation(installContext))
+         .execute(destination)
+     } catch (e: InstallationCancelledException) {
+--- a/android/src/com/android/tools/idea/welcome/wizard/FirstRunWizardModel.kt
++++ b/android/src/com/android/tools/idea/welcome/wizard/FirstRunWizardModel.kt
+@@ -16,4 +16,5 @@
+ package com.android.tools.idea.welcome.wizard
+
++import com.android.SdkConstants
+ import com.android.prefs.AndroidLocationsSingleton
+ import com.android.repository.api.RemotePackage
+@@ -34,4 +35,5 @@
+ import com.android.tools.idea.welcome.install.AndroidSdkComponentTreeNode
+ import com.android.tools.idea.welcome.install.AndroidVirtualDeviceSdkComponentTreeNode
++import com.android.tools.idea.welcome.install.EmulatorSdkComponentTreeNode
+ import com.android.tools.idea.welcome.install.InstallContext
+ import com.android.tools.idea.welcome.install.InstallableSdkComponentTreeNode
+@@ -118,4 +120,8 @@
+     components.add(AndroidPlatformSdkComponentTreeNode.createSubtree(installUpdates))
+
++    if (SdkConstants.FD_EMULATOR in sdkManager.packages.remotePackages) {
++      components.add(EmulatorSdkComponentTreeNode(installUpdates))
++    }
++
+     if (!StudioFlags.EMULATOR_AEHD_TO_WHPX_CONVERSION.get()) {
+       val installationIntention =
+--- a/android/testSrc/com/android/tools/idea/welcome/install/AndroidSdkTest.kt
++++ b/android/testSrc/com/android/tools/idea/welcome/install/AndroidSdkTest.kt
+@@ -35,5 +35,5 @@
+   fun `get required SDK packages doesn't return emulator on Chrome OS`() {
+     val sdk =
+-      AndroidSdkComponentTreeNode(true).apply { updateState(AndroidSdkHandler.getInstance(AndroidLocationsSingleton, TestUtils.getSdk())) }
++      EmulatorSdkComponentTreeNode(true).apply { updateState(AndroidSdkHandler.getInstance(AndroidLocationsSingleton, TestUtils.getSdk())) }
+     val packages = sdk.getRequiredSdkPackages(true)
+     assertThat(packages).doesNotContain(SdkConstants.FD_EMULATOR)
+@@ -43,5 +43,5 @@
+   fun `get required SDK packages includes preview emulator when flag is enabled`() {
+     StudioFlags.EMULATOR_PREVIEW_REQUIRED.override(true)
+-    val sdk = AndroidSdkComponentTreeNode(false)
++    val sdk = EmulatorSdkComponentTreeNode(false)
+     val packages = sdk.getRequiredSdkPackages(false)
+     assertThat(packages).contains(EmulatorPackage.QEMU_NEXT_PACKAGE_PATH)
+@@ -51,5 +51,5 @@
+   fun `get required SDK packages does not include preview emulator when flag is disabled`() {
+     StudioFlags.EMULATOR_PREVIEW_REQUIRED.override(false)
+-    val sdk = AndroidSdkComponentTreeNode(false)
++    val sdk = EmulatorSdkComponentTreeNode(false)
+     val packages = sdk.getRequiredSdkPackages(false)
+     assertThat(packages).doesNotContain(EmulatorPackage.QEMU_NEXT_PACKAGE_PATH)
