@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 
 from build_common.fetch import fetch_verified, sha256_file
 import cidr
@@ -154,32 +153,8 @@ def fetch_macos_inputs(inputs: Path) -> list[str]:
     for line in (ROOT / "locks/macos-inputs.tsv").read_text().splitlines():
         digest, path, origin = line.split("\t")
         target = inputs / path
-        if origin.startswith("artifact:"):
-            if not (target.is_file() and sha256_file(target) == digest):
-                artifact = origin.removeprefix("artifact:")
-                if not artifact.isdecimal():
-                    raise ValueError(f"Invalid Studio artifact ID: {artifact}")
-                with TemporaryDirectory(
-                    prefix=".studio-artifact-", dir=inputs
-                ) as directory:
-                    temporary = Path(directory) / target.name
-                    with temporary.open("wb") as payload:
-                        subprocess.run(
-                            [
-                                "gh",
-                                "api",
-                                f"repos/aosstudio/studio/actions/artifacts/{artifact}/zip",
-                                "--allow-escape-sequences",
-                            ],
-                            stdout=payload,
-                            check=True,
-                        )
-                    if sha256_file(temporary) != digest:
-                        raise ValueError(f"SHA-256 mismatch for {path}")
-                    temporary.replace(target)
-        else:
-            transform = b64decode if origin.endswith("?format=TEXT") else None
-            fetch_verified(target, origin, digest, transform=transform)
+        transform = b64decode if origin.endswith("?format=TEXT") else None
+        fetch_verified(target, origin, digest, transform=transform)
         paths.append(path)
     paths.extend(fetch_host_native_inputs(inputs, ("ffmpeg-", "ffmpeg/", "javacpp/")))
     return paths
