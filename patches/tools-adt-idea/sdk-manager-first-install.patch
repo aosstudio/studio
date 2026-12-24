@@ -1,0 +1,66 @@
+Use the SDK Manager destination for the first platform installation, including background installs.
+Related empty SDK location report https://issuetracker.google.com/issues/131775014
+
+--- a/sdk-updates/src/com/android/tools/idea/updater/configure/SdkUpdaterConfigPanel.java
++++ b/sdk-updates/src/com/android/tools/idea/updater/configure/SdkUpdaterConfigPanel.java
+@@ -115,4 +115,5 @@
+ import org.jetbrains.android.facet.AndroidFacet;
+ import org.jetbrains.android.sdk.AndroidPlatforms;
++import org.jetbrains.android.sdk.AndroidSdkUtils;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+@@ -394,5 +395,5 @@
+       }
+     }
+-    return locations;
++    return locations.isEmpty() ? ImmutableList.of(AndroidSdkUtils.getAndroidSdkPathOrDefault()) : locations;
+   }
+
+--- a/sdk-updates/src/com/android/tools/idea/updater/configure/SdkUpdaterConfigurable.java
++++ b/sdk-updates/src/com/android/tools/idea/updater/configure/SdkUpdaterConfigurable.java
+@@ -267,5 +267,5 @@
+         if (!requestedPackages.isEmpty() || !toDelete.isEmpty()) {
+           ModelWizardDialog dialog =
+-            SdkQuickfixUtils.createDialogForPackages(myPanel.getComponent(), requestedPackages.values(), toDelete, true);
++            SdkQuickfixUtils.createDialogForPackages(getSdkHandler(), myPanel.getComponent(), requestedPackages.values(), toDelete, true);
+           if (dialog != null) {
+             dialog.show();
+@@ -344,5 +344,9 @@
+         long sdkRootUsableSpace = 0;
+         try {
+-          sdkRootUsableSpace = Files.getFileStore(sdkRoot).getUsableSpace();
++          Path existing = sdkRoot;
++          while (existing.getParent() != null && Files.notExists(existing)) {
++            existing = existing.getParent();
++          }
++          sdkRootUsableSpace = Files.getFileStore(existing).getUsableSpace();
+         }
+         catch (IOException ignore) {
+--- a/android/src/com/android/tools/idea/sdk/wizard/InstallSelectedPackagesStep.kt
++++ b/android/src/com/android/tools/idea/sdk/wizard/InstallSelectedPackagesStep.kt
+@@ -33,4 +33,5 @@
+ import com.android.tools.idea.progress.ThrottledProgressWrapper
+ import com.android.tools.idea.sdk.AndroidSdks
++import com.android.tools.idea.sdk.IdeSdks
+ import com.android.tools.idea.sdk.SdkInstallListener
+ import com.android.tools.idea.sdk.install.StudioSdkInstallerUtil
+@@ -224,4 +225,11 @@
+         completeCallback = { failures ->
+           ModalityUiUtil.invokeLaterIfNeeded(ModalityState.any()) {
++            if (failures.isEmpty() && installRequests.any { it.path.startsWith("platforms;") }) {
++              val sdks = IdeSdks.getInstance()
++              val location = sdkHandler.location
++              if (location != null && sdks.androidSdkPath == null) {
++                ApplicationManager.getApplication().runWriteAction { sdks.setAndroidSdkPath(location.toFile()) }
++              }
++            }
+             for (project in ProjectManager.getInstance().openProjects) {
+               project.messageBus.syncPublisher(SdkInstallListener.TOPIC).installCompleted(installRequests, uninstallRequests)
+--- a/android/src/com/android/tools/idea/sdk/wizard/SdkQuickfixUtils.kt
++++ b/android/src/com/android/tools/idea/sdk/wizard/SdkQuickfixUtils.kt
+@@ -65,4 +65,5 @@
+   @JvmOverloads
+   fun createDialogForPackages(
++    sdkHandler: AndroidSdkHandler,
+     parent: Component?,
+     requestedPackages: Collection<UpdatablePackage>,
