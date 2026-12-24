@@ -72,11 +72,11 @@ The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Li
 
 ## macOS host candidates
 
-Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. The macOS candidates reuse the IDE JARs, Android plugins, Android device binaries and generated framework resources. Each candidate installs the locked Layoutlib Java runtime and matching Darwin libraries. Refresh the shared IDE when the Layoutlib framework resources change. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
+Select `aarch64-macos` or `x86_64-macos` in Build. Even when only macOS is selected, the workflow builds the shared IDE on Linux in the same run. This keeps the IDE JARs, Android plugins, device binaries and generated framework resources in sync with the selected revision. Each macOS candidate installs the locked Layoutlib Java runtime and matching Darwin libraries.
 
 Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. The Intel libaom build selects NASM explicitly. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
 
-Use a disk-backed checkout and GNU Make, GNU coreutils, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets, separate build directories, and the [generated splash PNGs](#startup-artwork) in `out/splash`.
+Use a disk-backed checkout and GNU Make, GNU coreutils, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. For a local build, place `studio-shared.tar.zst`, `studio-inputs-source.tar` and `studio-inputs-host-maven.tar` from the same Studio Build in `out/inputs`. Use separate build directories for the two targets and the [generated splash PNGs](#startup-artwork) in `out/splash`.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
