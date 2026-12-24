@@ -54,11 +54,11 @@ GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK rep
 
 The manual Build workflow obtains inputs through the same fetch command. Direct third-party downloads use the shared verified GHCR cache when available. GitHub downloads go straight to their locked URLs. If fetching toolchains fails, CI can restore the toolchain archive from a recent `main` build after checking its locked SHA-256. Git-derived archives are reconstructed from their pinned revisions and are transferred together with the other inputs through this run's artifacts. `cache_only` fetches and verifies the inputs without compiling Studio.
 
-JBR and IntelliJ each have an independent branch draft Release asset. The build checks the current branch first and uses the corresponding `main` asset when the branch asset is missing. The JBR job shares the selected `main` assets with all Linux build stages. The shared client checks digests and handles multipart assets.
+The branch draft Release caches JBR, IntelliJ, the native host generators and one Bazel cache for each Android ABI. The build checks the current branch first and falls back to the corresponding `main` asset. The JBR job shares the selected `main` assets with all Linux build stages. The shared client checks digests and handles multipart assets.
 
 To force a fresh build, remove the component archive or multipart manifest from both the current branch and `main` drafts. To rebuild the IntelliJ export after changing JBR, invalidate its asset too. The IntelliJ job configures 24 GiB of disk swap and 4 GiB of zram on the runner before starting the Debian container. The manual Build inputs `intellij_swap_gib` and `intellij_zram_gib` set those sizes in GiB.
 
-Four Android ABI jobs consume the same Protobuf host generators. The Studio job restores their Bazel caches and compiles the Android plugins. For x86-64 glibc, it packages Studio and uploads the archive before the GUI check.
+On a cache miss, the Android ABI job uses the shared Protobuf host generators to populate its own Bazel disk cache. A hit skips that prebuild. The Studio job restores all four caches and builds the Android plugins with Bazel, which reruns actions whose inputs have changed. Remove the corresponding draft assets to refresh the stored caches after native or toolchain changes. Each ABI archive includes the host actions, so invalidate the four ABI archives as well when refreshing the generators. For x86-64 glibc, the job packages Studio and uploads the archive before the GUI check.
 
 After the selected targets pass verification, a Build on `main` updates their `aosstudio-<triplet>.tar.zst` assets in the `latest` Nightly prerelease. Select any subset of targets to refresh those assets.
 
