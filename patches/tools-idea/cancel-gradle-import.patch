@@ -1,0 +1,34 @@
+Cancel an import off the EDT. Resolving the Gradle JVM for cancellation may block.
+
+--- a/platform/external-system-impl/src/com/intellij/openapi/externalSystem/util/ExternalSystemUtil.java
++++ b/platform/external-system-impl/src/com/intellij/openapi/externalSystem/util/ExternalSystemUtil.java
+@@ -387,4 +387,15 @@
+     if (project.isDisposed()) return;
+
++    // Both closing the build view and cancelling its progress can request the same cancellation on the EDT.
++    var cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean();
++    Runnable cancelSync = () -> {
++      if (cancellationRequested.compareAndSet(false, true)) {
++        ApplicationManager.getApplication().executeOnPooledThread(() -> {
++          com.intellij.openapi.progress.ProgressManager.getInstance().runProcess(
++            () -> { resolveProjectTask.cancel(); }, new com.intellij.openapi.progress.EmptyProgressIndicator());
++        });
++      }
++    };
++
+     if (indicator instanceof ProgressIndicatorEx indicatorEx) {
+       indicatorEx.addStateDelegate(new AbstractProgressIndicatorExBase() {
+@@ -392,5 +403,5 @@
+         public void cancel() {
+           super.cancel();
+-          resolveProjectTask.cancel();
++          cancelSync.run();
+         }
+       });
+@@ -416,5 +427,5 @@
+       @Override
+       protected void destroyProcessImpl() {
+-        resolveProjectTask.cancel();
++        cancelSync.run();
+         closeInput();
+       }
