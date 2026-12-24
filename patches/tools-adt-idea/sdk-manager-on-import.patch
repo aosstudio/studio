@@ -1,0 +1,43 @@
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/SdkSyncImpl.java
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/SdkSyncImpl.java
+@@ -25,5 +25,4 @@
+ import com.android.tools.idea.gradle.util.LocalProperties;
+ import com.android.tools.idea.sdk.IdeSdks;
+-import com.android.tools.idea.sdk.SelectSdkDialog;
+ import com.android.tools.sdk.AndroidSdkPath;
+ import com.android.tools.sdk.SdkPaths.ValidationResult;
+@@ -35,5 +34,5 @@
+ import com.intellij.openapi.externalSystem.model.ExternalSystemException;
+ import com.intellij.openapi.project.Project;
+-import com.intellij.openapi.projectRoots.Sdk;
++import com.intellij.openapi.options.ShowSettingsUtil;
+ import com.intellij.openapi.ui.MessageDialogBuilder;
+ import com.intellij.openapi.ui.Messages;
+@@ -227,24 +226,7 @@
+
+     private static void findValidSdkPath(@NotNull Ref<File> pathRef) {
+-      Sdk jdk = IdeSdks.getInstance().getJdk();
+-      String jdkPath = jdk != null ? jdk.getHomePath() : null;
+-      SelectSdkDialog dialog = new SelectSdkDialog(jdkPath, null);
+-      dialog.setModal(true);
+-      if (!dialog.showAndGet()) {
+-        String msg = "An Android SDK is needed to continue. Would you like to try again?";
+-        if (MessageDialogBuilder.yesNo(ERROR_DIALOG_TITLE, msg).ask((Project)null)) {
+-          findValidSdkPath(pathRef);
+-        }
+-        return;
+-      }
+-      File path = new File(dialog.getAndroidHome());
+-      if (!AndroidSdkPath.isValid(path)) {
+-        String format = "The path\n'%1$s'\ndoes not refer to a valid Android SDK. Would you like to try again?";
+-        if (MessageDialogBuilder.yesNo(ERROR_DIALOG_TITLE, String.format(format, path.getPath())).ask((Project)null)) {
+-          findValidSdkPath(pathRef);
+-        }
+-        return;
+-      }
+-      pathRef.set(path);
++      ShowSettingsUtil.getInstance().editConfigurable(null, "Android SDK");
++      File path = IdeSdks.getInstance().getAndroidSdkPath();
++      if (path != null && AndroidSdkPath.isValid(path)) pathRef.set(path);
+     }
+   }
