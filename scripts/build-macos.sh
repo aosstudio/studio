@@ -17,10 +17,14 @@ esac
 mkdir -p "$inputs" "$run" "$(dirname -- "$archive")"
 inputs=$(cd "$inputs" && pwd -P)
 run=$(cd "$run" && pwd -P)
+python=${PYTHON:-python3}
+PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
+    "$python" scripts/fetch-inputs.py layoutlib-runtime "$inputs" --host "$target"
+mkdir -p "$inputs/layoutlib-macos"
+tar -xf "$inputs/layoutlib-runtime/macos.tar.zst" -C "$inputs/layoutlib-macos" -- "$target"
 layoutlib="$inputs/layoutlib-macos/$target"
 test -s "$layoutlib/layoutlib_jni.dylib"
 test -s "$layoutlib/libandroid_runtime.dylib"
-python=${PYTHON:-python3}
 PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
     "$python" scripts/fetch-inputs.py macos "$inputs"
 PYTHONPATH="$root/build-common/python" PYTHONDONTWRITEBYTECODE=1 \
@@ -32,7 +36,7 @@ source_archives=(source/tools-idea.tar.gz source/tools-adt-idea.tar.gz "$jbr_arc
 tar -xf "$inputs/studio-inputs-source.tar" -C "$inputs" -- "${source_archives[@]}"
 tar -xf "$inputs/studio-inputs-host-maven.tar" -C "$inputs"
 mkdir -p "$run/layoutlib"
-tar -xf "$inputs/studio-layoutlib-common.tar.zst" -C "$run/layoutlib"
+tar -xf "$inputs/layoutlib-runtime/common.tar.zst" -C "$run/layoutlib"
 install -m644 "$inputs/layoutlib-build.prop" "$run/layoutlib/build.prop"
 (
     cd "$inputs"
@@ -54,7 +58,9 @@ install -m 644 "$run/ffmpeg/notices/"* "$run/native/plugins/android/licenses/"
 install -m 644 "$root/assets/macos/ffmpeg-host-sources.txt" "$run/native/plugins/android/licenses/"
 layoutlib_design="$run/native/plugins/design-tools"
 layoutlib_lib="$layoutlib_design/resources/layoutlib/data/$layoutlib_platform/lib64"
-install -d "$layoutlib_lib" "$layoutlib_design/licenses"
+install -d "$layoutlib_lib" "$layoutlib_design/licenses" "$layoutlib_design/lib"
+install -m644 "$run/layoutlib/common/layoutlib.jar" "$layoutlib_design/lib/"
+install -m644 "$run/layoutlib/common/notices/"*.txt "$layoutlib_design/licenses/"
 install -m755 "$layoutlib/"{layoutlib_jni,libandroid_runtime}.dylib "$layoutlib_lib/"
 install -m644 "$layoutlib/"{layoutlib_jni.dylib.txt,libandroid_runtime.dylib.txt,llvm-darwin.txt,rust-standard-library.html} \
     "$layoutlib_design/licenses/"

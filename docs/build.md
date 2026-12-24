@@ -28,10 +28,17 @@ bash ci/run-debian.sh bash -ec '
     scripts/cold.sh prepare "$run"
     scripts/cold.sh preflight "$run"
     scripts/cold.sh build "$run"
-    bash scripts/package.sh studio "$run" "$archive"
+    mkdir -p "$run/layoutlib"
+    for part in common x86_64-linux-gnu; do
+        tar --zstd -xf "out/inputs/layoutlib-runtime/$part.tar.zst" -C "$run/layoutlib"
+    done
+    bash scripts/install-layoutlib.sh "$run/AOSStudio" "$run/layoutlib/common" "$run/layoutlib/native"
+    bash scripts/package.sh studio "$run" "$archive" "$run/layoutlib/native"
     mkdir -p "$run/acceptance"
     tar --zstd -xf "$archive" -C "$run/acceptance"
     scripts/cold.sh verify "$run" "$run/acceptance/AOSStudio"
+    bash scripts/verify-layoutlib.sh "$run/acceptance/AOSStudio" "$run/layoutlib/common" \
+        "$run/checkout/prebuilts/studio/sdk/linux" "$run/checkout/prebuilts/studio/layoutlib/build.prop"
 '
 ```
 
@@ -39,7 +46,9 @@ Preflight configures JBR and checks the IntelliJ action graph. The builder check
 
 The Linux GNU archive contains the IDE, bundled plugins and JBR. JBR's source archive and detached debug files are excluded, and packaged ELF binaries are stripped. The glibc JBR builds disable native debug symbols at configure time so DWARF differences cannot change the JVM build ID or the JVM copy in `java.base.jmod`. The locked IntelliJ source commit time sets the JBR source date, the branding JAR entry timestamps and the tar archive timestamps. JarJar preserves input timestamps when it renames gRPC resource entries. Archive entry order, owners and permissions are normalized. The SDK, NDK, emulator and system images are installed separately.
 
-The locked Studio Layoutlib input supplies the Bazel compile classpath and the preview support data. The Linux packages share the Java runtime and framework resources built from AOSP. Each package includes the matching Layoutlib JNI libraries for its host ABI.
+The locked Studio Layoutlib input supplies the Bazel compile classpath and preview support data. Studio fetches the preview runtime from [AOSStudio Layoutlib](https://github.com/aosstudio/layoutlib). Update the tag in `locks/layoutlib-release`, the seven SHA-256 digests in `locks/layoutlib-runtime.tsv` and the framework resource timestamp in `locks/layoutlib-source-date-epoch` together. To fetch a single Linux target, run `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py layoutlib-runtime --host x86_64-linux-gnu`.
+
+Windows ARM64 uses the shared IDE's Java runtime and the ARM64 DLLs from the Layoutlib release. Windows x64 uses Google's Layoutlib 17.0.4 JAR and DLLs from Google Maven. The input JARs are pinned in `locks/host-native.tsv`. Studio also checks the extracted DLLs and notices against `locks/windows-layoutlib.sha256`.
 
 GUI verification uses Xvfb, an empty IDE profile and the local AOSStudio SDK repository. To launch the built application outside the sandbox, run `AOSStudio/bin/aosstudio` from the product directory. Set `ANDROID_HOME` to an installed SDK. The launchers select the host-specific XML files in the SDK Nightly release. Publish the system image catalog before the SDK catalog so the add-on links resolve. To use an offline mirror, set `AOSSTUDIO_SDK_REPOSITORY` to its directory URL with a trailing slash. See [Linux user paths](paths.md) for defaults.
 
@@ -63,24 +72,15 @@ The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Li
 
 ## macOS host candidates
 
-Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. The macOS candidates reuse the IDE JARs, Android plugins, Android device binaries and the common Layoutlib Java and resources. A single Apple Silicon job builds both Darwin Layoutlib JNI libraries and provides the matching architecture to each candidate. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
+Select `aarch64-macos` or `x86_64-macos` in Build. The default remains Linux x86-64 glibc. The macOS jobs download the checksum-locked Linux shared IDE and input artifacts from the successful run recorded in `locks/macos-inputs.tsv`. The macOS candidates reuse the IDE JARs, Android plugins, Android device binaries and generated framework resources. Each candidate installs the locked Layoutlib Java runtime and matching Darwin libraries. Refresh the shared IDE when the Layoutlib framework resources change. Refresh the artifact IDs and SHA-256 digests together when updating the shared build or when GitHub expires the locked artifacts.
 
 Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. The Intel libaom build selects NASM explicitly. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
 
 Use a disk-backed checkout and GNU Make, GNU coreutils, GNU tar, Autoconf, CMake, librsvg, Ninja, NASM, pkg-config, Zstandard and Python 3.14. The GitHub CLI needs read access to the pinned Studio Actions artifacts. Use the shared input cache for the two targets, separate build directories, and the [generated splash PNGs](#startup-artwork) in `out/splash`.
 
-Prepare the Layoutlib sources in a case-sensitive, disk-backed directory. An APFS case-sensitive sparsebundle works on a standard macOS checkout. Use the macOS ARM64 JDK 25 recorded in `locks/macos-inputs.tsv`. Soong runs on ARM64 and builds one universal library pair. The script splits it into signed slices and verifies their deployment targets before assembly. The Rust host tools and both target standard libraries are pinned in `locks/layoutlib-rust-macos.tsv`.
-
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
 export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
-PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py macos out/inputs
-boot_archive=$(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $2 }' locks/macos-inputs.tsv)
-mkdir -p out/layoutlib-boot
-tar -xf "out/inputs/$boot_archive" -C out/layoutlib-boot --strip-components=1
-bash scripts/prepare-layoutlib-source.sh macos /Volumes/StudioLayoutlib/source
-bash scripts/build-macos-layoutlib.sh /Volumes/StudioLayoutlib/source \
-    out/layoutlib-boot/Contents/Home out/inputs/layoutlib-macos
 bash scripts/build-macos.sh aarch64-macos out/inputs out/macos-arm64 \
     out/dist/studio-candidate-aarch64-macos.tar.zst
 bash scripts/build-macos.sh x86_64-macos out/inputs out/macos-x86_64 \
@@ -108,31 +108,3 @@ PYTHONPATH=build-common/python out/splash-renderer/bin/python scripts/render-spl
 ```
 
 The macOS Dock icon is rendered independently from the product logo.
-
-## Local Layoutlib build
-
-The Linux x86-64 glibc Layoutlib build uses the AOSP 17 r2 sources in `locks/layoutlib-native-x86_64-linux-gnu.tsv`. Source preparation uses shallow Git fetches and retries individual transfers. On GitHub runners, native and common jobs share Git object packs in the repository's GHCR download cache when the URL, commit and path selection match. GitHub origins are fetched directly. The exporter rebuilds pack indexes and uses the locked commit to recreate the source tree on a cache hit. Soong resolves host dependencies inside a network namespace. The build checks the source input set against the full AOSP reference graph and runs a Ninja dry run before compiling either library.
-
-When updating the AOSP revision, regenerate the reference with the full manifest, the same DNG-removal patch, `aosp_arm64` / `aosp_current` / `userdebug`, and `SOONG_PARTIAL_ANALYSIS=layoutlib_jni`. Set `ALLOW_MISSING_DEPENDENCIES=false` for this reference. Hash the sorted, unique `ninja -t inputs` paths for the two installed host libraries after removing the output directories and source-root prefix. Check that the sparse build produces the same list before updating the digest lock.
-
-```sh
-bash scripts/prepare-layoutlib-source.sh native out/layoutlib/source-native
-bash ci/run-debian.sh bash scripts/build-layoutlib.sh native \
-    out/layoutlib/source-native out/layoutlib/build-native out/runs/actions/AOSStudio/jbr
-```
-
-Use the JBR from a completed Linux x86-64 glibc Studio build. The offline build mounts it at Soong's standard Linux JDK 25 path so that sandboxed Java tools receive their runtime dependencies. The native qualification used 18 GiB for the exported sources and 5.1 GiB for the native build directory. The two stripped libraries are written to `out/layoutlib/build-native/native/`.
-
-The host-independent Java and resource build uses the additional source selections in `locks/layoutlib-common-source.tsv`. Its input check also covers the public, system, and module-library API compatibility targets that generate the framework stubs. Prepare the published Kotlin 2.2.0 and Accessibility Test Framework (ATF) 4.1.1 dependencies and the pinned AOSStudio Lint binaries before starting the offline build.
-
-```sh
-bash scripts/prepare-layoutlib-source.sh common out/layoutlib/source-common
-PYTHONPATH=build-common/python PYTHONDONTWRITEBYTECODE=1 \
-    python3 scripts/prepare-layoutlib-java.py out/layoutlib/source-common out/layoutlib/inputs
-bash ci/run-debian.sh bash scripts/build-layoutlib.sh common \
-    out/layoutlib/source-common out/layoutlib/build-common out/runs/actions/AOSStudio/jbr
-bash scripts/install-layoutlib.sh out/runs/actions/AOSStudio \
-    out/layoutlib/build-common/common out/layoutlib/build-native/native
-```
-
-The ATF host JAR includes `BuildCompat` from its AndroidX Core dependency. The validator uses the public `View` hierarchy builder. The combined `View` and `AccessibilityNodeInfo` hierarchy is unavailable with this release. Packaging preserves the locked upstream Layoutlib notice and adds the source notices for Conscrypt, Cronet, Perfetto, public ATF, and the framework resource JAR. When updating the source locks, compare the shipped Layoutlib dependency notices with the upstream notice again. The component archives and framework resource JAR use `locks/layoutlib-source-date-epoch`, the commit time of the pinned AOSP Layoutlib source. Build Layoutlib packages the component handoffs in the same Debian container as compilation.
