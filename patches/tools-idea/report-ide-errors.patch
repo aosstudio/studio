@@ -1,0 +1,74 @@
+Open an editable GitHub issue without sending exception messages, stack traces or attachments.
+Android Studio disables the platform reporter in https://issuetracker.google.com/issues/282808067
+Related upstream reporting UI: https://youtrack.jetbrains.com/issue/IJPL-243448
+
+--- a/platform/platform-impl/resources/messages/DiagnosticBundle.properties
++++ b/platform/platform-impl/resources/messages/DiagnosticBundle.properties
+@@ -3,7 +3,7 @@
+ notification.group.error.report=Internal error report submitted
+
+-error.notification.tooltip=<html><body>IDE Internal Error Occurred<br>See Details and Submit Report</body></html>
++error.notification.tooltip=<html><body>IDE Internal Error Occurred<br>See Error Details</body></html>
+ error.new.notification.title=IDE error occurred
+-error.new.notification.link=See details and submit report
++error.new.notification.link=See error details
+
+ error.list.title=IDE Internal Errors
+--- a/platform/platform-impl/src/com/intellij/diagnostic/IdeErrorsDialog.kt
++++ b/platform/platform-impl/src/com/intellij/diagnostic/IdeErrorsDialog.kt
+@@ -250,5 +250,5 @@
+   private fun enableOkButtonIfReady() {
+     val cluster = selectedCluster()
+-    isOKActionEnabled = cluster != null && cluster.canSubmit && !cluster.detailsText.isNullOrBlank() && myUpdateControlsJob.isCompleted
++    isOKActionEnabled = cluster != null && !cluster.detailsText.isNullOrBlank() && myUpdateControlsJob.isCompleted
+   }
+
+@@ -316,7 +316,5 @@
+       DiagnosticBundle.message("error.dialog.notice.label"),
+       DiagnosticBundle.message("error.dialog.notice.label.expanded"))
+-    val commentPanel = JPanel(BorderLayout())
+-    commentPanel.border = JBUI.Borders.emptyTop(5)
+-    commentPanel.add(scrollPane(myCommentArea, 0, 0), BorderLayout.CENTER)
++    val commentPanel = JBLabel("Review the draft on GitHub before posting. Stack traces and attachments stay local.")
+     val attachmentsPanel = JBSplitter(false, 0.2f).apply {
+       firstComponent = scrollPane(myAttachmentList, 100, 350)
+@@ -350,11 +348,16 @@
+
+   override fun createActions(): Array<Action> {
+-    val lastActionName = PropertiesComponent.getInstance().getValue(LAST_OK_ACTION)
+-    val lastAction = ReportAction.findOrDefault(lastActionName)
+-    val additionalActions = ReportAction.entries.asSequence()
+-      .filter { it != lastAction }
+-      .map { action: ReportAction -> action.getAction(this) }
+-      .toList()
+-    myOKAction = CompositeAction(lastAction.getAction(this), additionalActions)
++    myOKAction = object : AbstractAction("Open GitHub Issue…") {
++      init { isEnabled = false }
++
++      override fun actionPerformed(e: ActionEvent) {
++        val error = selectedMessage()?.throwable ?: return
++        val version = com.intellij.openapi.application.ApplicationInfo.getInstance().fullVersion
++        val body = "Steps to reproduce:\n\nExpected result:\n\nActual result:\n${error.javaClass.name}\n\n" +
++                   "AOSStudio $version, ${System.getProperty("os.name")} ${System.getProperty("os.arch")}"
++        val encoded = java.net.URLEncoder.encode(body, Charsets.UTF_8)
++        com.intellij.ide.BrowserUtil.browse("https://github.com/aosstudio/studio/issues/new?body=$encoded", myProject)
++      }
++    }
+     val clearErrorsAction = if (!hideClearButton) ClearErrorsAction() else null
+     return if (OS.CURRENT == OS.Windows) {
+@@ -428,7 +431,5 @@
+
+       withContext(Dispatchers.EDT) {
+-        isOKActionEnabled = cluster != null && cluster.canSubmit
+-        setDefaultReportActionText(submitter?.reportActionText ?: DiagnosticBundle.message("error.report.impossible.action"))
+-        setDefaultReportActionTooltip(if (submitter != null) null else DiagnosticBundle.message("error.report.impossible.tooltip"))
++        isOKActionEnabled = cluster != null
+         myLoadingDecorator.stopLoading()
+       }
+@@ -587,5 +588,5 @@
+         if (canReport) null else Predicate<JBTextArea> { false }
+       )
+-      myAttachmentList.setEditable(canReport)
++      myAttachmentList.setEditable(false)
+     }
+   }
