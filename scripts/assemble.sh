@@ -83,6 +83,12 @@ sed '1s/width="128" height="128"/width="16" height="16"/' \
     files=("$descriptor" artwork/aosstudio.svg artwork/aosstudio-small.svg)
     touch -d "@$epoch" -- "${files[@]}"
     TZ=UTC zip -Xq "$app/lib/resources.jar" "${files[@]}"
+    wizard_icon=studio/illustrations/common/product-icon.svg
+    mkdir -p "${wizard_icon%/*}"
+    sed '1s/width="128" height="128"/width="64" height="64"/' artwork/aosstudio.svg > "$wizard_icon"
+    touch -d "@$epoch" "$wizard_icon"
+    chmod u+w "$app/plugins/android/lib/artwork.jar"
+    TZ=UTC zip -Xq "$app/plugins/android/lib/artwork.jar" "$wizard_icon"
 )
 bash "$root/scripts/install-splash.sh" "$app/lib/resources.jar"
 install -m644 "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
