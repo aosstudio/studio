@@ -119,6 +119,36 @@ def fetch_host_native_inputs(
     return paths
 
 
+def fetch_layoutlib_runtime(inputs: Path, host: str) -> list[str]:
+    components: tuple[str, ...]
+    if host == "x86_64-windows":
+        # The Windows x64 Maven runtime is locked in host-native.tsv.
+        return []
+    if host == "aarch64-windows":
+        components = (host,)
+    elif host in ("aarch64-macos", "x86_64-macos"):
+        components = ("common", "macos")
+    elif re.fullmatch(r"(aarch64|x86_64)-linux-(gnu|musl)", host):
+        components = ("common", host)
+    else:
+        raise ValueError(f"Unsupported Layoutlib host: {host}")
+
+    tag = (ROOT / "locks/layoutlib-release").read_text().strip()
+    base = release_base("layoutlib", tag)
+    version = tag[1:].rsplit("-", 1)[0]
+    locks = dict(
+        line.split()
+        for line in (ROOT / "locks/layoutlib-runtime.tsv").read_text().splitlines()
+    )
+    paths = []
+    for component in components:
+        name = f"aosstudio-layoutlib-{version}-{component}.tar.zst"
+        path = f"layoutlib-runtime/{component}.tar.zst"
+        fetch_verified(inputs / path, f"{base}/{name}", locks[component])
+        paths.append(path)
+    return paths
+
+
 def fetch_macos_inputs(inputs: Path) -> list[str]:
     paths: list[str] = []
     for line in (ROOT / "locks/macos-inputs.tsv").read_text().splitlines():
@@ -159,14 +189,25 @@ def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
         "group",
-        choices=(*GROUPS, "host-native", "host-sdk", "cidr", "macos", "windows", "all"),
+        choices=(
+            *GROUPS,
+            "layoutlib-runtime",
+            "host-native",
+            "host-sdk",
+            "cidr",
+            "macos",
+            "windows",
+            "all",
+        ),
     )
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
-    parser.add_argument("--host", help="Host triplet for the verification SDK or CIDR")
+    parser.add_argument(
+        "--host", help="Host triplet for the verification SDK, Layoutlib or CIDR"
+    )
     args = parser.parse_args()
-    if args.host and args.group not in ("host-sdk", "cidr"):
-        parser.error("--host is only used with host-sdk or cidr")
+    if args.host and args.group not in ("host-sdk", "layoutlib-runtime", "cidr"):
+        parser.error("--host is only used with host-sdk, layoutlib-runtime or cidr")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
     if sys.platform.startswith("linux"):
@@ -197,6 +238,10 @@ def main() -> None:
         )
     elif args.group == "macos":
         paths = fetch_macos_inputs(inputs)
+    elif args.group == "layoutlib-runtime":
+        if not args.host:
+            parser.error("layoutlib-runtime requires a --host triplet")
+        paths = fetch_layoutlib_runtime(inputs, args.host)
     elif args.group == "host-sdk":
         if not args.host or not re.fullmatch(
             r"(aarch64|x86_64)-(linux-(gnu|musl)|macos)", args.host
@@ -218,6 +263,8 @@ def main() -> None:
         paths = [path for group in groups for path in fetch_group(group, inputs, locks)]
         if "bootstrap" in groups:
             paths.extend(studio_sdk.fetch(inputs, "x86_64-linux-gnu"))
+        if args.group == "all":
+            paths.extend(fetch_layoutlib_runtime(inputs, "x86_64-linux-gnu"))
     if args.group in ("cidr", "all"):
         bases = {}
         for line in (ROOT / "locks/cidr-releases.tsv").read_text().splitlines():

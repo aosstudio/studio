@@ -1,5 +1,0 @@
-prebuilts/build-tools	platform/prebuilts/build-tools	e140418eb4753f83275e36ab4490d4724dea3e0e	. :(exclude)linux-x86 :(exclude)linux-arm64 :(exclude)linux_musl-x86 :(exclude)path/linux-x86
-prebuilts/clang/host/darwin-x86	platform/prebuilts/clang/host/darwin-x86	3af6ad744a6148e5253ddac9653141e56e7f0f11	Android.bp clang-r596125
-prebuilts/go/darwin-x86	platform/prebuilts/go/darwin-x86	fa44cbc46c988dd13eab5988feb1fe4ef97d36f4
-prebuilts/clang/host/linux-x86	platform/prebuilts/clang/host/linux-x86	f2a51799ed27862d57ebe4e6411f4d6b41f89dd7	Android.bp soong clang-r596125/lib/clang/22/include :(glob)clang-r596125/lib/clang/22/lib/linux/*.map.txt
-prebuilts/rust-toolchain/darwin	platform/prebuilts/rust-toolchain/darwin	6dfe3bcca900ca64565cfe7aaca353fa7f89158b	Android.bp

@@ -67,7 +67,6 @@ jobs:
       input_groups: ${{ steps.select.outputs.input_groups }}
       macos_hosts: ${{ steps.select.outputs.macos_hosts }}
       windows_hosts: ${{ steps.select.outputs.windows_hosts }}
-      windows_arm64: ${{ steps.select.outputs.windows_arm64 }}
     steps:
       - name: Select build targets
         id: select
@@ -103,7 +102,6 @@ jobs:
           }
           JSON
           )
-          windows_arm64=$(jq -r '.all == true or .["aarch64-windows"] == true' <<< "$DISPATCH_INPUTS")
           groups=()
           if [[ "$CACHE_ONLY" == true || "$build_gnu" == true || "$host_variants" != '[]' || "$windows_hosts" != '[]' ]]; then
             groups=(source bootstrap layoutlib registries maven toolchains workspace overrides)
@@ -117,8 +115,8 @@ jobs:
             printf '%s\n' '::error::Select at least one Studio build target'
             exit 1
           fi
-          printf 'build_gnu=%s\nhost_variants=%s\nmacos_hosts=%s\nwindows_hosts=%s\nwindows_arm64=%s\ninput_groups=%s\n' \
-            "$build_gnu" "$host_variants" "$macos_hosts" "$windows_hosts" "$windows_arm64" \
+          printf 'build_gnu=%s\nhost_variants=%s\nmacos_hosts=%s\nwindows_hosts=%s\ninput_groups=%s\n' \
+            "$build_gnu" "$host_variants" "$macos_hosts" "$windows_hosts" \
             "$(jq -cn '$ARGS.positional' --args "${groups[@]}")" >> "$GITHUB_OUTPUT"
 
   inputs:
@@ -269,20 +267,6 @@ jobs:
       disk_swap_gib: ${{ inputs.intellij_swap_gib }}
       zram_gib: ${{ inputs.intellij_zram_gib }}
 
-  layoutlib:
-    needs: jbr
-    strategy:
-      fail-fast: false
-      matrix:
-        component: [common, native]
-    uses: ./.github/workflows/build-layoutlib.yml
-    permissions:
-      contents: write # Required to read the branch draft release.
-      packages: write
-    with:
-      component: ${{ matrix.component }}
-      main_cache: ${{ needs.jbr.outputs.main_cache }}
-
   native-host:
     needs: [jbr, intellij]
     uses: ./.github/workflows/build-stage.yml
@@ -290,32 +274,6 @@ jobs:
       contents: write # Required to read the branch draft release.
     with:
       stage: native-host
-      main_cache: ${{ needs.jbr.outputs.main_cache }}
-
-  layoutlib-windows:
-    needs: [plan, jbr]
-    if: needs.plan.outputs.windows_arm64 == 'true'
-    uses: ./.github/workflows/build-layoutlib.yml
-    permissions:
-      contents: write # Required to read the branch draft release.
-      packages: write
-    with:
-      component: windows-arm64
-      main_cache: ${{ needs.jbr.outputs.main_cache }}
-
-  layoutlib-linux-variants:
-    needs: [plan, jbr]
-    if: needs.plan.outputs.host_variants != '[]' && !inputs.cache_only
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.host_variants) }}
-    uses: ./.github/workflows/build-layoutlib.yml
-    permissions:
-      contents: write # Required to read the branch draft release.
-      packages: write
-    with:
-      component: ${{ matrix.host }}
       main_cache: ${{ needs.jbr.outputs.main_cache }}
 
   native:
@@ -333,7 +291,7 @@ jobs:
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: [plan, jbr, native, layoutlib, splash]
+    needs: [plan, jbr, native, splash]
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
@@ -345,7 +303,7 @@ jobs:
 
   studio-host-variants:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, studio, layoutlib-linux-variants]
+    needs: [plan, studio]
     if: ${{ !cancelled() && needs.studio.result == 'success' && needs.plan.outputs.host_variants != '[]' }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -369,7 +327,7 @@ jobs:
       - name: Download the shared IDE and host build inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-*.tar,studio-inputs-layoutlib.tar,studio-layoutlib-common.tar.zst,studio-layoutlib-native-${{ matrix.host }}.tar.zst}'
+          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-*.tar,studio-inputs-layoutlib.tar}'
           path: out/incoming
           merge-multiple: true
 
@@ -383,12 +341,13 @@ jobs:
           tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
           rm -- out/incoming/studio-inputs-{source,host-native,host-maven}.tar
           layoutlib=out/runs/actions/layoutlib
-          for part in common "native-$HOST_TRIPLET"; do
-            tar --zstd -xf "out/incoming/studio-layoutlib-$part.tar.zst" -C "$layoutlib"
+          python scripts/fetch-inputs.py layoutlib-runtime --host "$HOST_TRIPLET"
+          for part in common "$HOST_TRIPLET"; do
+            tar --zstd -xf "out/inputs/layoutlib-runtime/$part.tar.zst" -C "$layoutlib"
           done
           tar -xOf out/incoming/studio-inputs-layoutlib.tar layoutlib/layoutlib-java-resources.tar.gz |
             tar -xzOf - build.prop > "$layoutlib/build.prop"
-          rm -- out/incoming/studio-{inputs-layoutlib.tar,layoutlib-common.tar.zst,"layoutlib-native-$HOST_TRIPLET.tar.zst"}
+          rm -- out/incoming/studio-inputs-layoutlib.tar
           python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
           python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
 
@@ -445,7 +404,7 @@ jobs:
 
   studio-windows:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, studio, layoutlib-windows]
+    needs: [plan, studio]
     if: ${{ !cancelled() && needs.studio.result == 'success' && needs.plan.outputs.windows_hosts != '[]' }}
     runs-on: ${{ matrix.runner }}
     permissions:
@@ -482,7 +441,7 @@ jobs:
       - name: Download the shared IDE and verified host inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-maven.tar,studio-inputs-windows.tar,studio-layoutlib-windows-arm64.tar.zst}'
+          pattern: '{studio-shared.tar.zst,studio-inputs-source.tar,studio-inputs-host-maven.tar,studio-inputs-windows.tar}'
           path: out/incoming
           merge-multiple: true
 
@@ -496,7 +455,8 @@ jobs:
           python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
           tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
           if [[ "$HOST_TRIPLET" == aarch64-windows ]]; then
-            tar --zstd -xf out/incoming/studio-layoutlib-windows-arm64.tar.zst -C out/inputs
+            python scripts/fetch-inputs.py layoutlib-runtime --host "$HOST_TRIPLET"
+            tar --zstd -xf out/inputs/layoutlib-runtime/aarch64-windows.tar.zst -C out/inputs
           fi
           rm -- out/incoming/studio-inputs-*.tar
 
@@ -535,69 +495,9 @@ jobs:
             out/windows.log
             out/acceptance/runtimes.*/hs_err_pid*.log
 
-  layoutlib-macos:
-    name: Build Layoutlib for macOS
-    needs: plan
-    if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
-    runs-on: xcode-27
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      PYTHONPATH: build-common/python
-      PYTHONDONTWRITEBYTECODE: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: true
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-
-      - name: Prepare the Layoutlib build tools and JDK
-        run: |
-          brew install coreutils gnu-tar zstd
-          mkdir -p out/inputs out/layoutlib-boot
-          read -r digest archive url < <(awk -F '\t' '$2 ~ /^OpenJDK25U-jdk_/ { print $1, $2, $3 }' locks/macos-inputs.tsv)
-          python -c 'import sys; from pathlib import Path; from build_common.fetch import fetch_verified; fetch_verified(Path(sys.argv[1]), sys.argv[2], sys.argv[3])' \
-            "out/inputs/$archive" "$url" "$digest"
-          tar -xf "out/inputs/$archive" -C out/layoutlib-boot --strip-components=1
-
-      - name: Build universal Darwin Layoutlib and split the two architectures
-        shell: bash
-        run: |
-          mkdir -p out/layoutlib-volume out/layoutlib-macos
-          volume="$PWD/out/layoutlib-volume"
-          hdiutil create -size 32g -fs 'Case-sensitive APFS' -type SPARSEBUNDLE \
-            -volname StudioLayoutlib out/layoutlib.sparsebundle
-          hdiutil attach -nobrowse -mountpoint "$volume" out/layoutlib.sparsebundle
-          trap 'hdiutil detach "$volume"' EXIT
-          PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
-          export PATH
-          PYTHON=python bash scripts/prepare-layoutlib-source.sh macos "$volume/source" 2>&1 |
-            tee out/layoutlib-macos/prepare.log
-          BUILD_JOBS=$(sysctl -n hw.logicalcpu) bash scripts/build-macos-layoutlib.sh \
-            "$volume/source" "$PWD/out/layoutlib-boot/Contents/Home" "$PWD/out/layoutlib-macos" 2>&1 |
-            tee out/layoutlib-macos/build.log
-          bash scripts/package.sh layoutlib-macos out/layoutlib-macos out/studio-layoutlib-macos.tar.zst
-
-      - name: Upload both macOS Layoutlib runtimes
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: out/studio-layoutlib-macos.tar.zst
-          archive: false
-          if-no-files-found: error
-
-      - name: Upload macOS Layoutlib build logs
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: studio-layoutlib-macos-logs
-          path: out/layoutlib-macos/*.log
-
   studio-macos:
     name: Assemble Studio candidate for ${{ matrix.host }}
-    needs: [plan, splash, layoutlib-macos]
+    needs: [plan, splash]
     if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
     runs-on: xcode-27
     permissions:
@@ -632,12 +532,6 @@ jobs:
           name: studio-splash
           path: out/splash
 
-      - name: Download the source-built macOS Layoutlib runtime
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: studio-layoutlib-macos.tar.zst
-          path: out/incoming
-
       - name: Prepare native build tools
         run: |
           brew install autoconf cmake gnu-tar librsvg make nasm ninja pkgconf zstd
@@ -648,8 +542,6 @@ jobs:
 
       - name: Build the macOS candidate from the shared Linux IDE
         run: |
-          mkdir -p out/inputs/layoutlib-macos
-          tar -xf out/incoming/studio-layoutlib-macos.tar.zst -C out/inputs/layoutlib-macos -- "$HOST_TRIPLET"
           BUILD_JOBS=$(sysctl -n hw.logicalcpu) PYTHON=python bash scripts/build-macos.sh \
             "$HOST_TRIPLET" out/inputs out/macos "out/dist/studio-candidate-$HOST_TRIPLET.tar.zst"
 

@@ -12,7 +12,6 @@ data="$design/resources/layoutlib/data"
 read -r epoch < "$root/locks/layoutlib-source-date-epoch"
 [[ $epoch =~ ^[0-9]+$ ]]
 test -d "$data"
-test -s "$design/licenses/layoutlib.jar.txt"
 work=$(mktemp -d "$(dirname -- "$app")/.layoutlib.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work"/{resources,jar,home}
@@ -30,7 +29,7 @@ find "$work/jar" -type f -exec touch -d "@$epoch" {} +
 )
 install -m644 "$common/layoutlib.jar" "$design/lib/layoutlib.jar"
 install -m644 "$work/framework_res.jar" "$data/framework_res.jar"
-install -m644 "$common/notices/"{layoutlib-conscrypt,layoutlib-cronet,layoutlib-perfetto,accessibility-test-framework,framework_res.jar}.txt "$design/licenses/"
+install -m644 "$common/notices/"*.txt "$design/licenses/"
 
 install -d "$data/linux/lib64"
 install -m755 "$native/"{layoutlib_jni.so,libandroid_runtime.so} "$data/linux/lib64/"

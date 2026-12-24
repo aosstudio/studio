@@ -1,3 +1,2 @@
 x86_64-windows	89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158	https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip
 aarch64-windows	cd0f47fbc4ce22b9b584fc57e0b9a0107fca4230c462c26302415834fa880d0a	https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-aarch64.zip
-layoutlib-windows-arm64	a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b	https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz
