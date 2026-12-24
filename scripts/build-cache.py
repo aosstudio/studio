@@ -1,4 +1,4 @@
-"""Use a branch draft to cache the Studio host build outputs."""
+"""Cache Studio prerequisites and native Bazel actions in a branch draft."""
 
 from argparse import ArgumentParser
 import json
@@ -6,6 +6,16 @@ import os
 from pathlib import Path
 
 from build_common.release_cache import Receipt, ReleaseCache
+
+ARCHIVES = {
+    "jbr": "studio-jbr-x86_64-linux-gnu.tar.zst",
+    "intellij": "studio-intellij-x86_64-linux-gnu.tar.zst",
+    "native-host": "studio-native-host.tar.zst",
+    **{
+        f"android-native-{abi}": f"studio-android-native-{abi}.tar.zst"
+        for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+    },
+}
 
 
 def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
@@ -17,10 +27,8 @@ def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
         return {}
     assets = cache.assets(release)
     receipts: dict[str, Receipt] = {}
-    for component in ("jbr", "intellij"):
-        receipt = cache.lookup(
-            release, f"studio-{component}-x86_64-linux-gnu.tar.zst", assets=assets
-        )
+    for component, name in ARCHIVES.items():
+        receipt = cache.lookup(release, name, assets=assets)
         if receipt is not None:
             receipts[component] = receipt
     return receipts
@@ -29,8 +37,7 @@ def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("lookup", "fetch", "store"))
-    parser.add_argument("component", choices=("jbr", "intellij"))
-    parser.add_argument("archive", nargs="?", type=Path)
+    parser.add_argument("component", choices=ARCHIVES)
     args = parser.parse_args()
 
     ref = os.environ["GITHUB_REF"]
@@ -39,19 +46,17 @@ def main() -> None:
     branch = ref.removeprefix("refs/heads/")
     repo = os.environ["GITHUB_REPOSITORY"]
     cache = ReleaseCache(repo, branch, project="Studio")
-    name = f"studio-{args.component}-x86_64-linux-gnu.tar.zst"
-    archive: Path | None = args.archive
-    if args.action != "lookup" and archive is None:
-        parser.error("fetch and store require an archive path")
+    name = ARCHIVES[args.component]
+    archive = Path("out/dist") / name
 
+    manual_build = (
+        os.environ.get("GITHUB_ACTIONS") == "true"
+        and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    )
     if args.action == "store":
-        if (
-            os.environ.get("GITHUB_ACTIONS") != "true"
-            or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
-        ):
+        if not manual_build:
             raise ValueError("The manual GitHub build stores Studio cache artifacts")
-        assert archive is not None
-        if archive.name != name or archive.stat().st_size == 0:
+        if archive.stat().st_size == 0:
             raise ValueError(f"Expected a nonempty {name}")
         cache.store(cache.ensure(), name, archive)
         return
@@ -68,8 +73,17 @@ def main() -> None:
     if receipt is None and (receipt := fallback.get(args.component)):
         draft = "main"
     if args.action == "lookup":
+        # Create a missing branch draft once, before parallel ABI jobs can write.
+        if (
+            manual_build
+            and select_main
+            and release is None
+            and len(fallback) < len(ARCHIVES)
+        ):
+            cache.ensure()
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
             print(f"hit={'true' if receipt else 'false'}", file=output)
+            print(f"archive={archive}", file=output)
             if select_main:
                 print(
                     f"main_cache={json.dumps(fallback, separators=(',', ':'))}",
@@ -82,7 +96,6 @@ def main() -> None:
     elif receipt is None:
         raise ValueError(f"Missing cache asset {name}")
     else:
-        assert archive is not None
         cache.fetch(receipt, archive)
 
 
