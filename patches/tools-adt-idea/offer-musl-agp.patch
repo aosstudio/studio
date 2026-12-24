@@ -1,0 +1,55 @@
+Offer the matching SDK plugin after Gradle reports its version on musl.
+Related upstream AAPT2 host support: https://issuetracker.google.com/issues/227219818
+
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/setup/post/RecordAgpVersionSyncListener.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/setup/post/RecordAgpVersionSyncListener.kt
+@@ -18,13 +18,48 @@
+ import com.android.tools.idea.gradle.project.facet.gradle.GradleFacet
+ import com.android.tools.idea.gradle.project.sync.GradleSyncListenerWithRoot
++import com.android.tools.idea.sdk.IdeSdks
++import com.android.tools.idea.sdk.wizard.SdkQuickfixUtils
+ import com.intellij.facet.ProjectFacetManager
++import com.intellij.notification.NotificationAction
++import com.intellij.notification.NotificationGroupManager
++import com.intellij.notification.NotificationType
++import com.intellij.openapi.application.ApplicationManager
+ import com.intellij.openapi.project.Project
++import com.intellij.openapi.util.SystemInfo
++import java.io.File
++import java.util.concurrent.ConcurrentHashMap
+ import org.jetbrains.annotations.SystemIndependent
+
+ class RecordAgpVersionSyncListener : GradleSyncListenerWithRoot {
++  private val checked = ConcurrentHashMap.newKeySet<String>()
++
+   override fun syncSucceeded(project: Project, rootProjectPath: @SystemIndependent String) {
+-    ProjectFacetManager.getInstance(project).getFacets(GradleFacet.getFacetTypeId()).forEach { facet ->
++    val facets = ProjectFacetManager.getInstance(project).getFacets(GradleFacet.getFacetTypeId())
++    facets.forEach { facet ->
+       facet.configuration.let { it.LAST_SUCCESSFUL_SYNC_AGP_VERSION = it.LAST_KNOWN_AGP_VERSION }
+     }
++
++    if (!SystemInfo.isLinux) return
++    val sdk = IdeSdks.getInstance().androidSdkPath ?: return
++    val versions = facets.mapNotNull { it.configuration.LAST_SUCCESSFUL_SYNC_AGP_VERSION }.filter { checked.add(it) }
++    if (versions.isEmpty()) return
++    ApplicationManager.getApplication().executeOnPooledThread {
++      val release = File(System.getProperty("java.home"), "release")
++      if (!release.isFile || "LIBC=\"musl\"" !in release.readLines()) return@executeOnPooledThread
++      for (version in versions) {
++        val path = "agp;$version"
++        if (project.isDisposed || sdk.resolve("agp/$version/maven").isDirectory) continue
++        if (!SdkQuickfixUtils.checkPathIsAvailableForDownload(path) || project.isDisposed) continue
++        NotificationGroupManager.getInstance().getNotificationGroup("Android SDK Setup Issues")
++          .createNotification(
++            "Google Maven's AAPT2 requires glibc. Install AOSStudio AGP $version to use the SDK's AAPT2 on musl.",
++            NotificationType.WARNING,
++          )
++          .addAction(NotificationAction.createSimpleExpiring("Install AGP $version") {
++            SdkQuickfixUtils.createDialogForPaths(project, listOf(path))?.showAndGet()
++          })
++          .notify(project)
++      }
++    }
+   }
+ }
