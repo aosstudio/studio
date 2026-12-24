@@ -1,0 +1,40 @@
+--- a/platform/lang-impl/src/com/intellij/openapi/projectRoots/impl/JavaHomeFinder.java
++++ b/platform/lang-impl/src/com/intellij/openapi/projectRoots/impl/JavaHomeFinder.java
+@@ -143,7 +143,7 @@
+   private static JavaHomeFinderBasic getFinder(@NotNull EelDescriptor descriptor, boolean forceEmbeddedJava) {
+     if (!isDetectorEnabled(forceEmbeddedJava)) return null;
+
+-    return getFinder(descriptor).checkEmbeddedJava(forceEmbeddedJava);
++    return getFinder(descriptor).checkEmbeddedJava(forceEmbeddedJava || descriptor == LocalEelDescriptor.INSTANCE);
+   }
+
+   public static @NotNull JavaHomeFinderBasic getFinder(@Nullable Project project) {
+--- a/platform/lang-impl/src/com/intellij/openapi/projectRoots/impl/jdkDownloader/JdkAuto.kt
++++ b/platform/lang-impl/src/com/intellij/openapi/projectRoots/impl/jdkDownloader/JdkAuto.kt
+@@ -35,6 +35,7 @@
+ import com.intellij.openapi.roots.ui.configuration.UnknownSdkResolver.UnknownSdkLookup
+ import com.intellij.openapi.roots.ui.configuration.projectRoot.SdkDownloadTask
+ import com.intellij.openapi.util.NlsSafe
++import com.intellij.openapi.util.SystemInfo
+ import com.intellij.openapi.util.registry.Registry
+ import com.intellij.openapi.vfs.JarFileSystem
+ import com.intellij.openapi.vfs.VirtualFile
+@@ -54,6 +55,7 @@
+ import org.jetbrains.jps.model.java.JdkVersionDetector
+ import java.nio.file.Path
+ import kotlin.io.path.isDirectory
++import kotlin.io.path.readLines
+
+ internal class JdkAutoHint : BaseState() {
+   val name by string()
+@@ -148,6 +150,10 @@
+         indicator.pushState()
+         indicator.text = ProjectBundle.message("progress.text.downloading.jdk.list")
+         try {
++          // The Linux packages in the JDK feed target glibc.
++          if (projectEelDescriptor == LocalEelDescriptor && SystemInfo.isLinux &&
++              "LIBC=\"musl\"" in Path.of(System.getProperty("java.home"), "release").readLines()) return@suspendingLazy emptyList()
++
+           val jdkPredicate = JdkPredicate.forEel(eel.getValue())
+           JdkListDownloader.getInstance().downloadModelForJdkInstaller(indicator, jdkPredicate)
+         }
