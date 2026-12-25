@@ -1,4 +1,4 @@
-"""Cache Studio prerequisites and native Bazel actions in a branch draft."""
+"""Cache Studio prerequisites and Bazel actions in a branch draft."""
 
 from argparse import ArgumentParser
 import json
@@ -11,6 +11,7 @@ ARCHIVES = {
     "jbr": "studio-jbr-x86_64-linux-gnu.tar.zst",
     "intellij": "studio-intellij-x86_64-linux-gnu.tar.zst",
     "native-host": "studio-native-host.tar.zst",
+    "android-plugins": "studio-android-plugins.tar.zst",
     **{
         f"android-native-{abi}": f"studio-android-native-{abi}.tar.zst"
         for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")

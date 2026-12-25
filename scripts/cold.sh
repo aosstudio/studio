@@ -340,7 +340,8 @@ build_studio() {
     preflight_adt
     local -a cache_options=()
     if [[ -d $native_cache ]]; then
-        cache_options=(--disk_cache="$native_cache")
+        # Repack ZIPs locally instead of transferring another copy of the plugin bundle.
+        cache_options=(--disk_cache="$native_cache" '--modify_execution_info=^zipper$=+no-cache')
     fi
     bazel adt "$adt_output" build --jobs="$jobs" "${cache_options[@]}" "$adt_target" \
         2>&1 | tee "$run/logs/adt-build.log"

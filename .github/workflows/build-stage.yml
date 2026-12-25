@@ -175,14 +175,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/build-cache.py store "$CACHE_COMPONENT"
 
-      - name: Download the Android native caches
+      - name: Check the Android plugin cache
+        id: plugins
         if: inputs.stage == 'studio'
         env:
           GH_TOKEN: ${{ github.token }}
+        run: python scripts/build-cache.py lookup android-plugins
+
+      - name: Restore the Android native and plugin caches
+        if: inputs.stage == 'studio'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
-            python scripts/build-cache.py fetch "android-native-$abi"
+          components=(android-native-{x86,x86_64,armeabi-v7a,arm64-v8a})
+          if [[ "${{ steps.plugins.outputs.hit }}" == true ]]; then
+            components+=(android-plugins)
+          fi
+          for component in "${components[@]}"; do
+            python scripts/build-cache.py fetch "$component"
+            archive="out/dist/studio-$component.tar.zst"
+            tar --zstd --skip-old-files -xf "$archive" -C "$BUILD_RUN"
+            rm -- "$archive"
           done
+          if [[ "${{ steps.plugins.outputs.hit }}" != true ]]; then
+            cd "$BUILD_RUN"
+            find native-cache -type f -print0 | LC_ALL=C sort -z > native-files
+          fi
 
       - name: Download the generated splash PNGs
         if: inputs.stage == 'studio'
@@ -200,10 +219,6 @@ jobs:
           python scripts/fetch-inputs.py cidr --host x86_64-linux-gnu
           python scripts/fetch-inputs.py layoutlib-runtime --host x86_64-linux-gnu
           bash ci/run-debian.sh bash -ec '
-            for abi in x86 x86_64 armeabi-v7a arm64-v8a; do
-              tar --zstd --skip-old-files -xf "out/dist/studio-android-native-$abi.tar.zst" -C "$1"
-              rm -- "out/dist/studio-android-native-$abi.tar.zst"
-            done
             scripts/cold.sh studio "$1"
             mkdir -p "$1/layoutlib"
             for part in common x86_64-linux-gnu; do
@@ -235,6 +250,21 @@ jobs:
           archive: false
           if-no-files-found: error
           overwrite: true
+
+      - name: Save new Android plugin actions in the branch draft
+        if: inputs.stage == 'studio' && steps.plugins.outputs.hit != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Native inputs are already in the four ABI archives. Bazel updates their timestamps on reads.
+          (
+            cd "$BUILD_RUN"
+            export LC_ALL=C
+            find native-cache -type f -print0 | sort -z | comm -z -13 native-files - |
+              tar --null -T - -cf -
+          ) | zstd -T2 -o "${{ steps.plugins.outputs.archive }}"
+          python scripts/build-cache.py store android-plugins
 
       - name: Verify the extracted package in Xvfb
         if: inputs.stage == 'studio' && inputs.package_gnu
