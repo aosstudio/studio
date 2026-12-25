@@ -236,14 +236,15 @@ jobs:
           python -m pip install --only-binary=:all: --require-hashes -r /dev/stdin \
             <<< 'Pillow==13.0.0 --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d'
 
-      - name: Render the verified splash inputs
+      - name: Render the splash screens and Windows icon
         run: python scripts/render-splash.py out/inputs/splash out/splash
 
-      - name: Upload the generated splash PNGs
+      - name: Upload the generated artwork
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: studio-splash
           path: |
+            out/splash/aosstudio.ico
             out/splash/splash.png
             out/splash/splash@2x.png
           if-no-files-found: error
@@ -439,6 +440,12 @@ jobs:
       - name: Prepare the native Windows toolchain
         shell: pwsh
         run: ./ci/windows-env.ps1
+
+      - name: Download the generated Windows icon
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-splash
+          path: out/splash
 
       - name: Download the shared IDE and verified host inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

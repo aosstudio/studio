@@ -20,6 +20,20 @@ for binary in "$java" "$app/bin/aosstudio.exe" "$app/bin/fsnotifier.exe" \
     "$design/layoutlib_jni.dll" "$design/libandroid_runtime.dll"; do
     llvm-readobj --file-headers "$binary" | grep -F "Machine: IMAGE_FILE_MACHINE_$machine"
 done
+# JBR loads icon group 2000 from the launcher. Check the packaged images at every scale.
+llvm-readobj --coff-resources "$app/bin/aosstudio.exe" | grep -F 'Name: (ID 2000)'
+"${PYTHON:-python}" - "$root/out/splash/aosstudio.ico" "$app/bin/aosstudio.exe" <<'PY'
+from pathlib import Path
+from struct import unpack_from
+import sys
+
+icon, launcher = (Path(path).read_bytes() for path in sys.argv[1:])
+count = unpack_from("<H", icon, 4)[0]
+for index in range(count):
+    size, offset = unpack_from("<II", icon, 6 + 16 * index + 8)
+    if icon[offset : offset + size] not in launcher:
+        raise SystemExit(f"Missing AOSStudio icon image {index} in aosstudio.exe")
+PY
 "$java" -XshowSettings:properties -version 2>&1 | grep -F "os.arch = $java_arch"
 lib="$app/plugins/android/lib"
 jars=("$lib/ffmpeg-7.1.1-1.5.12.jar" "$lib/ffmpeg-7.1.1-1.5.12-windows-$media_arch.jar"

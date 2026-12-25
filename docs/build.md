@@ -91,15 +91,15 @@ The candidate archive contains `AOSStudio.app`. CI uploads the archive before ch
 
 ## Startup artwork
 
-The Build workflow renders the splash once on Linux. Linux and macOS assembly both consume the `studio-splash` artifact from the same run. The renderer verifies the original Rabbit 2 Retina artwork and the Inter SemiBold 4.0 font from the locked IntelliJ sources. The application includes the artwork credit and license.
+The Build workflow renders the splash screens and Windows icon once on Linux. The `studio-splash` artifact supplies the PNGs for Linux and macOS assembly and the multi-resolution icon embedded in both Windows launchers. The renderer verifies the original Rabbit 2 Retina artwork and the Inter SemiBold 4.0 font from the locked IntelliJ sources. The application includes the artwork credit and license.
 
-For a local build that reproduces a hosted build, download that run's generated PNGs before assembly.
+For a local build that reproduces a hosted build, download that run's generated artwork before assembly.
 
 ```sh
 gh run download RUN_ID --repo aosstudio/studio --name studio-splash --dir out/splash
 ```
 
-To render the PNGs locally, use Ubuntu 26.04 with librsvg 2.61.3, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng 2.3.3. The renderer downloads the two verified sources into `out/inputs/splash` and generates `out/splash/splash.png` and `out/splash/splash@2x.png`.
+To render the artwork locally, use Ubuntu 26.04 with librsvg 2.61.3, CPython 3.14, and the official Pillow 13.0.0 wheel with FreeType 2.14.3 and zlib-ng 2.3.3. The renderer downloads the two verified sources into `out/inputs/splash` and writes `splash.png`, `splash@2x.png` and `aosstudio.ico` to `out/splash`.
 
 ```sh
 python3.14 -m venv out/splash-renderer
