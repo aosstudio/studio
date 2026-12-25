@@ -55,9 +55,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: studio-build-${{ github.ref }}
-
 jobs:
   plan:
     runs-on: ubuntu-26.04
