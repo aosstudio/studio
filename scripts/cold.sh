@@ -3,7 +3,7 @@ set -euo pipefail
 umask 022
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 input="$root/out/inputs"
-command=${1:?Expected prepare, prepare-jbr, preflight, jbr, intellij, native, studio, build or verify}
+command=${1:?Expected prepare, prepare-jbr, prepare-shared, preflight, jbr, intellij, native, studio, build or verify}
 run=${2:?Provide a path under out/runs}
 run=$(realpath -m -- "$run")
 case "$run" in "$root/out/runs/"*) ;; *) printf 'Use a run directory under out/runs.\n' >&2; exit 2 ;; esac
@@ -74,6 +74,23 @@ prepare_jbr() {
     fi
     "$jdk25/bin/java" -version
     tar -xzf "$input/$jbr_source" --strip-components=1 -C "$run/jbr-source"
+}
+
+prepare_shared() {
+    local layoutlib="$checkout/prebuilts/studio/layoutlib"
+    local resources=layoutlib/layoutlib-java-resources.tar.gz
+    local archive
+    archive=$(release_archive ndk)
+    (
+        cd -- "$input"
+        for path in "release/${archive##*/}" "$resources"; do
+            awk -v path="$path" '$2 == path' "$root/locks/inputs.sha256" | sha256sum --check --strict --quiet
+        done
+    )
+    mkdir -p "$sdk" "$layoutlib" "$deps" "$run/logs"
+    unzip -q "$archive" '*/bin/llvm-strip' -d "$deps"
+    tar -xzf "$input/$resources" -C "$layoutlib" build.prop
+    SDK_HOST=x86_64-linux-gnu python3 "$root/scripts/studio_sdk.py" "$input" "$deps/feed" "$sdk"
 }
 
 prepare() {
@@ -335,7 +352,7 @@ build_native() {
         //aosstudio/native:android-shards 2>&1 | tee "$run/logs/native-$shard.log"
 }
 
-build_studio() {
+build_plugins() {
     prepare_adt_build
     preflight_adt
     local -a cache_options=()
@@ -347,18 +364,48 @@ build_studio() {
         2>&1 | tee "$run/logs/adt-build.log"
     local plugins
     plugins=$(realpath "$checkout/bazel-bin/tools/adt/idea/studio/aosstudio-local-plugins.zip")
-    bash "$root/scripts/assemble.sh" "$checkout" "$plugins" "$jbr" "$run/AOSStudio" "$ndk_bin/llvm-strip"
+    bash "$root/scripts/assemble.sh" "$checkout" "$plugins" "$run/AOSStudio"
+}
+
+build_studio() {
+    local app="$run/AOSStudio" strip_root="$run/AOSStudio"
+    test -x "$ndk_bin/llvm-strip"
+    test -x "$jbr/bin/java"
+    if [[ -n ${1:-} ]]; then
+        test ! -e "$app"
+        tar --zstd -xf "$1" -C "$run"
+        test ! -e "$app/jbr"
+        strip_root="$app/jbr"
+    else
+        build_plugins
+    fi
+    cp -a --reflink=auto "$jbr" "$app/jbr"
+    rm -f -- "$app/jbr/lib/src.zip"
+    find "$app/jbr" -type f -name '*.debuginfo' -delete
+    # The Android plugin includes executables and shared libraries for four Android ABIs.
+    find "$strip_root" -type f -exec file -N -0 -0 -- {} + |
+        while IFS= read -r -d '' native_path && IFS= read -r -d '' description; do
+            case $description in
+                ELF\ *executable*|ELF\ *'shared object'*)
+                    "$ndk_bin/llvm-strip" --strip-unneeded --remove-section=.gnu_debuglink -- "$native_path"
+                    ;;
+            esac
+        done
+    python3 "$root/scripts/cidr.py" x86_64-linux-gnu "$root/out/inputs" "$app"
+    python3 "$root/scripts/write-about-notices.py" "$app"
+    printf '%s\n' "$app/bin/aosstudio"
     touch "$run/build-completed"
 }
 
 case $command in
     prepare) prepare ;;
     prepare-jbr) prepare_jbr ;;
+    prepare-shared) prepare_shared ;;
     preflight) preflight ;;
     jbr) build_jbr ;;
     intellij) build_intellij ;;
     native) build_native "${3:-}" ;;
-    studio) build_studio ;;
+    studio) build_studio "${3:-}" ;;
     build)
         test -f "$run/preflight-passed"
         build_jbr

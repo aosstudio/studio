@@ -58,7 +58,10 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Read the branch and main draft releases.
     outputs:
+      shared_cache: ${{ steps.shared.outputs.shared_cache }}
       build_gnu: ${{ steps.select.outputs.build_gnu }}
       package_shared: ${{ steps.select.outputs.package_shared }}
       host_variants: ${{ steps.select.outputs.host_variants }}
@@ -66,11 +69,31 @@ jobs:
       macos_hosts: ${{ steps.select.outputs.macos_hosts }}
       windows_hosts: ${{ steps.select.outputs.windows_hosts }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.cache_only }}
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !inputs.cache_only }}
+        with:
+          python-version: '3.14'
+
+      - name: Check for a compatible shared IDE
+        id: shared
+        if: ${{ !inputs.cache_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: build-common/python
+        run: python scripts/build-cache.py lookup shared
+
       - name: Select build targets
         id: select
         env:
           DISPATCH_INPUTS: ${{ toJSON(inputs) }}
           CACHE_ONLY: ${{ inputs.cache_only }}
+          REUSE_SHARED: ${{ steps.shared.outputs.shared_cache != '' }}
         run: |
           build_gnu=$(jq -r '.all == true or .["x86_64-linux-gnu"] == true' <<< "$DISPATCH_INPUTS")
           host_variants=$(jq -c --argjson inputs "$DISPATCH_INPUTS" '
@@ -108,6 +131,18 @@ jobs:
             exit 1
           fi
           groups=(source bootstrap layoutlib registries maven toolchains workspace overrides)
+          if [[ "$REUSE_SHARED" == true ]]; then
+            groups=(source)
+            if [[ "$shared" == true ]]; then
+              groups+=(maven)
+            fi
+            if [[ "$build_gnu" == true ]]; then
+              groups+=(bootstrap)
+            fi
+            if [[ "$build_gnu" == true || "$host_variants" != '[]' ]]; then
+              groups+=(layoutlib)
+            fi
+          fi
           if [[ "$CACHE_ONLY" == true || "$host_variants" != '[]' ]]; then
             groups+=(host-native)
           fi
@@ -248,8 +283,8 @@ jobs:
           overwrite: true
 
   jbr:
-    needs: inputs
-    if: github.ref_type == 'branch' && !inputs.cache_only
+    needs: [plan, inputs]
+    if: github.ref_type == 'branch' && !inputs.cache_only && (needs.plan.outputs.shared_cache == '' || needs.plan.outputs.build_gnu == 'true')
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
@@ -257,7 +292,8 @@ jobs:
       stage: jbr
 
   intellij:
-    needs: jbr
+    needs: [plan, jbr]
+    if: needs.plan.outputs.shared_cache == ''
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
@@ -291,12 +327,17 @@ jobs:
       abi: ${{ matrix.abi }}
 
   studio:
-    needs: [plan, jbr, native, splash]
+    needs: [plan, inputs, jbr, native, splash]
+    if: >-
+      !cancelled() && !failure() && github.ref_type == 'branch' && !inputs.cache_only &&
+      needs.inputs.result == 'success' && needs.splash.result == 'success' &&
+      (needs.native.result == 'success' || needs.plan.outputs.shared_cache != '')
     uses: ./.github/workflows/build-stage.yml
     permissions:
       contents: write
     with:
       stage: studio
+      shared_cache: ${{ needs.plan.outputs.shared_cache }}
       main_cache: ${{ needs.jbr.outputs.main_cache }}
       package_gnu: ${{ needs.plan.outputs.build_gnu == 'true' }}
       package_shared: ${{ needs.plan.outputs.package_shared == 'true' }}
@@ -504,7 +545,7 @@ jobs:
   studio-macos:
     name: Assemble Studio candidate for ${{ matrix.host }}
     needs: [plan, studio]
-    if: needs.plan.outputs.macos_hosts != '[]' && !inputs.cache_only
+    if: ${{ !cancelled() && needs.studio.result == 'success' && needs.plan.outputs.macos_hosts != '[]' }}
     runs-on: xcode-27
     permissions:
       contents: read
@@ -594,7 +635,7 @@ jobs:
     needs: [plan, studio, studio-host-variants, studio-windows, studio-macos]
     if: >-
       !cancelled() && !failure() && github.ref == 'refs/heads/main' &&
-      !inputs.cache_only && needs.plan.result == 'success'
+      !inputs.cache_only && needs.studio.result == 'success'
     runs-on: ubuntu-26.04
     permissions:
       contents: write

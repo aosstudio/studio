@@ -19,6 +19,8 @@ on:
         type: boolean
       package_shared:
         type: boolean
+      shared_cache:
+        type: string
       main_cache:
         type: string
         default: '{}'
@@ -28,7 +30,7 @@ on:
 
 jobs:
   linux-x86_64:
-    name: Build ${{ inputs.abi || inputs.stage }} on Linux x86-64
+    name: ${{ inputs.shared_cache != '' && 'Restore shared IDE' || format('Build {0} on Linux x86-64', inputs.abi || inputs.stage) }}
     runs-on: ubuntu-26.04
     outputs:
       main_cache: ${{ steps.cache.outputs.main_cache }}
@@ -55,16 +57,30 @@ jobs:
 
       - name: Check the draft build cache
         id: cache
-        if: inputs.stage != 'studio'
+        if: inputs.stage != 'studio' || inputs.shared_cache != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/build-cache.py lookup "$CACHE_COMPONENT"
+          STUDIO_SHARED_CACHE: ${{ inputs.shared_cache }}
+          PACKAGE_GNU: ${{ inputs.package_gnu }}
+        run: |
+          if [[ "$STAGE" == studio ]]; then
+            python scripts/build-cache.py fetch shared
+            # GNU still needs its JBR and the SDK for the GUI checks.
+            if [[ "$PACKAGE_GNU" != true ]]; then
+              echo 'hit=true' >> "$GITHUB_OUTPUT"
+            fi
+          else
+            python scripts/build-cache.py lookup "$CACHE_COMPONENT"
+          fi
 
       - name: Download this run's locked inputs
         if: steps.cache.outputs.hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ${{ inputs.stage == 'jbr' && 'studio-inputs-{source,bootstrap}.tar' || 'studio-inputs-{source,bootstrap,layoutlib,registries,maven,toolchains,workspace,overrides}.tar' }}
+          pattern: >-
+            ${{ inputs.stage == 'jbr' && 'studio-inputs-{source,bootstrap}.tar' ||
+                inputs.shared_cache != '' && 'studio-inputs-{bootstrap,layoutlib}.tar' ||
+                'studio-inputs-{source,bootstrap,layoutlib,registries,maven,toolchains,workspace,overrides}.tar' }}
           path: out/incoming
           merge-multiple: true
 
@@ -89,9 +105,10 @@ jobs:
         if: inputs.stage != 'jbr' && steps.cache.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          STUDIO_SHARED_CACHE: ${{ inputs.shared_cache }}
         run: |
           groups=(jbr)
-          if [[ "$STAGE" != intellij ]]; then
+          if [[ "$STAGE" != intellij && -z "$STUDIO_SHARED_CACHE" ]]; then
             groups+=(intellij)
           fi
           if [[ "$STAGE" == native ]]; then
@@ -103,19 +120,17 @@ jobs:
 
       - name: Prepare the offline workspace
         if: steps.cache.outputs.hit != 'true'
+        env:
+          PREPARE: ${{ inputs.stage == 'jbr' && 'prepare-jbr' || inputs.shared_cache != '' && 'prepare-shared' || 'prepare' }}
         run: |
           bash ci/run-debian.sh bash -ec '
-            if [[ "$1" == jbr ]]; then
-              scripts/cold.sh prepare-jbr "$2"
-            else
-              scripts/cold.sh prepare "$2"
-            fi
+            scripts/cold.sh "$1" "$2"
             shopt -s nullglob
             for archive in out/dist/studio-*-x86_64-linux-gnu.tar.zst; do
               tar --zstd -xf "$archive" -C "$2"
               rm -- "$archive"
             done
-          ' bash "$STAGE" "$BUILD_RUN"
+          ' bash "$PREPARE" "$BUILD_RUN"
 
       - name: Build JBR
         if: inputs.stage == 'jbr' && steps.cache.outputs.hit != 'true'
@@ -177,13 +192,13 @@ jobs:
 
       - name: Check the Android plugin cache
         id: plugins
-        if: inputs.stage == 'studio'
+        if: inputs.stage == 'studio' && inputs.shared_cache == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/build-cache.py lookup android-plugins
 
       - name: Restore the Android native and plugin caches
-        if: inputs.stage == 'studio'
+        if: inputs.stage == 'studio' && inputs.shared_cache == ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -204,22 +219,26 @@ jobs:
           fi
 
       - name: Download the generated splash PNGs
-        if: inputs.stage == 'studio'
+        if: inputs.stage == 'studio' && inputs.shared_cache == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: studio-splash
           path: out/splash
 
-      - name: Build Android plugins and assemble AOSStudio
-        if: inputs.stage == 'studio'
+      - name: Assemble AOSStudio
+        if: inputs.stage == 'studio' && steps.cache.outputs.hit != 'true'
         env:
           PACKAGE_GNU: ${{ inputs.package_gnu }}
-          PACKAGE_SHARED: ${{ inputs.package_shared }}
+          REUSE_SHARED: ${{ inputs.shared_cache != '' }}
         run: |
           python scripts/fetch-inputs.py cidr --host x86_64-linux-gnu
           python scripts/fetch-inputs.py layoutlib-runtime --host x86_64-linux-gnu
           bash ci/run-debian.sh bash -ec '
-            scripts/cold.sh studio "$1"
+            if [[ "$5" == true ]]; then
+              scripts/cold.sh studio "$1" "$3"
+            else
+              scripts/cold.sh studio "$1"
+            fi
             mkdir -p "$1/layoutlib"
             for part in common x86_64-linux-gnu; do
               tar --zstd -xf "out/inputs/layoutlib-runtime/$part.tar.zst" -C "$1/layoutlib"
@@ -228,10 +247,10 @@ jobs:
             if [[ "$4" == true ]]; then
               bash scripts/package.sh studio "$1" "$2" "$1/layoutlib/native"
             fi
-            if [[ "$5" == true ]]; then
+            if [[ "$5" != true ]]; then
               bash scripts/package.sh studio-shared "$1" "$3"
             fi
-          ' bash "$BUILD_RUN" "$DIST_ARCHIVE" "$SHARED_ARCHIVE" "$PACKAGE_GNU" "$PACKAGE_SHARED"
+          ' bash "$BUILD_RUN" "$DIST_ARCHIVE" "$SHARED_ARCHIVE" "$PACKAGE_GNU" "$REUSE_SHARED"
 
       - name: Upload AOSStudio package
         if: inputs.stage == 'studio' && inputs.package_gnu
@@ -252,7 +271,7 @@ jobs:
           overwrite: true
 
       - name: Save new Android plugin actions in the branch draft
-        if: inputs.stage == 'studio' && steps.plugins.outputs.hit != 'true'
+        if: inputs.stage == 'studio' && inputs.shared_cache == '' && steps.plugins.outputs.hit != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -276,6 +295,12 @@ jobs:
             bash scripts/verify-layoutlib.sh "$1/acceptance/AOSStudio" "$1/layoutlib/common" \
               "$1/checkout/prebuilts/studio/sdk/linux" "$1/checkout/prebuilts/studio/layoutlib/build.prop"
           ' bash "$BUILD_RUN" "$DIST_ARCHIVE"
+
+      - name: Cache the shared IDE in the branch draft
+        if: inputs.stage == 'studio' && inputs.shared_cache == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/build-cache.py store shared
 
       - name: Report final disk usage
         if: always() && steps.cache.outputs.hit != 'true'

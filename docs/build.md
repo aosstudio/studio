@@ -60,7 +60,11 @@ To force a fresh build, remove the component archive or multipart manifest from 
 
 On a cache miss, the Android ABI job uses the shared Protobuf host generators to populate its own Bazel disk cache. A hit skips that prebuild. Remove the corresponding draft assets to refresh the stored caches after native or toolchain changes. Each ABI archive includes the host actions, so invalidate the four ABI archives as well when refreshing the generators.
 
-The Studio job restores all four ABI caches and the Android plugin cache into one Bazel disk cache. If neither draft has `studio-android-plugins.tar.zst`, the job saves the entries added during the plugin build. This snapshot stays unchanged until invalidated. Bazel checks inputs on every run and recompiles affected targets, so source edits take effect without clearing the snapshot. The job recreates the plugin ZIP and assembles Studio on each run. For x86-64 glibc, it uploads the package before the GUI check.
+Before scheduling compilation, Build looks for a shared IDE in the branch draft and then in the `main` draft. Its key covers the build workflows, scripts, CI environment, assets, patches, license, submodule commits and locks except the two CIDR lock files. Each host installs its own JBR, CIDR tools and native Layoutlib libraries. Updating only the CIDR or LLVM versions reuses the shared IDE.
+
+On a miss, Studio restores the four ABI caches and the Android plugin cache into one Bazel disk cache. Bazel checks the inputs and recompiles affected targets. If neither draft has `studio-android-plugins.tar.zst`, the job saves the entries added during the plugin build. It also saves the shared IDE, including on a Linux x86-64 glibc-only build. Concurrent producers use separate run and attempt suffixes. To force a rebuild with the same inputs, also invalidate all matching `studio-shared-<key>-*` archives or manifests in both drafts.
+
+On a hit, Build skips IntelliJ, native compilation and Android plugin assembly. Linux x86-64 glibc still needs the JBR and verification workspace. Its package is uploaded before GUI verification. Other hosts can use the restored archive without preparing that workspace.
 
 After the selected targets pass verification, a Build on `main` updates their `aosstudio-<triplet>.tar.zst` assets in the `latest` Nightly prerelease. Select any subset of targets to refresh those assets.
 
@@ -74,7 +78,7 @@ The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Li
 
 ## macOS host candidates
 
-Select `aarch64-macos` or `x86_64-macos` in Build. Even when only macOS is selected, the workflow builds the shared IDE on Linux in the same run. This keeps the IDE JARs, Android plugins, device binaries and generated framework resources in sync with the selected revision. Each macOS candidate installs the locked Layoutlib Java runtime and matching Darwin libraries.
+Select `aarch64-macos` or `x86_64-macos` in Build. A macOS-only run restores a matching shared IDE or builds it on Linux on a cache miss. Each macOS candidate installs the locked Layoutlib Java runtime and matching Darwin libraries.
 
 Apple Silicon builds both targets using Xcode 27.2 and its Metal Toolchain. The deployment target is macOS 12. Intel JBR and native tools cross-compile on Apple Silicon using the ARM64 Boot JDK. JNA, SQLite, pty4j and Skiko come from the Darwin entries in the existing pinned runtime JARs. FFmpeg shares the Linux IDE's Java classes and builds its macOS libraries against libaom. The Intel libaom build selects NASM explicitly. Both host builds use the same checksum-locked JavaCPP generator with stable JNI method ordering.
 

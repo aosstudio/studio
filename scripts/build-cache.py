@@ -1,9 +1,11 @@
-"""Cache Studio prerequisites and Bazel actions in a branch draft."""
+"""Cache Studio prerequisites, Bazel actions and the shared IDE in branch drafts."""
 
 from argparse import ArgumentParser
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
 
 from build_common.release_cache import Receipt, ReleaseCache
 
@@ -17,6 +19,44 @@ ARCHIVES = {
         for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
     },
 }
+
+
+def shared_prefix() -> str:
+    # Use the checkout's tracked blobs, modes and submodule commits. Every host
+    # installs CIDR separately after unpacking the shared tree.
+    inputs = subprocess.check_output(
+        [
+            "git",
+            "ls-files",
+            "--stage",
+            "-z",
+            "--",
+            "assets",
+            "build-common",
+            "ci",
+            "LICENSE",
+            "locks",
+            "patches",
+            "scripts",
+            "sdk",
+            ".github/workflows/build*.yml",
+            ":(exclude)locks/cidr.tsv",
+            ":(exclude)locks/cidr-releases.tsv",
+        ]
+    )
+    return f"studio-shared-{sha256(inputs).hexdigest()}-"
+
+
+def shared_receipt(cache: ReleaseCache, prefix: str) -> Receipt | None:
+    release = cache.find()
+    if release is None:
+        return None
+    assets = cache.assets(release)
+    for name in assets:
+        if name.startswith(prefix) and name.endswith((".tar.zst", ".tar.zst.json")):
+            if receipt := cache.lookup(release, name.removesuffix(".json"), assets):
+                return receipt
+    return None
 
 
 def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
@@ -38,7 +78,7 @@ def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("lookup", "fetch", "store"))
-    parser.add_argument("component", choices=ARCHIVES)
+    parser.add_argument("component", choices=[*ARCHIVES, "shared"])
     args = parser.parse_args()
 
     ref = os.environ["GITHUB_REF"]
@@ -47,13 +87,44 @@ def main() -> None:
     branch = ref.removeprefix("refs/heads/")
     repo = os.environ["GITHUB_REPOSITORY"]
     cache = ReleaseCache(repo, branch, project="Studio")
-    name = ARCHIVES[args.component]
+    name = (
+        "studio-shared.tar.zst"
+        if args.component == "shared"
+        else ARCHIVES[args.component]
+    )
     archive = Path("out/dist") / name
 
     manual_build = (
         os.environ.get("GITHUB_ACTIONS") == "true"
         and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     )
+    if args.component == "shared":
+        if args.action == "fetch":
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            cache.fetch(json.loads(os.environ["STUDIO_SHARED_CACHE"]), archive)
+            return
+        prefix = shared_prefix()
+        shared = shared_receipt(cache, prefix)
+        if not shared and branch != "main":
+            shared = shared_receipt(
+                ReleaseCache(repo, "main", project="Studio"), prefix
+            )
+        if args.action == "lookup":
+            print(f"{'Reuse' if shared else 'Build'} {prefix}*.tar.zst")
+            if shared:
+                with Path(os.environ["GITHUB_OUTPUT"]).open(
+                    "a", encoding="utf-8"
+                ) as output:
+                    print(
+                        f"shared_cache={json.dumps(shared, separators=(',', ':'))}",
+                        file=output,
+                    )
+            return
+        if shared:
+            return
+        # Concurrent cold builds must never clean up each other's partial uploads.
+        name = f"{prefix}{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}.tar.zst"
+
     if args.action == "store":
         if not manual_build:
             raise ValueError("The manual GitHub build stores Studio cache artifacts")

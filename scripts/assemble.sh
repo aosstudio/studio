@@ -4,10 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 checkout=${1:?Missing source tree}
 plugins=${2:?Missing Android plugin archive}
-jbr=${3:?Missing runtime}
-app=${4:?Missing application directory}
-llvm_strip=${5:?Missing NDK llvm-strip}
-test -x "$llvm_strip"
+app=${3:?Missing application directory}
 platform="$checkout/prebuilts/studio/intellij-sdk"
 mkdir -- "$app"
 app=$(cd -- "$app" && pwd -P)
@@ -17,18 +14,6 @@ install -m 755 -- "$checkout/tools/idea/bin/linux/amd64/fsnotifier" "$app/bin/fs
 # The development index enumerates only the platform's original plugins.
 rm -- "$app/plugins/plugin-classpath.txt"
 unzip -q "$plugins" -d "$app"
-cp -a --reflink=auto "$jbr" "$app/jbr"
-rm -f -- "$app/jbr/lib/src.zip"
-find "$app/jbr" -type f -name '*.debuginfo' -delete
-# The Android plugin includes executables and shared libraries for four Android ABIs.
-find "$app" -type f -exec file -N -0 -0 -- {} + |
-    while IFS= read -r -d '' native_path && IFS= read -r -d '' description; do
-        case $description in
-            ELF\ *executable*|ELF\ *'shared object'*)
-                "$llvm_strip" --strip-unneeded --remove-section=.gnu_debuglink -- "$native_path"
-                ;;
-        esac
-    done
 mkdir "$app/feed"
 printf '%s\n' '<products/>' >"$app/updates.xml"
 
@@ -95,6 +80,3 @@ install -m644 "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
 install -Dm644 "$root/LICENSE" "$app/license/AOSStudio-LICENSE.txt"
 install -m644 "$checkout/tools/idea/LICENSE.txt" "$app/license/IntelliJ-Platform-LICENSE.txt"
 install -m644 "$checkout/tools/idea/NOTICE.txt" "$app/license/IntelliJ-Platform-NOTICE.txt"
-python3 "$root/scripts/cidr.py" x86_64-linux-gnu "$root/out/inputs" "$app"
-python3 "$root/scripts/write-about-notices.py" "$app"
-printf '%s\n' "$app/bin/aosstudio"
