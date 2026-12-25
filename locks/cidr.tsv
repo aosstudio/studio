@@ -1,4 +1,4 @@
-all	cidr	android-ndk.jar	c153ed4190ed8cbcbb3539b6a94dbcd2293b1885783f94924c528ddab7c3601e
+all	cidr	android-ndk.jar	e88452d16bc2cefa031a7236369f00d700f6c216a636dd84c0e89da2b622c106
 aarch64-linux-gnu	llvm-toolchain	aosstudio-clang-tools-23.1.6-aarch64-linux-gnu.tar.gz	1fc5bd00a44a7a76e04c95c5a66cf47c6948631b8c5abe9d33d5cb35ffba0d80
 aarch64-linux-gnu	llvm-toolchain	aosstudio-lldb-23.1.6-aarch64-linux-gnu.tar.gz	438e98157c31dfd078a19e0b4ec7dfd58c972d7ec13cfef539148e9b783ab514
 aarch64-linux-gnu	ndk	aosstudio-ndk-28.2.13676358-aarch64-linux-gnu.zip	e2cf07cd15fa5f702e350b2c4e1ffe65cd524e7856b711cd6be9423d229a1d90
