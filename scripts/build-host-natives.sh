@@ -72,6 +72,8 @@ if [[ $target == *-windows ]]; then
     install -D -m755 "$scratch/fsnotifier/fsnotifier.exe" "$out/fsnotifier-msvc/fsnotifier.exe"
 
     launcher="$scratch/$idea/native/XPlatLauncher"
+    # XPlatLauncher embeds this icon as resource 2000, also used by JBR for Windows frames.
+    install -m644 "$root/out/splash/aosstudio.ico" "$launcher/resources/windows/WinLauncher.ico"
     sed -i 's/\r$//' "$launcher/src/default.rs"
     patch --batch --forward --fuzz=0 -p1 -d "$launcher" < "$root/patches/windows-launcher-aosstudio-paths.patch"
     (

@@ -3,7 +3,7 @@
 # requires-python = ">=3.14,<3.15"
 # dependencies = ["Pillow==13.0.0"]
 # ///
-"""Render AOSStudio's splash from the pinned Rabbit 2 stable Retina artwork."""
+"""Render the AOSStudio splash screens and Windows launcher icon."""
 
 from argparse import ArgumentParser
 from base64 import b64decode
@@ -50,7 +50,12 @@ def render(source: Path, font_file: Path, output: Path) -> None:
     logo_png = run(
         ["rsvg-convert", str(ASSETS / "logo.svg")], capture_output=True, check=True
     ).stdout
+    output.mkdir(parents=True, exist_ok=True)
     with Image.open(BytesIO(logo_png)) as product_logo:
+        product_logo.save(
+            output / "aosstudio.ico",
+            sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 256)],
+        )
         logo = product_logo.convert("RGBA").resize((80, 80), Image.Resampling.LANCZOS)
     logo_position = (
         round(left) - 14 - logo.width,
@@ -67,7 +72,6 @@ def render(source: Path, font_file: Path, output: Path) -> None:
         "Replacement lettering uses Inter 4.0 under the SIL Open Font License 1.1.",
     )
 
-    output.mkdir(parents=True, exist_ok=True)
     image.save(
         output / "splash@2x.png",
         icc_profile=profile,
