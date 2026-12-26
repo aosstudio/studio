@@ -1,3 +1,6 @@
+Keep Gradle project SDKs independent of the SDK used for IDE tools.
+Related local.properties overwrite report https://youtrack.jetbrains.com/issue/KMT-1883
+
 --- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/SdkSyncImpl.java
 +++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/SdkSyncImpl.java
 @@ -25,5 +25,4 @@
@@ -13,7 +16,26 @@
 +import com.intellij.openapi.options.ShowSettingsUtil;
  import com.intellij.openapi.ui.MessageDialogBuilder;
  import com.intellij.openapi.ui.Messages;
-@@ -227,24 +226,7 @@
+@@ -86,5 +85,5 @@
+                                        @NotNull File projectAndroidSdkPath) {
+     if (AndroidSdkPath.isValid(projectAndroidSdkPath)) {
+-      setIdeSdk(localProperties, projectAndroidSdkPath);
++      return;
+     }
+     else if (IdeInfo.getInstance().isAndroidStudio()) {
+@@ -153,4 +152,5 @@
+     }
+
++    /* A valid project SDK can coexist with the SDK selected in the IDE.
+     if (!filesEqual(ideAndroidSdkPath, projectAndroidSdkPath)) {
+       String msg = String.format("The project and %3$s point to different Android SDKs.\n\n" +
+@@ -185,4 +185,5 @@
+       });
+     }
++    */
+   }
+
+@@ -227,24 +228,7 @@
 
      private static void findValidSdkPath(@NotNull Ref<File> pathRef) {
 -      Sdk jdk = IdeSdks.getInstance().getJdk();
@@ -41,3 +63,98 @@
 +      if (path != null && AndroidSdkPath.isValid(path)) pathRef.set(path);
      }
    }
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/sdk/GradleAndroidSdkEventListener.java
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/sdk/GradleAndroidSdkEventListener.java
+@@ -60,5 +60,5 @@
+       return;
+     }
+-    if (!filesEqual(sdkPath, localProperties.getAndroidSdkPath())) {
++    if (localProperties.hasAndroidDirProperty() || localProperties.getAndroidSdkPath() != null) return;
+       try {
+         localProperties.setAndroidSdkPath(sdkPath);
+@@ -69,5 +69,4 @@
+         return;
+       }
+-    }
+
+     if (!ApplicationManager.getApplication().isUnitTestMode()) {
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/AndroidGradleProjectStartupActivity.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/AndroidGradleProjectStartupActivity.kt
+@@ -49,5 +49,5 @@
+ import com.android.tools.idea.gradle.util.LocalProperties
+ import com.android.tools.idea.projectsystem.gradle.isHolderModule
+-import com.android.tools.idea.sdk.IdeSdks
++import com.android.tools.sdk.isValid
+ import com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger
+ import com.intellij.execution.RunConfigurationProducerService
+@@ -320,5 +320,5 @@
+           requestSync("No SDK path defined in local.properties.", Trigger.TRIGGER_PROJECT_MODIFIED)
+         }
+-        if (localAndroidSdkPath.path != IdeSdks.getInstance().androidSdkPath?.path) {
++        if (!isValid(localAndroidSdkPath.toPath())) {
+           requestSync("SDK path defined in local.properties is invalid.", Trigger.TRIGGER_PROJECT_MODIFIED)
+         }
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/SdkSyncUtil.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/SdkSyncUtil.kt
+@@ -18,4 +18,5 @@
+ package com.android.tools.idea.gradle.project.sync.idea
+
++import com.android.SdkConstants.FD_PLATFORMS
+ import com.android.SdkConstants.FN_FRAMEWORK_LIBRARY
+ import com.android.repository.api.RepoManager
+@@ -36,4 +37,5 @@
+ import com.intellij.openapi.vfs.VfsUtilCore.virtualToIoFile
+ import java.io.File
++import org.jetbrains.android.sdk.AndroidSdkAdditionalData
+ import org.jetbrains.annotations.SystemDependent
+
+@@ -54,4 +56,15 @@
+   val localProperties = LocalProperties(projectDir)
+   syncIdeAndProjectAndroidSdks(localProperties)
++}
++
++private fun platformHome(bootClasspath: Collection<String>): File? =
++  bootClasspath.asSequence().map(::File).firstOrNull { it.name == FN_FRAMEWORK_LIBRARY }
++    ?.parentFile?.parentFile?.takeIf { it.name == FD_PLATFORMS }?.parentFile
++
++internal fun AndroidSdks.findProjectSdk(compileTarget: String, bootClasspath: Collection<String>): Sdk? {
++  val home = platformHome(bootClasspath) ?: return findSuitableAndroidSdk(compileTarget)
++  return allAndroidSdks.firstOrNull { sdk ->
++    filesEqual(sdk.homePath?.let(::File), home) && AndroidSdkAdditionalData.from(sdk)?.buildTargetHashString == compileTarget
++  }
+ }
+
+@@ -75,5 +88,5 @@
+ ): Sdk? {
+   // 1 - Find the SDK if it already exists.
+-  var sdk = findSuitableAndroidSdk(compileTarget)
++  var sdk = findProjectSdk(compileTarget, bootClasspath)
+
+   // 2 - Ensure that the SDK has roots. Sometimes when the SDK is removed and re-downloaded the SDK will still be
+@@ -94,7 +107,9 @@
+   // find any unregistered sdks.
+   val progress = StudioLoggerProgressIndicator(SdkSync::class.java)
++  val projectSdkHome = platformHome(bootClasspath)
++  val projectSdk = projectSdkHome?.let { com.android.tools.sdk.AndroidSdkData.getSdkData(it) }
+   ProgressManager.getInstance()
+     .runProcessWithProgressSynchronously(
+-      { tryToChooseSdkHandler().getRepoManager(progress).reloadLocalIfNeeded(progress) },
++      { (projectSdk?.sdkHandler ?: tryToChooseSdkHandler()).getRepoManager(progress).reloadLocalIfNeeded(progress) },
+       "Reloading SDKs",
+       false,
+@@ -102,5 +117,5 @@
+     )
+
+-  val androidSdkHomePath = ideSdks.androidSdkPath
++  val androidSdkHomePath = projectSdkHome ?: ideSdks.androidSdkPath
+   if (androidSdkHomePath == null) {
+     logAndroidSdkHomeNotFound()
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/AndroidSourceRootSyncContributor.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/AndroidSourceRootSyncContributor.kt
+@@ -186,5 +186,5 @@
+   val testArtifactsAndSourceSetsInMaps: Boolean = versions[ModelFeature.TEST_ARTIFACTS_AND_SOURCE_SETS_IN_MAPS]
+   val sdk: SdkDependency? =
+-    AndroidSdks.getInstance().findSuitableAndroidSdk(androidDsl.compileTarget)?.let {
++    AndroidSdks.getInstance().findProjectSdk(androidDsl.compileTarget, ideAndroidProject.bootClasspath)?.let {
+       SdkDependency(SdkId(it.name, AndroidSdkType.SDK_NAME))
+     }

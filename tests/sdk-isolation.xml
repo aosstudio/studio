@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>org.aosstudio.tests.sdk.isolation</id>
+  <name>SDK isolation test</name>
+  <version>1</version>
+  <vendor>AOSStudio</vendor>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>org.jetbrains.android</depends>
+  <applicationListeners>
+    <listener class="org.aosstudio.tests.SdkIsolation" topic="com.intellij.ide.AppLifecycleListener"/>
+  </applicationListeners>
+</idea-plugin>

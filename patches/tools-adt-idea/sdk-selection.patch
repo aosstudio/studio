@@ -1,0 +1,102 @@
+Only use an explicitly configured SDK for IDE tools. Project platforms and
+shell variables can point to SDKs managed by a different installation.
+
+--- a/android/src/com/android/tools/idea/sdk/IdeSdks.java
++++ b/android/src/com/android/tools/idea/sdk/IdeSdks.java
+@@ -167,4 +167,5 @@
+     }
+
++    /*
+     String envSdkPath = System.getenv(SdkConstants.ANDROID_HOME_ENV);
+     if (envSdkPath != null) {
+@@ -174,5 +175,5 @@
+       }
+     }
+-
++    */
+     return null;
+   }
+@@ -420,5 +421,5 @@
+         // Iterate over all current existing IJ Android SDKs
+         for (Sdk sdk : myAndroidSdks.getAllAndroidSdks()) {
+-          if (sdk.getName().startsWith(SDK_NAME_PREFIX)) {
++          if (sdk.getName().startsWith(SDK_NAME_PREFIX) && FileUtil.pathsEqual(sdk.getHomePath(), resolved.toString())) {
+             sdksToDelete.add(sdk);
+           }
+@@ -489,5 +490,5 @@
+     List<Sdk> sdks = new ArrayList<>();
+     for (IAndroidTarget target : targets) {
+-      if (target.isPlatform() && !doesIdeAndroidSdkExist(target)) {
++      if (target.isPlatform() && !doesIdeAndroidSdkExist(target, androidSdkPath)) {
+         String name = myAndroidSdks.chooseNameForNewLibrary(target);
+         Sdk sdk = myAndroidSdks.create(target, sdkData.getLocationFile(), name, true);
+@@ -504,10 +505,10 @@
+    * Returns true if an IntelliJ SDK with the default naming convention already exists for the given Android build target.
+    */
+-  private boolean doesIdeAndroidSdkExist(@NotNull IAndroidTarget target) {
++  private boolean doesIdeAndroidSdkExist(@NotNull IAndroidTarget target, @NotNull File home) {
+     for (Sdk sdk : getEligibleAndroidSdks()) {
+       IAndroidTarget platformTarget = getTarget(sdk);
+       AndroidVersion version = target.getVersion();
+       AndroidVersion existingVersion = platformTarget.getVersion();
+-      if (existingVersion.equals(version)) {
++      if (existingVersion.equals(version) && FileUtil.pathsEqual(sdk.getHomePath(), home.getPath())) {
+         return true;
+       }
+--- a/android/src/com/android/tools/idea/sdk/AndroidSdksImpl.java
++++ b/android/src/com/android/tools/idea/sdk/AndroidSdksImpl.java
+@@ -137,4 +137,5 @@
+       }
+
++      /* Registered platforms may belong to other projects.
+       for (Path path : getAndroidSdkPathsFromExistingPlatforms()) {
+         mySdkData = AndroidSdkData.getSdkData(path);
+@@ -143,8 +144,10 @@
+         }
+       }
++      */
+     }
+     return mySdkData;
+   }
+
++  /*
+   @NotNull
+   private Collection<Path> getAndroidSdkPathsFromExistingPlatforms() {
+@@ -169,4 +172,5 @@
+   }
+
++  */
+   @Override
+   @NotNull
+--- a/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java
++++ b/android/src/org/jetbrains/android/sdk/AndroidSdkUtils.java
+@@ -359,4 +359,6 @@
+   @NotNull
+   public static File getAndroidSdkPathOrDefault() {
++    return FilePaths.stringToFile(getAndroidSdkDefaultInstallDir());
++    /*
+     String studioHome = PathManager.getHomePath();
+     if (isEmpty(studioHome)) {
+@@ -377,4 +379,5 @@
+     LOG.info("Unable to locate SDK within the Android studio installation.");
+     return getAndroidSdkOrDefault(System.getenv(), AndroidSdkType.getInstance());
++    */
+   }
+
+--- a/android/src/com/android/tools/idea/welcome/install/FirstRunWizardDefaults.kt
++++ b/android/src/com/android/tools/idea/welcome/install/FirstRunWizardDefaults.kt
+@@ -21,6 +21,5 @@
+
+ import com.android.annotations.concurrency.Slow
+-import com.android.tools.idea.sdk.AndroidSdks
+-import com.android.tools.idea.util.toIoFile
++import com.android.tools.idea.sdk.IdeSdks
+ import com.android.tools.idea.welcome.config.FirstRunWizardMode
+ import java.io.File
+@@ -36,5 +35,5 @@
+   fun getInitialSdkLocation(mode: FirstRunWizardMode): File =
+     mode.sdkLocation
+-      ?: AndroidSdks.getInstance().allAndroidSdks.firstOrNull()?.homeDirectory?.toIoFile()
++      ?: IdeSdks.getInstance().androidSdkPath
+       ?: AndroidSdkUtils.getAndroidSdkPathOrDefault()
+ }

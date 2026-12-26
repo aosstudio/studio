@@ -9,11 +9,18 @@ Related empty SDK location report https://issuetracker.google.com/issues/1317750
 +import org.jetbrains.android.sdk.AndroidSdkUtils;
  import org.jetbrains.annotations.NotNull;
  import org.jetbrains.annotations.Nullable;
-@@ -394,5 +395,5 @@
+@@ -380,4 +381,5 @@
+     }
+
++    /*
+     Set<File> locations = new HashSet<>();
+     // We don't check Projects.isGradleProject(project) because it may return false if the last sync failed, even if it is a
+@@ -394,5 +396,6 @@
        }
      }
 -    return locations;
-+    return locations.isEmpty() ? ImmutableList.of(AndroidSdkUtils.getAndroidSdkPathOrDefault()) : locations;
++    */
++    return ImmutableList.of(AndroidSdkUtils.getAndroidSdkPathOrDefault());
    }
 
 --- a/sdk-updates/src/com/android/tools/idea/updater/configure/SdkUpdaterConfigurable.java
