@@ -2555,3 +2555,35 @@ diff --git a/android/testSrc/com/android/tools/idea/AndroidStudioResourceUrlsTes
 +    assertThat(urls.whatIsNewPageUrl.toString()).isEqualTo("https://developer.android.com/studio/releases")
 +    assertThat(urls.gettingStartedPageUrl.toString()).isEqualTo("https://developer.android.com/get-started/overview")
      assertThat(urls.helpPageUrl!!("project.scopes").toString())
+diff --git a/android/src/com/android/tools/idea/avdmanager/AccelerationErrorCode.java b/android/src/com/android/tools/idea/avdmanager/AccelerationErrorCode.java
+--- a/android/src/com/android/tools/idea/avdmanager/AccelerationErrorCode.java
++++ b/android/src/com/android/tools/idea/avdmanager/AccelerationErrorCode.java
+@@ -37,2 +37,3 @@
+ import com.android.tools.idea.flags.StudioFlags;
++import com.intellij.openapi.application.ApplicationNamesInfo;
+ import com.intellij.openapi.diagnostic.Logger;
+@@ -70,8 +71,8 @@
+   WHPX_RECOMMENDED(16, "Update to Windows Hypervisor Platform by Jan 1, 2027 to continue using the emulator", UPDATE_WHPX, "Enable Windows Hypervisor Platform."),
+-  EMULATOR_ERROR(138, "Accelerator Detection Problem.", NONE, "Please file a bug against Android Studio."),
+-  UNKNOWN_ERROR(-1, "Unknown Error", NONE, "Please file a bug against Android Studio."),
++  EMULATOR_ERROR(138, "Accelerator Detection Problem.", NONE, reportBugMessage()),
++  UNKNOWN_ERROR(-1, "Unknown Error", NONE, reportBugMessage()),
+   NO_EMULATOR_INSTALLED(-2, "No emulator installed", DOWNLOAD_EMULATOR, "Please download the emulator."),
+-  EMULATOR_UPDATE_REQUIRED(-3, "The currently installed emulator is no longer supported by this version of Android Studio.", UPDATE_EMULATOR, "Please update the emulator to version " + MINIMUM_EMULATOR_VERSION + " or later."),
++  EMULATOR_UPDATE_REQUIRED(-3, "The currently installed emulator is no longer supported by this version of " + ApplicationNamesInfo.getInstance().getFullProductName() + ".", UPDATE_EMULATOR, "Please update the emulator to version " + MINIMUM_EMULATOR_VERSION + " or later."),
+   NOT_ENOUGH_MEMORY(-4, "Not enough memory to run the AVD", NONE, "Get more available memory for the AVD"),
+-  HAXM_REQUIRES_WINDOWS(-5, "HAXM is deprecated.", NONE, "Please file a bug against Android Studio."),
++  HAXM_REQUIRES_WINDOWS(-5, "HAXM is deprecated.", NONE, reportBugMessage()),
+   PLATFORM_TOOLS_UPDATE_ADVISED(-6, "Platform tools update is available", UPDATE_PLATFORM_TOOLS, "Please download platform tools"),
+@@ -79,3 +80,3 @@
+   HAXM_REQUIRES_INTEL_CPU(-8, "HAXM is deprecated and should be uninstalled.", NONE, "Please use the latest emulator and follow https://developer.android.com/studio/run/emulator-acceleration#vm-windows to configure WHPX or AEHD instead"),
+-  AEHD_REQUIRES_WINDOWS(-9, "Android Emulator hypervisor driver can only be installed on Windows.", NONE, "Please file a bug against Android Studio."),
++  AEHD_REQUIRES_WINDOWS(-9, "Android Emulator hypervisor driver can only be installed on Windows.", NONE, reportBugMessage()),
+   MACOS_VERSION_TOO_OLD(-10, "The Android Emulator requires macOS 12.7 or newer.", NONE, "Please upgrade to a newer version of macOS."),
+@@ -93,2 +94,6 @@
+     mySolutionMessage = solutionMessage;
++  }
++
++  private static String reportBugMessage() {
++    return "Please file a bug against " + ApplicationNamesInfo.getInstance().getFullProductName() + ".";
+   }
