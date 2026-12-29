@@ -1,0 +1,12 @@
+8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15  rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425  cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382  rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz
+1a18aabec47fd0ada35f82a8864d6319471cbc7cdf7e84e53fed1941018af92d  rustc-1.95.0-x86_64-unknown-linux-musl.tar.xz
+6abadb9c6f9113f20858a67cfb48c4065c614cb038f543e19d5bf5d768663841  cargo-1.95.0-x86_64-unknown-linux-musl.tar.xz
+aee540abf132920f791ef781489851a078d69dff493fb628d49c1d573f92bb3a  rust-std-1.95.0-x86_64-unknown-linux-musl.tar.xz
+0fe3689eeaed603e5ef24572d11597d3edadaefd2cb181674ad621260f2501d2  rustc-1.95.0-aarch64-unknown-linux-gnu.tar.xz
+7c070aeba9bbf12073646995a03f36c346bb5f541d0078ba6d9dc2a7adaaf6af  cargo-1.95.0-aarch64-unknown-linux-gnu.tar.xz
+3a21b271b1ff973b94d69b25e7a39992f9fbcae1ab6d9475844a23e6ad3908ac  rust-std-1.95.0-aarch64-unknown-linux-gnu.tar.xz
+8d05ce001477dec7cfee8e778e15883a9b3a73a061d63e491f08429c3c2a5235  rustc-1.95.0-aarch64-unknown-linux-musl.tar.xz
+3ea32cd155faeefa3f7689d74a9e515641be5163cba1b331099943b79d8680d9  cargo-1.95.0-aarch64-unknown-linux-musl.tar.xz
+f6710416ed9a7d5cf2a15efa761eb79a1deeb43f9961bbe05cc97bec4ef9064a  rust-std-1.95.0-aarch64-unknown-linux-musl.tar.xz

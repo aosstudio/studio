@@ -4,6 +4,8 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 app=${1:?Missing AOSStudio directory}
 run=${2:?Missing build run}
 cmp "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
+test -x "$app/bin/aosstudio.sh"
+test -s "$app/lib/licenses/xplat-launcher/licenses.txt"
 bash "$root/scripts/verify-cidr.sh" "$app"
 profile=$(mktemp -d "$run/gui.XXXXXXXX")
 Xvfb -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \
@@ -35,7 +37,7 @@ cp "$root/tests/sdk-isolation.xml" "$profile/probe/META-INF/plugin.xml"
 "$app/jbr/bin/javac" -proc:none -cp "$app/lib/*:$app/plugins/android/lib/*" \
     -d "$profile/probe" "$root/tests/SdkIsolation.java"
 "$app/jbr/bin/jar" cf "$profile/config/plugins/sdk-isolation/lib/test.jar" -C "$profile/probe" .
-export JDK_JAVA_OPTIONS="-Duser.home=\"$profile\" -Didea.config.path=\"$profile/config\" -Didea.system.path=\"$profile/system\" -Didea.log.path=\"$profile/log\""
+export IJ_JAVA_OPTIONS="-Duser.home=\"$profile\" -Didea.config.path=\"$profile/config\" -Didea.system.path=\"$profile/system\" -Didea.log.path=\"$profile/log\""
 "$app/bin/aosstudio" >"$profile/studio.log" 2>&1 &
 studio_pid=$!
 for (( attempt=0; attempt<150; attempt++ )); do

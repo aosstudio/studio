@@ -390,6 +390,7 @@ jobs:
             tar -xzOf - build.prop > "$layoutlib/build.prop"
           rm -- out/incoming/studio-inputs-layoutlib.tar
           python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
+          python scripts/fetch-inputs.py linux-rust --host "$HOST_TRIPLET"
           python scripts/fetch-inputs.py host-tools --host "$HOST_TRIPLET"
 
       - name: Compile the native JBR and host libraries
@@ -397,6 +398,7 @@ jobs:
           bash ci/run-native.sh "$HOST_TRIPLET" out bash -ec '
             bash ci/build-host-jbr.sh "$1"
             rm -rf -- out/runs/actions/jbr out/runs/actions/jbr-source
+            bash scripts/build-linux-launcher.sh "$1" out/inputs out/runs/actions/launcher
             bash scripts/build-host-natives.sh "$1" out/inputs out/host-native
             bash scripts/build-host-ffmpeg.sh "$1" out/inputs out/incoming/studio-shared.tar.zst out/host-native
           ' bash "$HOST_TRIPLET"

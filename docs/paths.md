@@ -74,7 +74,7 @@ AOSStudio keeps a valid `sdk.dir` in a Gradle project's `local.properties` even 
 
 `ANDROID_USER_HOME` holds the `repositories.cfg` source list, the repository cache and the default debug keystore. Projects can specify a different signing configuration. `ANDROID_EMULATOR_HOME` holds emulator preferences. `ANDROID_AVD_HOME` holds device definitions, writable disk images and snapshots. Sharing an SDK lets both IDEs use the same base images while keeping their virtual devices separate.
 
-The AOSStudio launchers set these paths for the IDE and its child processes. Explicit Android user, emulator and AVD paths take precedence. A legacy `ANDROID_PREFS_ROOT` or `ANDROID_SDK_HOME` setting also takes precedence over the default Android user directory. SDK commands run from a separate shell use that shell's environment. [Linux and macOS launcher](../scripts/launch.sh), [Windows launcher](../patches/windows-launcher-aosstudio-paths.patch), [Android tools environment variables](https://developer.android.com/tools/variables).
+The AOSStudio launchers set these paths for the IDE and its child processes. Explicit Android user, emulator and AVD paths take precedence. A legacy `ANDROID_PREFS_ROOT` or `ANDROID_SDK_HOME` setting also takes precedence over the default Android user directory. SDK commands run from a separate shell use that shell's environment. [Linux and Windows native launcher](../patches/launcher-aosstudio-paths.patch), [Linux fallback and macOS script](../scripts/launch.sh), [Android tools environment variables](https://developer.android.com/tools/variables).
 
 ## Shared paths
 

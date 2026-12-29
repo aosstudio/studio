@@ -75,7 +75,7 @@ if [[ $target == *-windows ]]; then
     # XPlatLauncher embeds this icon as resource 2000, also used by JBR for Windows frames.
     install -m644 "$root/out/splash/aosstudio.ico" "$launcher/resources/windows/WinLauncher.ico"
     sed -i 's/\r$//' "$launcher/src/default.rs"
-    patch --batch --forward --fuzz=0 -p1 -d "$launcher" < "$root/patches/windows-launcher-aosstudio-paths.patch"
+    patch --batch --forward --fuzz=0 -p1 -d "$launcher" < "$root/patches/launcher-aosstudio-paths.patch"
     (
         cd -- "$launcher"
         CARGO_HOME=$(cygpath -m "${CARGO_HOME:-$out/cargo-cache}")
@@ -91,10 +91,10 @@ if [[ $target == *-windows ]]; then
         )
         # Cargo joins the target flags with the upstream MSVC flags from .cargo/config.toml.
         rust_flags_json=$("${PYTHON:-python3}" -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "${rust_flags[@]}")
-        export CARGO_HOME CARGO_TARGET_DIR "$linker_env=$lld"
+        export AOSSTUDIO_HOST="$target" CARGO_HOME CARGO_TARGET_DIR "$linker_env=$lld"
         cargo.exe metadata --locked --filter-platform "$rust_target" --format-version=1 \
             > "$scratch/launcher-metadata.json"
-        "${PYTHON:-python3}" "$(cygpath -m "$root/scripts/install-windows-launcher-notices.py")" \
+        "${PYTHON:-python3}" "$(cygpath -m "$root/scripts/install-launcher-notices.py")" \
             "$(cygpath -m "$scratch/launcher-metadata.json")" "$(cygpath -m "$out/launcher-notices")"
         cargo.exe --config "target.$rust_target.rustflags=$rust_flags_json" \
             build --locked --offline --release --target "$rust_target" \
