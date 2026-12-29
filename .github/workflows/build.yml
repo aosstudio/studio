@@ -406,6 +406,8 @@ jobs:
       - name: Repack the shared IDE with the host libraries
         run: |
           run=out/runs/actions
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bzip2 patchelf
           bash scripts/stage-linux-variant.sh "$HOST_TRIPLET" \
             out/incoming/studio-shared.tar.zst out/host-native \
             "out/dist/studio-jbr-$HOST_TRIPLET.tar.zst" "$run/AOSStudio" "$run/layoutlib/native"
@@ -428,7 +430,7 @@ jobs:
             mkdir -p "$sdk" "$run/dependencies" "$run/acceptance"
             SDK_HOST="$1" python3 scripts/studio_sdk.py out/inputs "$run/dependencies/feed" "$sdk"
             tar --zstd -xf "out/dist/studio-candidate-$1.tar.zst" -C "$run/acceptance"
-            bash scripts/verify-linux-variant.sh "$PWD/$run/acceptance/AOSStudio" "$PWD/$run"
+            HOST_TRIPLET="$1" bash scripts/verify-linux-variant.sh "$PWD/$run/acceptance/AOSStudio" "$PWD/$run"
             bash scripts/verify-layoutlib.sh "$run/acceptance/AOSStudio" "$run/layoutlib/common" \
               "$sdk" "$run/layoutlib/build.prop"
           ' bash "$HOST_TRIPLET"

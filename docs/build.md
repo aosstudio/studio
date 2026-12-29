@@ -77,6 +77,10 @@ The host matrix uses a shared IDE archive from the same Build run. The handoff o
 
 Each Linux package builds IntelliJ’s XPlatLauncher from the locked platform sources with Rust 1.95.0. Fetch the compiler, Cargo and standard library for a single host with `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py linux-rust --host <triplet>`. The launcher build retrieves crates using the upstream `Cargo.lock`, checks their licenses and compiles offline. The native entry point is `bin/aosstudio`. The fallback script is `bin/aosstudio.sh`.
 
+Linux assembly adds private host libraries to `lib/runtime` and notices to `license/linux-runtime` after the shared archive is created. Each ELF object locates its direct dependencies relative to itself. Both XPlatLauncher and the JBR launcher make these libraries available to JNI modules extracted from JARs. Verification includes the original Layoutlib binaries and skips Android device payloads.
+
+On musl, Clang and LLDB share one copy of LLVM 23 and libclang-cpp in `lib/`. Assembly checks that the two tool archives carry matching ELF build IDs before consolidating the libraries. Mesa keeps its separate LLVM 22 dependency in `lib/runtime/`.
+
 The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Linux host matrix and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. Each Linux package also verifies XML layout rendering and an accessibility finding with its source-built Layoutlib. Profiling and device mirroring require separate runtime testing.
 
 ## macOS host candidates

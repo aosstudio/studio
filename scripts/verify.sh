@@ -6,6 +6,8 @@ run=${2:?Missing build run}
 cmp "$root/sdk/aosstudio/agp.init.gradle" "$app/bin/agp.init.gradle"
 test -x "$app/bin/aosstudio.sh"
 test -s "$app/lib/licenses/xplat-launcher/licenses.txt"
+PYTHONPATH="$root/build-common/python" python3 -B "$root/scripts/linux-runtime.py" verify \
+    "${HOST_TRIPLET:-x86_64-linux-gnu}" "$app"
 bash "$root/scripts/verify-cidr.sh" "$app"
 profile=$(mktemp -d "$run/gui.XXXXXXXX")
 Xvfb -displayfd 3 -screen 0 1600x1000x24 -nolisten tcp -ac \
