@@ -1,0 +1,9 @@
+--- a/profilers-android/src/com/android/tools/idea/profilers/ProfilerProgramRunner.kt
++++ b/profilers-android/src/com/android/tools/idea/profilers/ProfilerProgramRunner.kt
+@@ -269,5 +269,5 @@
+       val PROJECT_CRITERIA = "Android Gradle Plugin 7.3 or higher"
+       val API_LEVEL_CRITERIA = "a device with API level 29 or higher"
+-      val NON_DEBUGGABLE_CRITERIA = "a system that is not debuggable. Example: A Google Play enabled emulator system image"
++      val NON_DEBUGGABLE_CRITERIA = "a system that is not debuggable. Example: An AOSStudio emulator system image with ADB access authorized for this computer"
+
+       var reasons = mutableListOf<String>()
