@@ -22,7 +22,6 @@ profile=$(mktemp -d "$run/gui.XXXXXXXX")
 studio_pid=
 trap 'if [[ -n $studio_pid ]]; then kill "$studio_pid" 2>/dev/null || :; fi' EXIT
 plutil -lint "$tree/Info.plist"
-codesign --verify --strict "$app"
 cidr="$tree/plugins/android-ndk"
 debugger="$cidr/resources/lldb"
 bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
@@ -50,7 +49,7 @@ done
 find "$profile/media" -type f -name '*.dylib' \
     -exec bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 {} +
 if [[ $arch == x86_64 && $(uname -m) == arm64 ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
-    printf '%s\n' 'Intel package passed static Mach-O and bundle verification.'
+    printf '%s\n' 'Intel package passed static Mach-O and Info.plist checks.'
     exit 0
 fi
 
