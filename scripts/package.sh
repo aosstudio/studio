@@ -54,6 +54,8 @@ case $component in
             ]' "$app/product-info.json" > "$app/product-info.json.new"
             mv -- "$app/product-info.json.new" "$app/product-info.json"
             python3 "$root/scripts/write-about-notices.py" "$app"
+            PYTHONPATH="$root/build-common/python" python3 -B "$root/scripts/linux-runtime.py" install \
+                "${HOST_TRIPLET:-x86_64-linux-gnu}" "$app"
             for library in layoutlib_jni.so libandroid_runtime.so; do
                 cmp -- "$layoutlib_native/$library" "$run/$layoutlib/resources/layoutlib/data/linux/lib64/$library"
                 cmp -- "$layoutlib_native/$library.txt" "$run/$layoutlib/licenses/$library.txt"
