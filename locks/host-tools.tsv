@@ -26,3 +26,11 @@ x86_64-macos	ndk	aosstudio-ndk-28.2.13676358-x86_64-macos.zip	f3dd461ef647afa4c1
 x86_64-windows	llvm-toolchain	aosstudio-clang-tools-23.1.6-x86_64-windows.tar.gz	b92c1304c0af501b728ac020b5095e781629c06dec225fddbf0cdc498a7f41dd
 x86_64-windows	llvm-toolchain	aosstudio-lldb-23.1.6-x86_64-windows.tar.gz	54e09562e9019faec5f200022b07ae43dc12057ef50a4aa053b88869ffe47281
 x86_64-windows	ndk	aosstudio-ndk-28.2.13676358-x86_64-windows.zip	134bdbba070017607165c854e507d062ba7b9179d15b223e37fe4b541784a351
+aarch64-linux-gnu	perfetto	aosstudio-perfetto-58.2-aarch64-linux-gnu.tar.gz	3191b07bde76508548b92c8da4477cbe562f2b1ae9b51485fc3cdeed5a94709c
+aarch64-linux-musl	perfetto	aosstudio-perfetto-58.2-aarch64-linux-musl.tar.gz	a736bd01149da10a03a7a64ba9108326c29d2049f3d67e984e728e13768ff389
+aarch64-macos	perfetto	aosstudio-perfetto-58.2-aarch64-macos.tar.gz	f573b0cecef251e8b28cc0098b3e06e0583b1f31abb41a2f2929fb2fbc464adc
+aarch64-windows	perfetto	aosstudio-perfetto-58.2-aarch64-windows.tar.gz	239f0d78e57d50c2044379ad38bce0ce9f6476ea7d6c6ccf94b85736b93947b1
+x86_64-linux-gnu	perfetto	aosstudio-perfetto-58.2-x86_64-linux-gnu.tar.gz	d773303e868c5589ee39b0d7a91f1deda75ec8a3193fa280a69a3e3fafc92fd1
+x86_64-linux-musl	perfetto	aosstudio-perfetto-58.2-x86_64-linux-musl.tar.gz	11fe1827fbcd3a8004cbb131e886e26ce13f70846ef43b25075ab3915b33c66d
+x86_64-macos	perfetto	aosstudio-perfetto-58.2-x86_64-macos.tar.gz	84f8c3255d8d33f433d8c37ae74d9aac57407d82ce9a95df49d6ef54b5f6e673
+x86_64-windows	perfetto	aosstudio-perfetto-58.2-x86_64-windows.tar.gz	3346993bcac132dfa93460cb5cc24697dc5ed21ac12e95a03a4e84c3fc8a76ba

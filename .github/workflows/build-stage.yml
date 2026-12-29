@@ -231,7 +231,7 @@ jobs:
           PACKAGE_GNU: ${{ inputs.package_gnu }}
           REUSE_SHARED: ${{ inputs.shared_cache != '' }}
         run: |
-          python scripts/fetch-inputs.py cidr --host x86_64-linux-gnu
+          python scripts/fetch-inputs.py host-tools --host x86_64-linux-gnu
           python scripts/fetch-inputs.py layoutlib-runtime --host x86_64-linux-gnu
           bash ci/run-debian.sh bash -ec '
             if [[ "$5" == true ]]; then

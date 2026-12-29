@@ -1,4 +1,4 @@
-"""Install the CIDR plugin, its host tools and the Android debug servers."""
+"""Install CIDR, its Android debug servers and the Profiler host tools."""
 
 from argparse import ArgumentParser
 from hashlib import file_digest
@@ -13,7 +13,7 @@ ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 
 def assets(host: str) -> list[tuple[str, str, str]]:
     selected = []
-    for line in (LOCKS / "cidr.tsv").read_text().splitlines():
+    for line in (LOCKS / "host-tools.tsv").read_text().splitlines():
         target, repo, name, digest = line.split("\t")
         if target in ("all", host):
             selected.append((repo, name, digest))
@@ -23,9 +23,22 @@ def assets(host: str) -> list[tuple[str, str, str]]:
             repo, name, checksum, _ = line.split("\t")
             if repo == "ndk":
                 selected.append((repo, name, checksum.removeprefix("sha256:")))
-    if len(selected) != 4 + len(ABIS):
-        raise ValueError(f"Incomplete CIDR release locks for {host}")
+    if len(selected) != 5 + len(ABIS):
+        raise ValueError(f"Incomplete host tool locks for {host}")
     return selected
+
+
+def install_perfetto(path: Path, app: Path, suffix: str) -> None:
+    # Linux assembly supplies the shared runtime for both executables.
+    android = app / "plugins/android"
+    with tarfile.open(path) as archive:
+        for tool in ("traceconv", "trace_processor_daemon"):
+            archive.extract(
+                f"{tool}/{tool}{suffix}", android / "resources", filter="data"
+            )
+        for member in archive:
+            if member.name.startswith("license/") and member.isfile():
+                archive.extract(member, android / "licenses/perfetto", filter="data")
 
 
 def install(host: str, inputs: Path, app: Path) -> None:
@@ -40,6 +53,8 @@ def install(host: str, inputs: Path, app: Path) -> None:
                 raise ValueError(f"SHA-256 mismatch for {name}")
         if repo == "cidr":
             shutil.copyfile(path, plugin / "lib/android-ndk.jar")
+        elif repo == "perfetto":
+            install_perfetto(path, app, suffix)
         elif repo == "ndk":
             tool = "llvm-symbolizer" + suffix
             with ZipFile(path) as ndk:

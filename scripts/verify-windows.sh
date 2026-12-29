@@ -11,6 +11,9 @@ case $target in
     *) exit 2 ;;
 esac
 
+resources="$app/plugins/android/resources"
+PYTHONPATH="${PYTHONPATH:-$root/build-common/python}" "${PYTHON:-python}" -B -m build_common.native "$target" "$app" \
+    "$resources/traceconv/traceconv.exe" "$resources/trace_processor_daemon/trace_processor_daemon.exe"
 bash "$root/scripts/verify-cidr.sh" "$app" .exe
 design="$app/plugins/design-tools/resources/layoutlib/data/win/lib64"
 java="$app/jbr/bin/java.exe"
