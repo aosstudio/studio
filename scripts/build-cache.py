@@ -21,6 +21,17 @@ ARCHIVES = {
 }
 
 
+def cache_name(component: str) -> str:
+    # Bazel's Android compiler inputs include the NDK host libraries.
+    if component.startswith("android-native-"):
+        for line in Path("locks/releases.tsv").read_text().splitlines():
+            repo, _, digest, _ = line.split("\t")
+            if repo == "ndk":
+                return f"studio-{component}-{digest.removeprefix('sha256:')}.tar.zst"
+        raise ValueError("Missing build NDK lock")
+    return ARCHIVES[component]
+
+
 def shared_prefix() -> str:
     # Use the checkout's tracked blobs, modes and submodule commits. Every host
     # installs CIDR separately after unpacking the shared tree.
@@ -68,8 +79,8 @@ def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
         return {}
     assets = cache.assets(release)
     receipts: dict[str, Receipt] = {}
-    for component, name in ARCHIVES.items():
-        receipt = cache.lookup(release, name, assets=assets)
+    for component in ARCHIVES:
+        receipt = cache.lookup(release, cache_name(component), assets=assets)
         if receipt is not None:
             receipts[component] = receipt
     return receipts
@@ -87,12 +98,11 @@ def main() -> None:
     branch = ref.removeprefix("refs/heads/")
     repo = os.environ["GITHUB_REPOSITORY"]
     cache = ReleaseCache(repo, branch, project="Studio")
-    name = (
+    archive = Path("out/dist") / (
         "studio-shared.tar.zst"
         if args.component == "shared"
         else ARCHIVES[args.component]
     )
-    archive = Path("out/dist") / name
 
     manual_build = (
         os.environ.get("GITHUB_ACTIONS") == "true"
@@ -124,6 +134,8 @@ def main() -> None:
             return
         # Concurrent cold builds must never clean up each other's partial uploads.
         name = f"{prefix}{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}.tar.zst"
+    else:
+        name = cache_name(args.component)
 
     if args.action == "store":
         if not manual_build:
