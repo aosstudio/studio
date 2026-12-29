@@ -14,6 +14,7 @@ ALLOWED_LICENSES = {
     "ISC",
     "LLVM-exception",
     "MIT",
+    "MPL-2.0",
     "Unicode-3.0",
     "Unicode-DFS-2016",
     "Unlicense",
@@ -57,6 +58,14 @@ def install_notices(metadata: Path, destination: Path) -> None:
     ) as file:
         for artifact, expression, source in sorted(notices):
             file.write(f"{artifact}: {expression}\n")
+            if expression == "MPL-2.0":
+                shutil.copytree(
+                    source,
+                    destination / artifact.replace(" ", "-"),
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(".cargo-ok"),
+                )
+                continue
             for notice in source.iterdir():
                 if notice.is_file() and notice.name.startswith(
                     ("LICENSE", "COPYRIGHT", "NOTICE")

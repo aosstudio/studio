@@ -79,7 +79,7 @@ jobs:
         with:
           pattern: >-
             ${{ inputs.stage == 'jbr' && 'studio-inputs-{source,bootstrap}.tar' ||
-                inputs.shared_cache != '' && 'studio-inputs-{bootstrap,layoutlib}.tar' ||
+                inputs.shared_cache != '' && 'studio-inputs-{source,bootstrap,layoutlib}.tar' ||
                 'studio-inputs-{source,bootstrap,layoutlib,registries,maven,toolchains,workspace,overrides}.tar' }}
           path: out/incoming
           merge-multiple: true
@@ -231,6 +231,9 @@ jobs:
           PACKAGE_GNU: ${{ inputs.package_gnu }}
           REUSE_SHARED: ${{ inputs.shared_cache != '' }}
         run: |
+          if [[ "$PACKAGE_GNU" == true ]]; then
+            python scripts/fetch-inputs.py linux-rust --host x86_64-linux-gnu
+          fi
           python scripts/fetch-inputs.py host-tools --host x86_64-linux-gnu
           python scripts/fetch-inputs.py layoutlib-runtime --host x86_64-linux-gnu
           bash ci/run-debian.sh bash -ec '
@@ -244,11 +247,13 @@ jobs:
               tar --zstd -xf "out/inputs/layoutlib-runtime/$part.tar.zst" -C "$1/layoutlib"
             done
             bash scripts/install-layoutlib.sh "$1/AOSStudio" "$1/layoutlib/common" "$1/layoutlib/native"
-            if [[ "$4" == true ]]; then
-              bash scripts/package.sh studio "$1" "$2" "$1/layoutlib/native"
-            fi
+            # Capture shared files before adding the GNU host runtime.
             if [[ "$5" != true ]]; then
               bash scripts/package.sh studio-shared "$1" "$3"
+            fi
+            if [[ "$4" == true ]]; then
+              bash scripts/build-linux-launcher.sh x86_64-linux-gnu out/inputs "$1/launcher"
+              bash scripts/package.sh studio "$1" "$2" "$1/layoutlib/native"
             fi
           ' bash "$BUILD_RUN" "$DIST_ARCHIVE" "$SHARED_ARCHIVE" "$PACKAGE_GNU" "$REUSE_SHARED"
 

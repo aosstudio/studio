@@ -1,17 +1,16 @@
-Use the AOSStudio SDK, update and Android user directories in the Windows launcher.
+Use AOSStudio SDK catalogs and Android user directories in XPlatLauncher.
 
 --- a/src/default.rs
 +++ b/src/default.rs
-@@ -73,6 +73,16 @@
+@@ -73,6 +73,15 @@
                  .replace(IDE_CACHE_DIR_MACRO, &ide_caches_path);
          }
 
-+        #[cfg(target_os = "windows")]
 +        {
 +            let repository = env::var("AOSSTUDIO_SDK_REPOSITORY").ok().filter(|url| !url.is_empty());
 +            let repository = match repository {
 +                Some(url) => url,
-+                None => format!("https://github.com/aosstudio/sdk/releases/download/latest/{}-windows-", env::consts::ARCH),
++                None => format!("https://github.com/aosstudio/sdk/releases/download/latest/{}-", env!("AOSSTUDIO_HOST")),
 +            };
 +            vm_options.push(jvm_property!("sdk.test.base.url", repository));
 +        }
@@ -19,11 +18,10 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
          vm_options.push(jvm_property!("ide.native.launcher", "true"));
 
          Ok(vm_options)
-@@ -100,12 +110,55 @@
+@@ -100,12 +109,57 @@
      }
 
      fn prepare_for_launch(&self, _: bool) -> Result<(PathBuf, &str, Option<PathBuf>)> {
-+        #[cfg(target_os = "windows")]
 +        self.prepare_aosstudio_environment()?;
          let jre_home = self.locate_runtime()?.strip_ns_prefix()?;
          Ok((jre_home, &self.launch_info.mainClass, None))
@@ -49,7 +47,6 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 +        Ok(url)
 +    }
 +
-+    #[cfg(target_os = "windows")]
 +    fn prepare_aosstudio_environment(&self) -> Result<()> {
 +        let is_unset = |name| env::var_os(name).is_none_or(|value| value.is_empty());
 +        if ["ANDROID_USER_HOME", "ANDROID_PREFS_ROOT", "ANDROID_SDK_HOME"].into_iter().all(is_unset) {
@@ -67,7 +64,11 @@ Use the AOSStudio SDK, update and Android user directories in the Windows launch
 +            }
 +        }
 +        if is_unset("AS_UPDATE_URL") {
-+            unsafe { env::set_var("AS_UPDATE_URL", self.aosstudio_update_url()?); }
++            #[cfg(target_os = "windows")]
++            let url = self.aosstudio_update_url()?;
++            #[cfg(target_os = "linux")]
++            let url = format!("file://{}", self.ide_home.to_string_checked()?);
++            unsafe { env::set_var("AS_UPDATE_URL", url); }
 +        }
 +        Ok(())
 +    }

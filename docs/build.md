@@ -33,6 +33,7 @@ bash ci/run-debian.sh bash -ec '
         tar --zstd -xf "out/inputs/layoutlib-runtime/$part.tar.zst" -C "$run/layoutlib"
     done
     bash scripts/install-layoutlib.sh "$run/AOSStudio" "$run/layoutlib/common" "$run/layoutlib/native"
+    bash scripts/build-linux-launcher.sh x86_64-linux-gnu out/inputs "$run/launcher"
     bash scripts/package.sh studio "$run" "$archive" "$run/layoutlib/native"
     mkdir -p "$run/acceptance"
     tar --zstd -xf "$archive" -C "$run/acceptance"
@@ -73,6 +74,8 @@ After the selected targets pass verification, a Build on `main` updates their `a
 The manual Build defaults to `x86_64-linux-gnu`. Select the four Linux targets individually as needed. The `all` option includes every supported platform.
 
 The host matrix uses a shared IDE archive from the same Build run. The handoff omits JBR and the CIDR plugin directory. The matrix builds JBR and selected host libraries in native Alpine for `x86_64-linux-musl` and `aarch64-linux-musl`, and in native Debian for `aarch64-linux-gnu`. The repack step selects the launcher architecture and installs the target host libraries and CIDR package.
+
+Each Linux package builds IntelliJ’s XPlatLauncher from the locked platform sources with Rust 1.95.0. Fetch the compiler, Cargo and standard library for a single host with `PYTHONPATH=build-common/python python3 scripts/fetch-inputs.py linux-rust --host <triplet>`. The launcher build retrieves crates using the upstream `Cargo.lock`, checks their licenses and compiles offline. The native entry point is `bin/aosstudio`. The fallback script is `bin/aosstudio.sh`.
 
 The Build run provides `studio-candidate-<triplet>.tar.zst` artifacts for the Linux host matrix and verifies the welcome window, Skiko raster rendering, FFmpeg decoder and parser initialization, and native AAPT2. Each triplet uses its own checksum-locked verification SDK. Each Linux package also verifies XML layout rendering and an accessibility finding with its source-built Layoutlib. Profiling and device mirroring require separate runtime testing.
 

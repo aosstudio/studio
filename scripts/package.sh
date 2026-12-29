@@ -41,6 +41,19 @@ case $component in
             done
         elif [[ $component == studio ]]; then
             : "${layoutlib_native:?Missing Linux Layoutlib libraries}"
+            app="$run/$member"
+            mv -- "$app/bin/aosstudio" "$app/bin/aosstudio.sh"
+            install -m755 "$run/launcher/aosstudio" "$app/bin/aosstudio"
+            mkdir -p "$app/lib/licenses"
+            cp -a "$run/launcher/notices" "$app/lib/licenses/xplat-launcher"
+            # XPlatLauncher treats the first product descriptor it finds as the IDE root.
+            rm -- "$app/bin/product-info.json"
+            jq '.launch[0].additionalJvmArguments += [
+                "-Didea.home.path=$IDE_HOME", "-Ddisable.android.first.run=true",
+                "-Dgradle.ide.agp.version.to.use=9.5.2"
+            ]' "$app/product-info.json" > "$app/product-info.json.new"
+            mv -- "$app/product-info.json.new" "$app/product-info.json"
+            python3 "$root/scripts/write-about-notices.py" "$app"
             for library in layoutlib_jni.so libandroid_runtime.so; do
                 cmp -- "$layoutlib_native/$library" "$run/$layoutlib/resources/layoutlib/data/linux/lib64/$library"
                 cmp -- "$layoutlib_native/$library.txt" "$run/$layoutlib/licenses/$library.txt"

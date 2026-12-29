@@ -148,6 +148,24 @@ def fetch_layoutlib_runtime(inputs: Path, host: str) -> list[str]:
     return paths
 
 
+def fetch_linux_rust(inputs: Path, host: str) -> list[str]:
+    if not re.fullmatch(r"(x86_64|aarch64)-linux-(gnu|musl)", host):
+        raise ValueError(f"Unsupported Linux launcher host: {host}")
+    target = host.replace("-linux-", "-unknown-linux-")
+    paths = []
+    for line in (ROOT / "locks/linux-rust.sha256").read_text().splitlines():
+        digest, name = line.split()
+        if name.endswith(f"-{target}.tar.xz"):
+            path = f"rust/{name}"
+            fetch_verified(
+                inputs / path, f"https://static.rust-lang.org/dist/{name}", digest
+            )
+            paths.append(path)
+    if len(paths) != 3:
+        raise ValueError(f"Missing Rust toolchain for {host}")
+    return paths
+
+
 def fetch_macos_inputs(inputs: Path) -> list[str]:
     paths: list[str] = []
     for line in (ROOT / "locks/macos-inputs.tsv").read_text().splitlines():
@@ -167,6 +185,7 @@ def main() -> None:
         choices=(
             *GROUPS,
             "layoutlib-runtime",
+            "linux-rust",
             "host-native",
             "host-sdk",
             "host-tools",
@@ -178,13 +197,16 @@ def main() -> None:
     parser.add_argument("inputs", nargs="?", type=Path, default=ROOT / "out/inputs")
     parser.add_argument("--archive", type=Path)
     parser.add_argument(
-        "--host", help="Host triplet for the verification SDK, Layoutlib or CIDR"
+        "--host", help="Host triplet for the SDK, Layoutlib, Linux Rust or host tools"
     )
     args = parser.parse_args()
-    if args.host and args.group not in ("host-sdk", "layoutlib-runtime", "host-tools"):
-        parser.error(
-            "--host is only used with host-sdk, layoutlib-runtime or host-tools"
-        )
+    if args.host and args.group not in (
+        "host-sdk",
+        "layoutlib-runtime",
+        "linux-rust",
+        "host-tools",
+    ):
+        parser.error("Unsupported input group for --host")
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
     if sys.platform.startswith("linux"):
@@ -228,6 +250,10 @@ def main() -> None:
     elif args.group == "host-tools":
         if not args.host:
             parser.error("host-tools requires a --host triplet")
+    elif args.group == "linux-rust":
+        if not args.host:
+            parser.error("linux-rust requires a --host triplet")
+        paths = fetch_linux_rust(inputs, args.host)
     else:
         locks = {
             path: digest
@@ -242,6 +268,7 @@ def main() -> None:
             paths.extend(studio_sdk.fetch(inputs, "x86_64-linux-gnu"))
         if args.group == "all":
             paths.extend(fetch_layoutlib_runtime(inputs, "x86_64-linux-gnu"))
+            paths.extend(fetch_linux_rust(inputs, "x86_64-linux-gnu"))
     if args.group in ("host-tools", "all"):
         bases = {}
         for line in (ROOT / "locks/host-tools-releases.tsv").read_text().splitlines():

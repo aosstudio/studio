@@ -30,6 +30,10 @@ public final class SdkIsolation implements AppLifecycleListener {
     }
 
     private static void checkSdkSelection() throws IOException {
+        if (!Boolean.getBoolean("ide.native.launcher")) {
+            throw new AssertionError("Expected the native IDE launcher");
+        }
+        expect("SDK catalog", System.getenv("AOSSTUDIO_SDK_REPOSITORY"), System.getProperty("sdk.test.base.url"));
         Path home = Path.of(System.getProperty("user.home"));
         File external = new File(System.getenv("ANDROID_HOME"));
         File managed = home.resolve("AOSP/Sdk").toFile();
