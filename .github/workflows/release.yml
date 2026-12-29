@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_revision:
+        description: AOSStudio build revision for the current IDE version
+        required: true
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly-release
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Select all eight Studio archives
+        id: studio
+        env:
+          PYTHONPATH: build-common/python
+        run: |
+          version=$(jq -er '.version' assets/branding.json)
+          test -s "locks/studio-$version.xml"
+          {
+            echo "version=$version"
+            echo 'files<<EOF'
+            python3 -c 'from build_common.native import HOSTS; print(*HOSTS, sep="\n")' |
+              while read -r host; do echo "aosstudio-$host.tar.zst"; done
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish the verified Nightly archives
+        uses: ./build-common/actions/publish-versioned
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ steps.studio.outputs.version }}
+          build_revision: ${{ inputs.build_revision }}
+          assets: ${{ steps.studio.outputs.files }}
+          verify_asset: scripts/verify-release.sh

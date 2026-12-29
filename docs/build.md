@@ -69,6 +69,10 @@ On a hit, Build skips IntelliJ, native compilation and Android plugin assembly. 
 
 After the selected targets pass verification, a Build on `main` updates their `aosstudio-<triplet>.tar.zst` assets in the `latest` Nightly prerelease. Select any subset of targets to refresh those assets.
 
+Once all eight Nightly archives have passed acceptance, run **Release** on `main` with `build_revision` set to `1` for the first release of that Studio version. The workflow reads the version from `assets/branding.json` and requires its matching Studio manifest. It checks the product metadata, launcher and bundled Java executable for each host before publishing the unchanged archives under `v<version>-<build_revision>`. It shares the Nightly publication queue and does not rebuild Studio.
+
+The runner needs temporary space for all eight archives on the first run. To resume an interrupted upload, rerun the same workflow run while the Nightly files are unchanged. Only missing archives are downloaded and uploaded again. Use a new revision to publish changed files. Published tags and assets stay in place.
+
 ## Linux host candidates
 
 The manual Build defaults to `x86_64-linux-gnu`. Select the four Linux targets individually as needed. The `all` option includes every supported platform.
