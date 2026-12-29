@@ -52,7 +52,11 @@ case $component in
             )
         fi
         if [[ $component == studio-shared ]]; then
-            options+=(--exclude=AOSStudio/jbr --exclude=AOSStudio/plugins/android-ndk)
+            options+=(
+                --exclude=AOSStudio/jbr --exclude=AOSStudio/plugins/android-ndk
+                --exclude=AOSStudio/plugins/android/resources/{traceconv,trace_processor_daemon}
+                --exclude=AOSStudio/plugins/android/licenses/perfetto
+            )
         fi
         ;;
     *) exit 2 ;;

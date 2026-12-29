@@ -391,7 +391,7 @@ build_studio() {
                     ;;
             esac
         done
-    python3 "$root/scripts/cidr.py" x86_64-linux-gnu "$root/out/inputs" "$app"
+    python3 "$root/scripts/host_tools.py" x86_64-linux-gnu "$root/out/inputs" "$app"
     python3 "$root/scripts/write-about-notices.py" "$app"
     printf '%s\n' "$app/bin/aosstudio"
     touch "$run/build-completed"

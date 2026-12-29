@@ -13,7 +13,7 @@ cp -a --reflink=auto "$platform"/{bin,lib,plugins,build.txt} "$app/"
 install -m 755 -- "$checkout/tools/idea/bin/linux/amd64/fsnotifier" "$app/bin/fsnotifier"
 # The development index enumerates only the platform's original plugins.
 rm -- "$app/plugins/plugin-classpath.txt"
-unzip -q "$plugins" -d "$app"
+unzip -q "$plugins" -d "$app" -x 'plugins/android/resources/traceconv/*' 'plugins/android/resources/trace_processor_daemon/*'
 mkdir "$app/feed"
 printf '%s\n' '<products/>' >"$app/updates.xml"
 

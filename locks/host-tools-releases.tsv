@@ -1,2 +1,3 @@
 cidr	v0.2.1-1
 llvm-toolchain	v23.1.6-2
+perfetto	v58.2-1

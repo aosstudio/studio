@@ -390,7 +390,7 @@ jobs:
             tar -xzOf - build.prop > "$layoutlib/build.prop"
           rm -- out/incoming/studio-inputs-layoutlib.tar
           python scripts/fetch-inputs.py host-sdk --host "$HOST_TRIPLET"
-          python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
+          python scripts/fetch-inputs.py host-tools --host "$HOST_TRIPLET"
 
       - name: Compile the native JBR and host libraries
         run: |
@@ -499,7 +499,7 @@ jobs:
             source/tools-idea.tar.gz source/tools-adt-idea.tar.gz \
             source/jbr-4af5e1194b7f34a396bd56f25eef17624eb60400.tar.gz
           tar -xf out/incoming/studio-inputs-windows.tar -C out/inputs
-          python scripts/fetch-inputs.py cidr --host "$HOST_TRIPLET"
+          python scripts/fetch-inputs.py host-tools --host "$HOST_TRIPLET"
           tar -xf out/incoming/studio-inputs-host-maven.tar -C out/inputs
           if [[ "$HOST_TRIPLET" == aarch64-windows ]]; then
             python scripts/fetch-inputs.py layoutlib-runtime --host "$HOST_TRIPLET"

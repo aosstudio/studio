@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-import cidr
+import host_tools
 
 
 def windows_vm_option(option: str) -> str:
@@ -183,7 +183,11 @@ def stage(
     shutil.copy2(native / "libunwind-LICENSE.txt", licenses / "libunwind-LICENSE.txt")
     shutil.copytree(native / "launcher-notices", licenses / "xplat-launcher")
     install_layoutlib(inputs, app, arm64)
-    cidr.install(target, inputs, app)
+    host_tools.install(target, inputs, app)
+    if arm64:
+        # The CRT bundle includes an ARM64EC DLL for x64 callers. Native
+        # ARM64 LLDB and Python import vcruntime140.dll instead.
+        (app / "plugins/android-ndk/resources/lldb/bin/vcruntime140_1.dll").unlink()
 
     product = json.loads((app / "product-info.json").read_bytes())
     (launcher,) = product["launch"]

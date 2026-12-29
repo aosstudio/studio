@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from build_common.fetch import fetch_verified, sha256_file
-import cidr
+import host_tools
 import studio_sdk
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -169,7 +169,7 @@ def main() -> None:
             "layoutlib-runtime",
             "host-native",
             "host-sdk",
-            "cidr",
+            "host-tools",
             "macos",
             "windows",
             "all",
@@ -181,8 +181,10 @@ def main() -> None:
         "--host", help="Host triplet for the verification SDK, Layoutlib or CIDR"
     )
     args = parser.parse_args()
-    if args.host and args.group not in ("host-sdk", "layoutlib-runtime", "cidr"):
-        parser.error("--host is only used with host-sdk, layoutlib-runtime or cidr")
+    if args.host and args.group not in ("host-sdk", "layoutlib-runtime", "host-tools"):
+        parser.error(
+            "--host is only used with host-sdk, layoutlib-runtime or host-tools"
+        )
     inputs = args.inputs.resolve()
     inputs.mkdir(parents=True, exist_ok=True)
     if sys.platform.startswith("linux"):
@@ -223,9 +225,9 @@ def main() -> None:
         ):
             parser.error("host-sdk requires a supported --host triplet")
         paths = studio_sdk.fetch(inputs, args.host)
-    elif args.group == "cidr":
+    elif args.group == "host-tools":
         if not args.host:
-            parser.error("cidr requires a --host triplet")
+            parser.error("host-tools requires a --host triplet")
     else:
         locks = {
             path: digest
@@ -240,14 +242,14 @@ def main() -> None:
             paths.extend(studio_sdk.fetch(inputs, "x86_64-linux-gnu"))
         if args.group == "all":
             paths.extend(fetch_layoutlib_runtime(inputs, "x86_64-linux-gnu"))
-    if args.group in ("cidr", "all"):
+    if args.group in ("host-tools", "all"):
         bases = {}
-        for line in (ROOT / "locks/cidr-releases.tsv").read_text().splitlines():
+        for line in (ROOT / "locks/host-tools-releases.tsv").read_text().splitlines():
             repo, tag = line.split("\t")
             bases[repo] = release_base(repo, tag)
         # All host symbolizers must come from the same release as the build NDK.
         bases["ndk"] = releases()["ndk"][2]
-        for repo, name, digest in cidr.assets(args.host or "x86_64-linux-gnu"):
+        for repo, name, digest in host_tools.assets(args.host or "x86_64-linux-gnu"):
             path = f"release/{name}"
             if path not in paths:
                 fetch_verified(inputs / path, f"{bases[repo]}/{name}", digest)

@@ -22,9 +22,13 @@ profile=$(mktemp -d "$run/gui.XXXXXXXX")
 studio_pid=
 trap 'if [[ -n $studio_pid ]]; then kill "$studio_pid" 2>/dev/null || :; fi' EXIT
 plutil -lint "$tree/Info.plist"
+resources="$tree/plugins/android/resources"
+PYTHONPATH="${PYTHONPATH:-$root/build-common/python}" "${PYTHON:-python3}" -B -m build_common.native "$target" "$tree" \
+    "$resources/traceconv/traceconv" "$resources/trace_processor_daemon/trace_processor_daemon"
 cidr="$tree/plugins/android-ndk"
 debugger="$cidr/resources/lldb"
 bash "$root/build-common/scripts/check-macho.sh" "$arch" 12.0 \
+    "$resources/traceconv/traceconv" "$resources/trace_processor_daemon/trace_processor_daemon" \
     "$cidr/clang/bin/"{clangd,clang-format} "$debugger/bin/"{lldb,lldb-dap,lldb-argdumper,llvm-symbolizer} \
     "$debugger/python/bin/"python3.*
 find "$debugger/lib" "$debugger/python/lib" -type f \( -name '*.dylib' -o -name '*.so' \) \

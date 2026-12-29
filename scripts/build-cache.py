@@ -34,7 +34,7 @@ def cache_name(component: str) -> str:
 
 def shared_prefix() -> str:
     # Use the checkout's tracked blobs, modes and submodule commits. Every host
-    # installs CIDR separately after unpacking the shared tree.
+    # installs CIDR and Perfetto separately after unpacking the shared tree.
     inputs = subprocess.check_output(
         [
             "git",
@@ -51,8 +51,8 @@ def shared_prefix() -> str:
             "scripts",
             "sdk",
             ".github/workflows/build*.yml",
-            ":(exclude)locks/cidr.tsv",
-            ":(exclude)locks/cidr-releases.tsv",
+            ":(exclude)locks/host-tools.tsv",
+            ":(exclude)locks/host-tools-releases.tsv",
         ]
     )
     return f"studio-shared-{sha256(inputs).hexdigest()}-"
