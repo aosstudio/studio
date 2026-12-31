@@ -1,0 +1,44 @@
+Disable IDE heap snapshots, including plugin unload diagnostics and low-memory actions.
+
+--- a/platform/util/src/com/intellij/util/MemoryDumpHelper.java
++++ b/platform/util/src/com/intellij/util/MemoryDumpHelper.java
+@@ -26,4 +26,5 @@
+  */
+ public final class MemoryDumpHelper {
++  /*
+   private static final String HOT_SPOT_BEAN_NAME = "com.sun.management:type=HotSpotDiagnostic";
+
+@@ -62,4 +63,5 @@
+     ourDumpHeap = dumpHeap;
+   }
++  */
+
+   /**
+@@ -67,10 +69,5 @@
+    */
+   public static boolean memoryDumpAvailable() {
+-    try {
+-      return ourMXBean != null;
+-    }
+-    catch (UnsupportedOperationException e) {
+-      return false;
+-    }
++    return false;
+   }
+
+@@ -80,5 +77,5 @@
+    */
+   public static synchronized void captureMemoryDump(@NotNull String dumpPath) throws Exception {
+-    ourDumpHeap.invoke(ourMXBean, dumpPath, true);
++    throw new UnsupportedOperationException("IDE heap dumps are disabled");
+   }
+
+--- a/platform/platform-impl/src/com/intellij/diagnostic/LowMemoryNotifier.java
++++ b/platform/platform-impl/src/com/intellij/diagnostic/LowMemoryNotifier.java
+@@ -120,5 +120,5 @@
+       .setSuggestionType(true);
+
+-    if (!fromCrashReport) {
++    if (!fromCrashReport && com.intellij.util.MemoryDumpHelper.memoryDumpAvailable()) {
+       // Only process heap OOME when max heap size (-Xmx) is above defined threshold
+       if (MemoryKind.HEAP.equals(kind) && Runtime.getRuntime().maxMemory() / 1_000_000 >= MINIMUM_MAX_MEMORY_TO_CAPTURE_HEAP_DUMP_IN_MB) {

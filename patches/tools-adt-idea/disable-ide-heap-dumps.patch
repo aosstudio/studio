@@ -1,0 +1,14 @@
+Remove the IDE heap snapshot command from Help.
+
+--- a/android/resources/META-INF/android-plugin-androidstudio.xml
++++ b/android/resources/META-INF/android-plugin-androidstudio.xml
+@@ -97,9 +97,4 @@
+     </action>
+
+-    <action class="com.android.tools.idea.diagnostics.hprof.action.UserInvokedHeapDumpSnapshotAction" id="UserInvokedHeapDumpSnapshot"
+-            text="Analyze Memory Usage">
+-      <add-to-group group-id="HelpMenu" anchor="after" relative-to-action="CollectZippedLogs" />
+-    </action>
+-
+     <action class="com.android.tools.idea.diagnostics.hprof.action.InternalUserInvokedFullAnalysisAction" id="UserInvokedFullAnalysis"
+             text="Create And Immediately Analyze Heap Dump" internal="true" overrides="true" />
