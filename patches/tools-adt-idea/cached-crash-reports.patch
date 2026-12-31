@@ -1,0 +1,48 @@
+Read JVM crash reports from the IDE cache and leave other products’ home-directory logs out of diagnostics.
+https://youtrack.jetbrains.com/issue/IJPL-45864
+
+--- a/android/src/com/android/tools/idea/diagnostics/StudioCrashDetails.java
++++ b/android/src/com/android/tools/idea/diagnostics/StudioCrashDetails.java
+@@ -16,4 +16,5 @@
+ package com.android.tools.idea.diagnostics;
+
++import com.intellij.openapi.application.PathManager;
+ import java.util.Scanner;
+ import org.jetbrains.annotations.NotNull;
+@@ -23,5 +24,4 @@
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+-import java.nio.file.Paths;
+ import java.nio.file.attribute.BasicFileAttributes;
+ import java.util.List;
+@@ -34,6 +34,4 @@
+   public final static StudioCrashDetails
+     UNKNOWN = new StudioCrashDetails("<unknown>", false, -1, "", "", "", "", "", "");
+-  private final static String JVM_CRASH_FILE_STRING_FORMAT =
+-    System.getProperty("user.home") + File.separator + "java_error_in_studio_%d.log";
+   private final static int MAX_REPORT_SIZE = 300 * 1024;
+
+@@ -106,5 +104,5 @@
+       // Check time of creation of the crash report file. If it happened after the app startup time then
+       // it is likely a crash report from that run.
+-      Path jvmCrashReportFile = Paths.get(String.format(JVM_CRASH_FILE_STRING_FORMAT, pid));
++      Path jvmCrashReportFile = PathManager.getSystemDir().resolve("log").resolve("java_error_in_aosstudio_" + pid + ".log");
+       if (Files.exists(jvmCrashReportFile)) {
+         BasicFileAttributes attrs = Files.readAttributes(jvmCrashReportFile, BasicFileAttributes.class);
+--- a/android/src/com/android/tools/idea/diagnostics/report/LogFileProvider.kt
++++ b/android/src/com/android/tools/idea/diagnostics/report/LogFileProvider.kt
+@@ -22,5 +22,5 @@
+ import java.nio.file.Paths
+
+-private val JVM_CRASH_REGEX = Regex("^java_error_in_studio_[0-9]+.log$")
++private val JVM_CRASH_REGEX = Regex("^java_error_in_aosstudio_[0-9]+[.]log$")
+
+ /**
+@@ -35,6 +35,6 @@
+     VMOptions.getUserOptionsFile(),
+     PathManager.getCustomOptionsDirectory(),
+-    System.getProperty("user.home"),
++    PathManager.getSystemDir().resolve("log").toString(),
+   )
+
+ /**

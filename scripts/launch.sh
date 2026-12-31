@@ -16,16 +16,24 @@ vm_options=()
 launch_arguments=()
 boot_jars=()
 while IFS= read -r line || [[ -n $line ]]; do vm_options+=("$line"); done <"$app/bin/studio64.vmoptions"
-while IFS= read -r line || [[ -n $line ]]; do launch_arguments+=("$line"); done <"$app/bin/aosstudio-jvm-args.txt"
+while IFS= read -r line || [[ -n $line ]]; do
+    launch_arguments+=("$line")
+    if [[ $line == -Didea.paths.selector=* ]]; then selector=${line#*=}; fi
+done <"$app/bin/aosstudio-jvm-args.txt"
 while IFS= read -r line || [[ -n $line ]]; do boot_jars+=("$line"); done <"$app/bin/aosstudio-boot-jars.txt"
 
 java="$app/jbr/bin/java"
 update_dir="$app"
+cache=${XDG_CACHE_HOME:-}
+[[ $cache == /* ]] || cache="$HOME/.cache"
 if [[ $(uname -s) == Darwin ]]; then
+    cache="$HOME/Library/Caches"
     java="$app/jbr/Contents/Home/bin/java"
     update_dir="$app/Resources"
     launch_arguments+=("-Xdock:name=AOSStudio" "-Xdock:icon=$app/Resources/aosstudio.icns")
 fi
+log_dir="$cache/AOSStudio/$selector/log"
+mkdir -p -- "$log_dir"
 
 repository=${AOSSTUDIO_SDK_REPOSITORY:-}
 if [[ -z $repository ]]; then
@@ -56,6 +64,7 @@ done
 classpath=$(IFS=:; printf '%s' "${boot_paths[*]}")
 
 exec "$java" "${vm_options[@]}" "${launch_arguments[@]//\$IDE_HOME/$app}" \
+    "-XX:ErrorFile=$log_dir/java_error_in_aosstudio_%p.log" \
     -Didea.home.path="$app" -Ddisable.android.first.run=true \
     -Dgradle.ide.agp.version.to.use=9.5.2 \
     "-Dsdk.test.base.url=$repository" \

@@ -1,0 +1,38 @@
+Read JVM crash reports from the IDE cache and leave other products’ home-directory logs out of diagnostics.
+https://youtrack.jetbrains.com/issue/IJPL-45864
+
+--- a/platform/platform-impl/src/com/intellij/diagnostic/PerformanceWatcherImpl.kt
++++ b/platform/platform-impl/src/com/intellij/diagnostic/PerformanceWatcherImpl.kt
+@@ -796,6 +796,6 @@
+ private fun collectCrashInfo(pid: String, lastModified: Long): CrashInfo? {
+   val javaCrashContent = runCatching {
+-    val crashFiles = Path.of(SystemProperties.getUserHome()).useDirectoryEntries { entries -> entries
+-      .filter { it.name.startsWith("java_error_in") && it.name.endsWith("${pid}.log") && it.isRegularFile() && it.getLastModifiedTime().toMillis() > lastModified }
++    val crashFiles = PathManager.getSystemDir().resolve("log").useDirectoryEntries { entries -> entries
++      .filter { it.name == "java_error_in_aosstudio_$pid.log" && it.isRegularFile() && it.getLastModifiedTime().toMillis() > lastModified }
+       .toList()
+     }
+--- a/platform/platform-impl/src/com/intellij/ide/logsUploader/LogPacker.kt
++++ b/platform/platform-impl/src/com/intellij/ide/logsUploader/LogPacker.kt
+@@ -93,13 +93,16 @@
+         coroutineContext.ensureActive()
+
+-        Path.of(SystemProperties.getUserHome()).forEachDirectoryEntry { path ->
+-          coroutineContext.ensureActive()
+-          val name = path.name
+-          if ((name.startsWith("java_error_in") || name.startsWith("jbr_err_pid")) && !name.endsWith("hprof") && Files.isRegularFile(path)) {
+-            zip.addFile(name, path)
++        val crashDir = caches.resolve("log")
++        if (crashDir.isDirectory() && !Files.isSameFile(crashDir, logs)) {
++          crashDir.forEachDirectoryEntry("java_error_in_aosstudio_*.log") { path ->
++            coroutineContext.ensureActive()
++            if (Files.isRegularFile(path)) zip.addFile(path.name, path)
+           }
+         }
+
+         if (OS.CURRENT == OS.macOS) {
++          Path.of(SystemProperties.getUserHome()).forEachDirectoryEntry("jbr_err_pid*.log") { path ->
++            if (Files.isRegularFile(path)) zip.addFile(path.name, path)
++          }
+           for (reportDir in MacOSDiagnosticReportDirectories) {
+             val dir = Path.of(reportDir)
