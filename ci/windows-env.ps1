@@ -84,7 +84,13 @@ if (!$vs) {
     if (Test-Path -LiteralPath $installPath) { throw "Unexpected Build Tools installation at $installPath" }
     $hash = 'ef7d69668e9311cc48c2e53cc945bfef00a257a2d496d512adb000be9ba2d327'
     $url = "https://download.visualstudio.microsoft.com/download/pr/a8fa9394-7596-49c5-908a-a6fb08c46678/$hash/vs_BuildTools.exe"
-    $bootstrapper = Get-LockedArchive $url $hash
+    # Keep the Visual Studio installer out of the shared GHCR cache.
+    $bootstrapper = Join-Path $env:RUNNER_TEMP 'vs_BuildTools.exe'
+    & curl.exe --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --output $bootstrapper $url
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    if ((Get-FileHash -LiteralPath $bootstrapper -Algorithm SHA256).Hash -ne $hash) {
+        throw 'Visual Studio Build Tools installer SHA-256 mismatch'
+    }
     $arguments = @('--installPath', ('"' + $installPath + '"'), '--addProductLang', 'en-US', '--quiet', '--wait', '--norestart', '--nocache')
     foreach ($component in $components) { $arguments += @('--add', $component) }
     $process = Start-Process -FilePath $bootstrapper -ArgumentList $arguments -Wait -PassThru
