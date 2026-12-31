@@ -5,6 +5,7 @@
   <vendor>AOSStudio</vendor>
   <depends>com.intellij.modules.platform</depends>
   <depends>org.jetbrains.android</depends>
+  <depends>org.jetbrains.plugins.textmate</depends>
   <applicationListeners>
     <listener class="org.aosstudio.tests.SdkIsolation" topic="com.intellij.ide.AppLifecycleListener"/>
   </applicationListeners>

@@ -26,6 +26,7 @@ public final class SdkIsolation implements AppLifecycleListener {
         ApplicationManager.getApplication().invokeLater(() -> {
             try {
                 checkCppHighlighting();
+                new CppTyping().check();
                 checkSdkSelection();
             } catch (Throwable failure) {
                 failure.printStackTrace();
@@ -46,6 +47,15 @@ public final class SdkIsolation implements AppLifecycleListener {
         if (first == null) throw new AssertionError("Missing C++ keyword highlighting");
         expect("C++ return after extern definitions", first,
             editor.createIterator(code.lastIndexOf("return")).getTextAttributes().getForegroundColor());
+
+        // Identical lines need different highlighting when an earlier edit opens a comment.
+        String commented = "/*\n" + code + "*/\n" + code;
+        editor.setText(commented);
+        if (first.equals(editor.createIterator(commented.indexOf("return")).getTextAttributes().getForegroundColor())) {
+            throw new AssertionError("C++ keyword still highlighted inside a block comment");
+        }
+        expect("C++ return after closing comment", first,
+            editor.createIterator(commented.lastIndexOf("return")).getTextAttributes().getForegroundColor());
     }
 
     private static void checkSdkSelection() throws IOException {

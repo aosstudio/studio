@@ -1,0 +1,66 @@
+Avoid rerunning the TextMate grammar on unchanged lines during editor updates.
+https://youtrack.jetbrains.com/issue/IJPL-241088
+
+--- a/plugins/textmate/core/src/org/jetbrains/plugins/textmate/language/syntax/lexer/TextMateLexerCore.kt
++++ b/plugins/textmate/core/src/org/jetbrains/plugins/textmate/language/syntax/lexer/TextMateLexerCore.kt
+@@ -38,4 +38,15 @@
+   private var myStates = persistentListOf<TextMateLexerState>()
+
++  // A single namespace can keep the lexer out of its initial state for thousands of lines.
++  // Reuse a line only with the same incoming rules, captures and scopes. Only the first
++  // line can match \A. Offsets may change when lines above it are edited.
++  private data class Context(val states: PersistentList<TextMateLexerState>, val scope: TextMateScope, val nesting: List<Int>)
++  private data class LineKey(val before: Context, val text: String, val first: Boolean)
++  private class CachedLine(val after: Context, val offset: TextMateCharOffset, val tokens: List<TextmateToken>)
++  private val lines = linkedMapOf<LineKey, CachedLine>()
++  private var cachedChars = 0
++
++  private fun context() = Context(myStates, myCurrentScope, myNestedScope.toList())
++
+   fun getCurrentOffset(): Int {
+     return myCurrentOffset.offset
+@@ -66,5 +77,21 @@
+
+     val lineCharSequence = myText.subSequence(startLineOffset, endLineOffset)
+-    return if (myLineLimit >= 0 && lineCharSequence.length > myLineLimit) {
++    // Avoid copying arbitrarily deep stacks or oversized generated lines into the cache.
++    val key = if (myStates.size <= MAX_CACHED_DEPTH && lineCharSequence.length <= 4096) {
++      LineKey(context(), lineCharSequence.toString(), startLineOffset.offset == 0)
++    } else null
++    if (key != null) lines.remove(key)?.let { hit ->
++      lines[key] = hit
++      checkCancelledCallback?.run()
++      myStates = hit.after.states
++      myCurrentScope = hit.after.scope
++      myNestedScope = ArrayDeque(hit.after.nesting)
++      myCurrentOffset = endLineOffset
++      val shift = startLineOffset - hit.offset
++      return hit.tokens.mapTo(ArrayList(hit.tokens.size)) {
++        if (shift.offset == 0) it else it.copy(startCharOffset = it.startCharOffset + shift, endCharOffset = it.endCharOffset + shift)
++      }
++    }
++    val tokens = if (myLineLimit >= 0 && lineCharSequence.length > myLineLimit) {
+       val output = mutableListOf<TextmateToken>()
+       myStates = parseLine(line = lineCharSequence.subSequence(0, myLineLimit),
+@@ -93,4 +120,14 @@
+       output
+     }
++    if (key == null || myCurrentOffset != endLineOffset || myStates.size > MAX_CACHED_DEPTH) return tokens
++    // Bound both short lines and long generated lines per editor.
++    lines[key] = CachedLine(context(), startLineOffset, tokens.toList())
++    cachedChars += key.text.length
++    while (lines.size > 8192 || cachedChars > 512 * 1024) {
++      val oldest = lines.keys.first()
++      cachedChars -= oldest.text.length
++      lines.remove(oldest)
++    }
++    return tokens
+   }
+
+@@ -420,4 +457,6 @@
+
+   companion object {
++    private const val MAX_CACHED_DEPTH = 128
++
+     /**
+      * Count of `lastSuccessState` that can be occurred again without offset changing.
