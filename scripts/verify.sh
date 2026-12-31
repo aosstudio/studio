@@ -36,8 +36,8 @@ managers=("$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager)
 SDK_TEST_BASE_URL="$AOSSTUDIO_SDK_REPOSITORY" ANDROID_USER_HOME="$profile/.aosp" JAVA_HOME="$app/jbr" \
     "${managers[0]}" --sdk_root="$profile/AOSP/Sdk" --install 'platforms;android-37.0' >"$profile/sdkmanager.log"
 cp "$root/tests/sdk-isolation.xml" "$profile/probe/META-INF/plugin.xml"
-"$app/jbr/bin/javac" -proc:none -cp "$app/lib/*:$app/plugins/android/lib/*" \
-    -d "$profile/probe" "$root/tests/SdkIsolation.java"
+"$app/jbr/bin/javac" -proc:none -cp "$app/lib/*:$app/plugins/android/lib/*:$app/plugins/textmate-plugin/lib/modules/*" \
+    -d "$profile/probe" "$root/tests/SdkIsolation.java" "$root/tests/CppTyping.java"
 "$app/jbr/bin/jar" cf "$profile/config/plugins/sdk-isolation/lib/test.jar" -C "$profile/probe" .
 export IJ_JAVA_OPTIONS="-Duser.home=\"$profile\" -Didea.config.path=\"$profile/config\" -Didea.system.path=\"$profile/system\" -Didea.log.path=\"$profile/log\""
 "$app/bin/aosstudio" >"$profile/studio.log" 2>&1 &
