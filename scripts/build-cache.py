@@ -1,11 +1,9 @@
 """Cache Studio prerequisites, Bazel actions and the shared IDE in branch drafts."""
 
 from argparse import ArgumentParser
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import subprocess
 
 from build_common.release_cache import Receipt, ReleaseCache
 
@@ -21,55 +19,6 @@ ARCHIVES = {
 }
 
 
-def cache_name(component: str) -> str:
-    # Bazel's Android compiler inputs include the NDK host libraries.
-    if component.startswith("android-native-"):
-        for line in Path("locks/releases.tsv").read_text().splitlines():
-            repo, _, digest, _ = line.split("\t")
-            if repo == "ndk":
-                return f"studio-{component}-{digest.removeprefix('sha256:')}.tar.zst"
-        raise ValueError("Missing build NDK lock")
-    return ARCHIVES[component]
-
-
-def shared_prefix() -> str:
-    # Use the checkout's tracked blobs, modes and submodule commits. Every host
-    # installs CIDR and Perfetto separately after unpacking the shared tree.
-    inputs = subprocess.check_output(
-        [
-            "git",
-            "ls-files",
-            "--stage",
-            "-z",
-            "--",
-            "assets",
-            "build-common",
-            "ci",
-            "LICENSE",
-            "locks",
-            "patches",
-            "scripts",
-            "sdk",
-            ".github/workflows/build*.yml",
-            ":(exclude)locks/host-tools.tsv",
-            ":(exclude)locks/host-tools-releases.tsv",
-        ]
-    )
-    return f"studio-shared-{sha256(inputs).hexdigest()}-"
-
-
-def shared_receipt(cache: ReleaseCache, prefix: str) -> Receipt | None:
-    release = cache.find()
-    if release is None:
-        return None
-    assets = cache.assets(release)
-    for name in assets:
-        if name.startswith(prefix) and name.endswith((".tar.zst", ".tar.zst.json")):
-            if receipt := cache.lookup(release, name.removesuffix(".json"), assets):
-                return receipt
-    return None
-
-
 def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
     if branch == "main":
         return {}
@@ -79,8 +28,8 @@ def main_receipts(repo: str, branch: str) -> dict[str, Receipt]:
         return {}
     assets = cache.assets(release)
     receipts: dict[str, Receipt] = {}
-    for component in ARCHIVES:
-        receipt = cache.lookup(release, cache_name(component), assets=assets)
+    for component, name in ARCHIVES.items():
+        receipt = cache.lookup(release, name, assets=assets)
         if receipt is not None:
             receipts[component] = receipt
     return receipts
@@ -98,44 +47,42 @@ def main() -> None:
     branch = ref.removeprefix("refs/heads/")
     repo = os.environ["GITHUB_REPOSITORY"]
     cache = ReleaseCache(repo, branch, project="Studio")
-    archive = Path("out/dist") / (
+    name = (
         "studio-shared.tar.zst"
         if args.component == "shared"
         else ARCHIVES[args.component]
     )
+    archive = Path("out/dist") / name
 
     manual_build = (
         os.environ.get("GITHUB_ACTIONS") == "true"
         and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     )
-    if args.component == "shared":
+    if args.component == "shared" and args.action != "store":
+        # Another run may have populated the draft since the planning job.
+        planned = os.environ.get("STUDIO_SHARED_CACHE")
+        shared: Receipt | None = (
+            json.loads(planned) if planned else cache.lookup(cache.find(), name)
+        )
+        if shared is None and branch != "main":
+            main_cache = ReleaseCache(repo, "main", project="Studio")
+            shared = main_cache.lookup(main_cache.find(), name)
+        if shared is None:
+            print(f"Build {name}")
+            return
+        print(f"Reuse {name}")
         if args.action == "fetch":
             archive.parent.mkdir(parents=True, exist_ok=True)
-            cache.fetch(json.loads(os.environ["STUDIO_SHARED_CACHE"]), archive)
-            return
-        prefix = shared_prefix()
-        shared = shared_receipt(cache, prefix)
-        if not shared and branch != "main":
-            shared = shared_receipt(
-                ReleaseCache(repo, "main", project="Studio"), prefix
-            )
-        if args.action == "lookup":
-            print(f"{'Reuse' if shared else 'Build'} {prefix}*.tar.zst")
-            if shared:
-                with Path(os.environ["GITHUB_OUTPUT"]).open(
-                    "a", encoding="utf-8"
-                ) as output:
-                    print(
-                        f"shared_cache={json.dumps(shared, separators=(',', ':'))}",
-                        file=output,
-                    )
-            return
-        if shared:
-            return
-        # Concurrent cold builds must never clean up each other's partial uploads.
-        name = f"{prefix}{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}.tar.zst"
-    else:
-        name = cache_name(args.component)
+            cache.fetch(shared, archive)
+            # GNU still needs its JBR and the SDK for the GUI checks.
+            result = "shared=true"
+            if os.environ["PACKAGE_GNU"] != "true":
+                result += "\nhit=true"
+        else:
+            result = f"shared_cache={json.dumps(shared, separators=(',', ':'))}"
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+            print(result, file=output)
+        return
 
     if args.action == "store":
         if not manual_build:
