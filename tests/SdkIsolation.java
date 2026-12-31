@@ -1,5 +1,6 @@
 package org.aosstudio.tests;
 
+import com.android.tools.idea.gradle.project.common.GradleInitScripts;
 import com.android.tools.idea.gradle.project.sync.SdkSync;
 import com.android.tools.idea.gradle.project.sync.idea.SdkSyncUtil;
 import com.android.tools.idea.gradle.util.LocalProperties;
@@ -7,11 +8,13 @@ import com.android.tools.idea.sdk.AndroidSdks;
 import com.android.tools.idea.sdk.IdeSdks;
 import com.intellij.ide.AppLifecycleListener;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.project.ProjectManager;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.jetbrains.android.sdk.AndroidSdkUtils;
@@ -48,6 +51,7 @@ public final class SdkIsolation implements AppLifecycleListener {
         sync.syncIdeAndProjectAndroidSdks(new LocalProperties(project), null);
         expect("existing project", external, new LocalProperties(project).getAndroidSdkPath());
         expect("unconfigured IDE", null, ide.getAndroidSdkPath());
+        checkAgpSdk(project, external);
         expect("device tools", null, tools.tryToChooseSdkHandler().getLocation());
         expect("first SDK installation", managed, AndroidSdkUtils.getAndroidSdkPathOrDefault());
 
@@ -55,6 +59,7 @@ public final class SdkIsolation implements AppLifecycleListener {
         sync.syncIdeAndProjectAndroidSdks(new LocalProperties(project), null);
         expect("project with a different SDK", external, new LocalProperties(project).getAndroidSdkPath());
         expect("IDE after import", managed.toPath(), tools.tryToChooseSdkHandler().getLocation());
+        checkAgpSdk(project, external);
         for (File sdk : List.of(external, managed)) {
             File framework = new File(sdk, "platforms/android-37.0/android.jar");
             var selected = SdkSyncUtil.computeSdkReloadingAsNeeded(
@@ -65,10 +70,20 @@ public final class SdkIsolation implements AppLifecycleListener {
         File fresh = Files.createDirectory(home.resolve("fresh")).toFile();
         sync.syncIdeAndProjectAndroidSdks(new LocalProperties(fresh), null);
         expect("new project", managed, new LocalProperties(fresh).getAndroidSdkPath());
+        checkAgpSdk(fresh, managed);
 
         ApplicationManager.getApplication().runWriteAction(() -> { ide.setAndroidSdkPath(external); });
         expect("explicit sharing", external.toPath(), tools.tryToChooseSdkHandler().getLocation());
         Files.createFile(home.resolve("sdk-isolation-passed"));
+    }
+
+    private static void checkAgpSdk(File project, File sdk) throws IOException {
+        var args = new ArrayList<String>();
+        GradleInitScripts.addSdkAgp(project, args);
+        expect("Gradle SDK for " + project, true, args.contains("-Daosstudio.sdk=" + sdk.getAbsolutePath()));
+        int index = args.indexOf("--init-script");
+        if (index < 0) throw new AssertionError("No AGP init script for " + project);
+        expect("AGP init script", Path.of(PathManager.getHomePath(), "bin", "agp.init.gradle"), Path.of(args.get(index + 1)));
     }
 
     private static void expect(String scenario, Object expected, Object actual) {

@@ -1,14 +1,52 @@
-Use the same SDK Maven repositories for Gradle sync and task execution.
-See https://issuetracker.google.com/issues/171990802 for repository mode constraints.
+Resolve AGP from the Gradle root used for this sync or build, independently of the IDE device SDK.
+Related SDK import issue: https://issuetracker.google.com/issues/581018315
+Repository mode constraints: https://issuetracker.google.com/issues/171990802
 
-diff --git a/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java b/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
 --- a/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
 +++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/common/GradleInitScripts.java
-@@ -76,2 +76,7 @@
-   public void addLocalMavenRepoInitScriptCommandLineArg(@NotNull List<String> allArgs) {
-+    File sdk = com.android.tools.idea.sdk.IdeSdks.getInstance().getAndroidSdkPath();
+@@ -26,4 +26,6 @@
+ import com.android.tools.idea.flags.StudioFlags;
+ import com.android.tools.idea.gradle.util.GradleProjectSystemUtil;
++import com.android.tools.idea.gradle.util.LocalProperties;
++import com.android.tools.idea.sdk.IdeSdks;
+ import com.google.common.annotations.VisibleForTesting;
+ import com.google.common.escape.Escaper;
+@@ -74,4 +76,15 @@
+   }
+
++  public static void addSdkAgp(@NotNull File projectDir, @NotNull List<String> args) throws IOException {
++    LocalProperties properties = new LocalProperties(projectDir);
++    if (properties.hasAndroidDirProperty()) return;
++    File sdk = properties.getAndroidSdkPath();
++    if (sdk == null) sdk = IdeSdks.getInstance().getAndroidSdkPath();
 +    if (sdk != null) {
-+      allArgs.add("-Daosstudio.sdk=" + sdk.getAbsolutePath());
-+      addInitScriptCommandLineArg(new File(PathManager.getHomePath(), "bin/agp.init.gradle"), allArgs);
++      args.add("-Daosstudio.sdk=" + projectDir.toPath().resolve(sdk.toPath()).normalize());
 +    }
++    addInitScriptCommandLineArg(new File(PathManager.getHomePath(), "bin/agp.init.gradle"), args);
++  }
++
+   public void addLocalMavenRepoInitScriptCommandLineArg(@NotNull List<String> allArgs) {
      File initScriptFile = createLocalMavenRepoInitScriptFile();
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/AndroidGradleProjectResolver.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/sync/idea/AndroidGradleProjectResolver.kt
+@@ -40,4 +40,5 @@
+ import com.android.tools.idea.gradle.model.impl.IdeUnresolvedLibraryTable
+ import com.android.tools.idea.gradle.model.impl.IdeUnresolvedLibraryTableImpl
++import com.android.tools.idea.gradle.project.common.GradleInitScripts
+ import com.android.tools.idea.gradle.project.model.GradleAndroidModelData
+ import com.android.tools.idea.gradle.project.model.GradleAndroidModelData.Companion.create
+@@ -742,5 +743,5 @@
+   override fun getExtraCommandLineArgs(): List<String> {
+     val project = project
+-    return myCommandLineArgs[project]
++    return myCommandLineArgs[project].also { GradleInitScripts.addSdkAgp(File(resolverCtx.projectPath), it) }
+   }
+
+--- a/project-system-gradle/src/com/android/tools/idea/gradle/project/build/invoker/GradleTasksExecutorImpl.kt
++++ b/project-system-gradle/src/com/android/tools/idea/gradle/project/build/invoker/GradleTasksExecutorImpl.kt
+@@ -272,4 +272,5 @@
+             // Inject embedded repository if it's enabled by user.
+             if (!GuiTestingService.isInTestingMode()) {
++              GradleInitScripts.addSdkAgp(myRequest.rootProjectPath, commandLineArguments)
+               GradleInitScripts.getInstance().addLocalMavenRepoInitScriptCommandLineArg(commandLineArguments)
+               GradleProjectSystemUtil.attemptToUseEmbeddedGradle(project)
