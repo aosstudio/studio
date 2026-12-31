@@ -27,6 +27,22 @@ export HOME="$profile"
 export XDG_RUNTIME_DIR="$profile/runtime"
 mkdir -m 0700 "$XDG_RUNTIME_DIR"
 unset DBUS_SESSION_BUS_ADDRESS
+
+# Exercise Ctrl-hover against the packaged IDE and clangd in a disposable editor project.
+hover="$profile/hover"
+mkdir -p "$hover"/{classes,tmp,plugins}
+"$app/jbr/bin/javac" -proc:none -cp "$app/lib/*" -d "$hover/classes" "$root/tests/CppHover.java"
+mapfile -t launch <"$app/bin/aosstudio-jvm-args.txt"
+mapfile -t boot <"$app/bin/aosstudio-boot-jars.txt"
+classpath=$(IFS=:; echo "${boot[*]/#/$app/lib/}")
+plugins=("$app"/plugins/*)
+paths=$(IFS=:; echo "${plugins[*]}")
+"$app/jbr/bin/java" "${launch[@]//\$IDE_HOME/$app}" -Djava.awt.headless=true -Didea.is.unit.test=true \
+    -Didea.home.path="$app" -Duser.home="$hover" -Djava.io.tmpdir="$hover/tmp" \
+    -Didea.config.path="$hover/config" -Didea.system.path="$hover/system" -Didea.log.path="$hover/log" \
+    -Didea.plugins.path="$hover/plugins" -Dplugin.path="$paths" -Didea.load.plugins.id=com.android.tools.ndk,org.jetbrains.plugins.textmate \
+    -cp "$hover/classes:$classpath:$app/lib/testFramework.jar" org.junit.runner.JUnitCore org.aosstudio.tests.CppHover
+
 export ANDROID_HOME="$run/checkout/prebuilts/studio/sdk/linux"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export AOSSTUDIO_SDK_REPOSITORY="file://$run/dependencies/feed/"
