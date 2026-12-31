@@ -1,0 +1,183 @@
+Resolve Ctrl-hover on LSP identifiers without querying definitions on ordinary caret movement.
+https://youtrack.jetbrains.com/issue/IJPL-15727
+https://youtrack.jetbrains.com/issue/IJPL-252179
+
+--- a/platform/lang-impl/src/com/intellij/codeInsight/navigation/actions/GotoDeclarationOrUsageHandler2.kt
++++ b/platform/lang-impl/src/com/intellij/codeInsight/navigation/actions/GotoDeclarationOrUsageHandler2.kt
+@@ -45,7 +45,17 @@
+     }
+
++    private val hoverFile = ThreadLocal<PsiFile>()
++
++    fun isCtrlHover(file: PsiFile): Boolean = hoverFile.get() === file
++
+     @JvmStatic
+     fun getCtrlMouseData(editor: Editor, file: PsiFile, offset: Int): CtrlMouseData? {
+-      return gotoDeclarationOrUsages(file.project, editor, file, offset)?.ctrlMouseData()
++      hoverFile.set(file)
++      try {
++        return gotoDeclarationOrUsages(file.project, editor, file, offset)?.ctrlMouseData()
++      }
++      finally {
++        hoverFile.remove()
++      }
+     }
+
+--- a/platform/lsp-impl/src/impl/LspRequestExecutor.kt
++++ b/platform/lsp-impl/src/impl/LspRequestExecutor.kt
+@@ -2,4 +2,5 @@
+
+ import com.intellij.openapi.fileEditor.FileDocumentManager
++import com.intellij.openapi.util.TextRange
+ import com.intellij.openapi.vfs.VirtualFile
+ import com.intellij.platform.lsp.api.LspClient.Companion.DEFAULT_REQUEST_TIMEOUT_MS
+@@ -48,4 +49,5 @@
+
+   private val hoverResultCache = register(HoverResultCache(lspClient.project))
++  internal val hoverDefinitions = register(LspPerFileCache<TextRange, List<LocationLink>>(lspClient.project))
+   private val workspaceSymbolCache = register(LspSingleSlotCache<String, List<WorkspaceSymbol>>(lspClient.project))
+   private val documentSymbolCache = register(LspPerFileCache<Unit, List<DocumentSymbol>>(lspClient.project))
+--- a/platform/lsp-impl/src/impl/features/navigation/LspImplicitReferenceProvider.kt
++++ b/platform/lsp-impl/src/impl/features/navigation/LspImplicitReferenceProvider.kt
+@@ -2,4 +2,5 @@
+
+ import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
++import com.intellij.codeInsight.navigation.actions.GotoDeclarationOrUsageHandler2
+ import com.intellij.codeInsight.navigation.actions.GotoTypeDeclarationAction
+ import com.intellij.injected.editor.VirtualFileWindow
+@@ -18,15 +19,21 @@
+ import com.intellij.openapi.fileEditor.FileDocumentManager
+ import com.intellij.openapi.util.TextRange
++import com.intellij.openapi.util.text.StringUtil
+ import com.intellij.openapi.vfs.VirtualFile
+-import com.intellij.platform.lsp.api.LspClient
+ import com.intellij.platform.lsp.api.customization.LspGoToDefinitionSupport
+ import com.intellij.platform.lsp.api.customization.LspGoToTypeDefinitionDisabled
++import com.intellij.platform.lsp.api.customization.LspHoverSupport
++import com.intellij.platform.lsp.api.customization.LspRenameSupport
+ import com.intellij.platform.lsp.impl.LspClientImpl
+ import com.intellij.platform.lsp.impl.LspClientManagerImpl
++import com.intellij.platform.lsp.impl.features.documentation.createLspDocumentationData
+ import com.intellij.platform.lsp.util.getOffsetInDocument
+ import com.intellij.platform.lsp.util.getRangeInDocument
+ import com.intellij.psi.PsiElement
+ import com.intellij.psi.PsiFile
++import com.intellij.ui.ColorUtil
++import com.intellij.util.ui.JBUI
+ import org.eclipse.lsp4j.LocationLink
++import org.eclipse.lsp4j.MarkupContent
+
+ /**
+@@ -38,4 +45,5 @@
+  */
+ internal class LspImplicitReferenceProvider : ImplicitReferenceProvider {
++  private val identifierRanges = LspRenameSupport()
+
+   override fun getImplicitReference(element: PsiElement, offsetInElement: Int): PsiSymbolReference? {
+@@ -48,10 +56,19 @@
+     // For example, `IdentifierHighlighterPass.highlightReferencesAndDeclarations`, it calls this function on caret movement.
+     // No need to send requests to the LSP server for features that won't work anyway.
+-    // We care only about the "Go To Declaration" and "Go To Type Declaration" actions.
++    // Only query definitions for navigation actions and their Ctrl-hover preview.
+
+-    // TODO Unfortunately, Ctrl+hover in LSP-backed files doesn't work because of returning null from this function.
+-    // TODO It would be great to enable the Ctrl+hover feature somehow.
+-    // TODO Note that with Ctrl button pressed, mouse movement generates hundreds of getImplicitReference() calls,
+-    // TODO so caching of the getElementDefinitions() results will be needed.
++    if (GotoDeclarationOrUsageHandler2.isCtrlHover(psiFile)) {
++      val document = FileDocumentManager.getInstance().getCachedDocument(file) ?: return null
++      // clangd returns plain Locations without an origin range. Use the whole identifier
++      // for both the underline and the cache key, excluding the character after it.
++      val word = identifierRanges.getRenameableRangeAtOffset(document, offsetInElement)
++                 ?.takeIf { it.contains(offsetInElement) } ?: return null
++      return createResolvedReference(psiFile, offsetInElement, { client, source, offset ->
++        if (client.descriptor.lspCustomization.hoverCustomizer !is LspHoverSupport) emptyList()
++        else client.requestExecutor.hoverDefinitions.getOrCompute(source, word) {
++          requestElementDefinitions(client, source, offset)
++        }.orEmpty()
++      }, word)
++    }
+
+     val actionClass = service<CurrentActionHolder>().currentActionClass ?: return null
+@@ -92,4 +109,5 @@
+     offset: Int,
+     sendRequest: (lspClient: LspClientImpl, file: VirtualFile, offset: Int) -> List<LocationLink>,
++    fallbackRange: TextRange? = null,
+   ): LspResolvedSymbolReference? {
+     val file = psiFile.virtualFile ?: return null
+@@ -120,5 +138,5 @@
+         }
+         else {
+-          TextRange(offset, offset)
++          fallbackRange ?: TextRange(offset, offset)
+         }
+         if (hasRangeToTheRight && textRange.endOffset <= offset) {
+@@ -129,5 +147,8 @@
+         val targetFile = clientAndLocationLinks.lspClient.descriptor.findFileByUri(locationLink.targetUri)
+                          ?: return@mapNotNull null
+-        LspNavigatableSymbol(targetFile, locationLink.targetSelectionRange)
++        val declarationHtml = if (fallbackRange != null && clientsAndLocationLinks.size == 1 && clientAndLocationLinks.locationLinks.size == 1) {
++          clientAndLocationLinks.lspClient.hoverDeclarationHtml(file, offset, document.getText(fallbackRange))
++        } else null
++        LspNavigatableSymbol(targetFile, locationLink.targetSelectionRange, declarationHtml)
+       }
+     }
+@@ -137,8 +158,35 @@
+     return LspResolvedSymbolReference(psiFile, rangeInFile, resolveResults)
+   }
++
++  private fun LspClientImpl.hoverDeclarationHtml(file: VirtualFile, offset: Int, name: String): String? {
++    if (!supportsHover()) return null
++    val markup = requestExecutor.getHoverCaching(file, offset, LspClientImpl.NOT_CANCELLABLE_REQUEST_TIMEOUT_MS)?.markupContent
++                 ?: return null
++    // clangd puts the declaration after the final Markdown separator, below any documentation.
++    val section = markup.value.substringAfterLast("\n---\n").trim()
++    val data = createLspDocumentationData(MarkupContent(markup.kind, section))
++    if (data.definitionLanguage != "cpp" && data.definitionLanguage != "c") return null
++    val lines = data.definitionCodeBlock?.lines() ?: return null
++    val comments = lines.takeWhile { it.startsWith("//") }
++    val signature = lines.drop(comments.size).joinToString(" ") { it.trim() }.trim()
++    if (signature.isEmpty()) return null
++    val escaped = StringUtil.escapeXmlEntities(signature)
++    val declaration = when (signature.substringBefore(' ')) {
++      "public:", "protected:", "private:" -> escaped.replaceFirst(" ", "<br>")
++      else -> escaped
++    }
++    // clangd reports the enclosing type separately, e.g. "// In _JNIEnv".
++    val owner = comments.firstOrNull { it.startsWith("// In ") }?.removePrefix("// In ")
++    val function = Regex("""(?<![\w:])${Regex.escape(name)}(?=\s*\()""").find(declaration) ?: return declaration
++    val qualifier = if (owner.isNullOrBlank()) "" else {
++      val color = ColorUtil.toHtmlColor(JBUI.CurrentTheme.Link.Foreground.ENABLED)
++      """<span style="color: $color">${StringUtil.escapeXmlEntities(owner)}</span>::"""
++    }
++    return declaration.replaceRange(function.range, "$qualifier<b>${function.value}</b>")
++  }
+ }
+
+
+-private data class LspClientAndLocationLinks(val lspClient: LspClient, val locationLinks: List<LocationLink>)
++private data class LspClientAndLocationLinks(val lspClient: LspClientImpl, val locationLinks: List<LocationLink>)
+
+
+--- a/platform/lsp-impl/src/impl/features/navigation/LspNavigatableSymbol.kt
++++ b/platform/lsp-impl/src/impl/features/navigation/LspNavigatableSymbol.kt
+@@ -24,12 +24,17 @@
+   private val targetFileOrDir: VirtualFile,
+   private val targetSelectionRange: Range?,
++  private val declarationHtml: String? = null,
+ ) : NavigatableSymbol, DocumentationTarget {
+   override fun createPointer(): Pointer<LspNavigatableSymbol> = Pointer {
+-    if (targetFileOrDir.isValid) LspNavigatableSymbol(targetFileOrDir, targetSelectionRange) else null
++    if (targetFileOrDir.isValid) LspNavigatableSymbol(targetFileOrDir, targetSelectionRange, declarationHtml) else null
+   }
+
+   override fun computePresentation(): TargetPresentation = computeTargetPresentation(targetFileOrDir, targetSelectionRange)
+
+-  override fun computeDocumentationHint(): @NlsContexts.HintText String? = targetFileOrDir.path
++  override fun computeDocumentationHint(): @NlsContexts.HintText String {
++    if (declarationHtml == null) return targetFileOrDir.path
++    val name = StringUtil.escapeXmlEntities(targetFileOrDir.name)
++    return """<html><div style="margin-bottom: 6px"><b>Declared in:</b> $name</div><div style="font-family: monospace">$declarationHtml</div></html>"""
++  }
+
+   override fun getNavigationTargets(project: Project): List<NavigationTarget> = listOf(
