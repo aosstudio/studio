@@ -9,6 +9,7 @@ import com.android.tools.idea.sdk.IdeSdks;
 import com.intellij.ide.AppLifecycleListener;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
+import com.intellij.openapi.editor.highlighter.EditorHighlighterFactory;
 import com.intellij.openapi.project.ProjectManager;
 import java.io.File;
 import java.io.IOException;
@@ -24,12 +25,27 @@ public final class SdkIsolation implements AppLifecycleListener {
     public void welcomeScreenDisplayed() {
         ApplicationManager.getApplication().invokeLater(() -> {
             try {
+                checkCppHighlighting();
                 checkSdkSelection();
             } catch (Throwable failure) {
                 failure.printStackTrace();
                 System.exit(1);
             }
         });
+    }
+
+    private static void checkCppHighlighting() {
+        // Consecutive extern "C" definitions used to lose highlighting after about 25 functions.
+        var code = new StringBuilder();
+        for (int i = 0; i < 32; i++) {
+            code.append("extern \"C\" int f").append(i).append("() { return 1; }\n");
+        }
+        var editor = EditorHighlighterFactory.getInstance().createEditorHighlighter(null, "native.cpp");
+        editor.setText(code.toString());
+        var first = editor.createIterator(code.indexOf("return")).getTextAttributes().getForegroundColor();
+        if (first == null) throw new AssertionError("Missing C++ keyword highlighting");
+        expect("C++ return after extern definitions", first,
+            editor.createIterator(code.lastIndexOf("return")).getTextAttributes().getForegroundColor());
     }
 
     private static void checkSdkSelection() throws IOException {
