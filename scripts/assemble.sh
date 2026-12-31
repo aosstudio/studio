@@ -10,6 +10,7 @@ mkdir -- "$app"
 app=$(cd -- "$app" && pwd -P)
 
 cp -a --reflink=auto "$platform"/{bin,lib,plugins,build.txt} "$app/"
+sed -i '/^-XX:+HeapDumpOnOutOfMemoryError$/d' "$app/bin/studio64.vmoptions"
 install -m 755 -- "$checkout/tools/idea/bin/linux/amd64/fsnotifier" "$app/bin/fsnotifier"
 # The development index enumerates only the platform's original plugins.
 rm -- "$app/plugins/plugin-classpath.txt"
@@ -32,7 +33,11 @@ jq --arg version "$version" --arg upstream_release "$upstream_release" '
         | .launcherPath = "bin/aosstudio"
         | .additionalJvmArguments |= map(
             sub("^-Didea.vendor.name=.*"; "-Didea.vendor.name=AOSStudio")
-            | sub("_ANDROID_STUDIO_SYSTEM_SELECTOR_"; "AOSStudio2026.2")))
+            | sub("_ANDROID_STUDIO_SYSTEM_SELECTOR_"; "AOSStudio2026.2"))
+        | .additionalJvmArguments += [
+            "-XX:-HeapDumpOnOutOfMemoryError", "-XX:-HeapDumpBeforeFullGC", "-XX:-HeapDumpAfterFullGC",
+            "-Ddiagnostics.disable.heap.analysis=true"
+        ])
 ' "$platform/product-info.json" >"$app/product-info.json"
 cp -- "$app/product-info.json" "$app/bin/product-info.json"
 jq -er '.launch[0].additionalJvmArguments[]' "$app/product-info.json" >"$app/bin/aosstudio-jvm-args.txt"

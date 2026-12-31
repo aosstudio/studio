@@ -7,12 +7,16 @@ import com.android.tools.idea.gradle.util.LocalProperties;
 import com.android.tools.idea.sdk.AndroidSdks;
 import com.android.tools.idea.sdk.IdeSdks;
 import com.intellij.ide.AppLifecycleListener;
+import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.editor.highlighter.EditorHighlighterFactory;
 import com.intellij.openapi.project.ProjectManager;
+import com.intellij.util.MemoryDumpHelper;
+import com.sun.management.HotSpotDiagnosticMXBean;
 import java.io.File;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,6 +29,7 @@ public final class SdkIsolation implements AppLifecycleListener {
     public void welcomeScreenDisplayed() {
         ApplicationManager.getApplication().invokeLater(() -> {
             try {
+                checkCrashDiagnostics();
                 checkCppHighlighting();
                 new CppTyping().check();
                 checkSdkSelection();
@@ -33,6 +38,15 @@ public final class SdkIsolation implements AppLifecycleListener {
                 System.exit(1);
             }
         });
+    }
+
+    private static void checkCrashDiagnostics() {
+        var vm = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+        for (String option : List.of("HeapDumpOnOutOfMemoryError", "HeapDumpBeforeFullGC", "HeapDumpAfterFullGC")) {
+            expect(option, "false", vm.getVMOption(option).getValue());
+        }
+        expect("IDE heap snapshots", false, MemoryDumpHelper.memoryDumpAvailable());
+        expect("heap snapshot action", null, ActionManager.getInstance().getAction("UserInvokedHeapDumpSnapshot"));
     }
 
     private static void checkCppHighlighting() {
