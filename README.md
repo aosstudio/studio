@@ -2,6 +2,8 @@
 
 AOSStudio is an open-source Android development environment built from IntelliJ Platform and the public Android Studio sources.
 
+![](./screenshots/studio.png)
+
 Download the `aosstudio-<triplet>.tar.zst` archive for your system from [Releases](https://github.com/aosstudio/studio/releases).
 
 - Linux x86-64 with glibc 2.38 or later (`x86_64-linux-gnu`) or musl (`x86_64-linux-musl`)
