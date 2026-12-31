@@ -47,6 +47,11 @@ public final class SdkIsolation implements AppLifecycleListener {
         }
         expect("IDE heap snapshots", false, MemoryDumpHelper.memoryDumpAvailable());
         expect("heap snapshot action", null, ActionManager.getInstance().getAction("UserInvokedHeapDumpSnapshot"));
+        Path cache = Path.of(PathManager.getDefaultSystemPathFor(PathManager.getPathsSelector()));
+        Path report = Path.of(vm.getVMOption("ErrorFile").getValue());
+        if (!report.startsWith(cache) || !Files.isDirectory(report.getParent())) {
+            throw new AssertionError("JVM crash logs must go to an existing cache directory: " + report);
+        }
     }
 
     private static void checkCppHighlighting() {

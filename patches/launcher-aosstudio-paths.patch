@@ -1,7 +1,32 @@
-Use AOSStudio SDK catalogs and Android user directories in XPlatLauncher.
+Use AOSStudio SDK catalogs, Android user directories and cached JVM error logs.
+https://youtrack.jetbrains.com/issue/IJPL-45864
+https://youtrack.jetbrains.com/issue/IJPL-36480
 
 --- a/src/default.rs
 +++ b/src/default.rs
+@@ -51,11 +51,7 @@
+     fn get_vm_options(&self) -> Result<Vec<String>> {
+         let mut vm_options = Vec::with_capacity(100);
+
+-        // error file locations go first (users should be able to override them)
+         let user_home_path = get_user_home()?.to_string_checked()?;
+-        let slash = std::path::MAIN_SEPARATOR;
+-        vm_options.push(format!("-XX:ErrorFile={user_home_path}{slash}java_error_in_{}_%p.log", self.launcher_base_name));
+-        vm_options.push(format!("-XX:HeapDumpPath={user_home_path}{slash}java_error_in_{}.hprof", self.launcher_base_name));
+
+         // collecting JVM options from user and distribution files
+         self.collect_vm_options_from_files(&mut vm_options)?;
+@@ -63,6 +59,10 @@
+         // appending product-specific VM options (non-overridable, so should come last)
+         debug!("Appending product-specific VM options");
+         vm_options.extend_from_slice(&self.launch_info.additionalJvmArguments);
++        let log_dir = self.user_caches_dir.join("log");
++        std::fs::create_dir_all(&log_dir)?;
++        let error_file = log_dir.join("java_error_in_aosstudio_%p.log");
++        vm_options.push(format!("-XX:ErrorFile={}", error_file.to_string_checked()?));
+
+         let ide_home_path = self.ide_home.to_string_checked()?;
+         let ide_caches_path = self.user_caches_dir.to_string_checked()?;
 @@ -73,6 +73,15 @@
                  .replace(IDE_CACHE_DIR_MACRO, &ide_caches_path);
          }
