@@ -42,6 +42,15 @@ install -m 644 -- "$root/assets/logo.svg" "$app/bin/aosstudio.svg"
 
 branding=$(mktemp -d "$app/.aosstudio-branding.XXXXXXXX")
 trap 'rm -rf -- "$branding"' EXIT
+
+# An extern "C" function definition needs no trailing semicolon. Match the
+# keyword and let the ordinary C++ rules handle the declaration or block.
+# https://github.com/jeff-hykin/better-cpp-syntax/issues/321
+grammar="$app/plugins/textmate-plugin/lib/bundles/cpp/syntaxes/cpp.tmLanguage.json"
+jq -ce 'select(.repository.extern_block.begin and .repository.extern_block.beginCaptures)
+    | .repository.extern_block |= {match: .begin, captures: .beginCaptures}' "$grammar" >"$branding/cpp.json"
+mv "$branding/cpp.json" "$grammar"
+
 mkdir -- "$branding/idea" "$branding/artwork"
 descriptor=idea/AndroidStudioApplicationInfo.xml
 build=$(<"$app/build.txt")
